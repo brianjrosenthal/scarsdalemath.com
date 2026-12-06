@@ -104,6 +104,26 @@ function setupLightning(root) {
   var round = null;       // {token, salt, problems, index, attempts, wrong, startedAt, ticker}
   var lastSkills = [];    // what the last round was played with, for "Go again"
 
+  // The skills of the round under way are kept for this tab, so that
+  // reloading the page in the middle of a round starts that round afresh
+  // (new problems, clock back to zero) and does not drop back to choosing.
+  var ROUND_KEY = 'lightning-round-skills';
+  function rememberRound(skills) {
+    try {
+      if (skills) sessionStorage.setItem(ROUND_KEY, skills.join(','));
+      else sessionStorage.removeItem(ROUND_KEY);
+    } catch (e) { /* storage turned off: a reload just goes back to choosing */ }
+  }
+  function roundToRestart() {
+    try {
+      var kept = sessionStorage.getItem(ROUND_KEY);
+      var nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+      if (kept && nav && nav.type === 'reload') return kept.split(',');
+      sessionStorage.removeItem(ROUND_KEY);       // came back some other way: nothing is under way
+    } catch (e) { /* as above */ }
+    return null;
+  }
+
   function boxes() { return Array.prototype.slice.call(pick.querySelectorAll('input[name="skills[]"]')); }
   function tickedSkills() { return boxes().filter(function (b) { return b.checked; }).map(function (b) { return b.value; }); }
 
@@ -148,6 +168,7 @@ function setupLightning(root) {
     post(root.getAttribute('data-start-url'), { 'skills[]': skills }).then(function (reply) {
       if (!reply.ok) throw new Error(reply.message || 'That did not work. Please try again.');
       round = { token: reply.token, salt: reply.salt, problems: reply.problems, index: 0, attempts: [], wrong: 0, startedAt: Date.now(), ticker: null };
+      rememberRound(skills);
       show('play');
       round.ticker = setInterval(drawClock, 100);
       showProblem();
@@ -248,12 +269,14 @@ function setupLightning(root) {
   function endRound() {
     if (round && round.ticker) clearInterval(round.ticker);
     round = null;
+    rememberRound(null);
   }
 
   function finish() {
     var finished = round;
     clearInterval(finished.ticker);
     round = null;
+    rememberRound(null);
     resultBox.innerHTML = '<p class="lt-result-label">Checking your time…</p>';
     show('result');
     post(root.getAttribute('data-finish-url'), {
@@ -356,8 +379,13 @@ function setupLightning(root) {
     if (e.target.closest('[data-lt-again]')) start(lastSkills.length ? lastSkills : tickedSkills());
   });
 
+  var restart = roundToRestart();
+  if (restart) {
+    boxes().forEach(function (b) { b.checked = restart.indexOf(b.value) !== -1; });
+  }
   updateChoice();
   show('pick');
+  if (restart && tickedSkills().length) start(tickedSkills());
 }
 
 document.addEventListener('DOMContentLoaded', function () {
