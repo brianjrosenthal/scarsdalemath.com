@@ -1,6 +1,6 @@
 <?php
 // Evaluates the login form (POST from login.php). On success goes to the
-// person's own site; on failure back to login.php with a one-shot flash error.
+// page the person was heading for, or to their own site; on failure back to login.php with a one-shot flash error.
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/lib/Application.php';
 require_once __DIR__ . '/lib/UserManagement.php';
@@ -65,8 +65,7 @@ ActivityLog::log(UserContext::getLoggedInUserContext(), 'user.login', $loginCont
 require_once __DIR__ . '/lib/TrophyManagement.php';
 TrophyManagement::awardAndRemember(UserContext::getLoggedInUserContext(), (int)$u['id']);
 
-// Always to choosing a look (the first time) or to the person's own site,
-// whatever page they were heading for: ?next= only brings a failed attempt
-// back to the same form.
-header('Location: ' . after_sign_in_url($u));
+// To choosing a look (the first time), else to the page they were heading for
+// when they were sent here (?next=), else to their own site.
+header('Location: ' . after_sign_in_url($u, $next));
 exit;

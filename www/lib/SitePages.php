@@ -40,7 +40,7 @@ final class SitePages {
             } elseif (in_array(SiteResolver::parseSitePath((string)$resolved['path'])['page'] ?? '', self::SHARED_PAGES, true)) {
                 // The same boards and lightning pages as on every site; like the sites, for signed-in people only.
                 if (!current_user()) {
-                    header('Location: /login.php?next=' . urlencode('/' . trim((string)$resolved['path'], '/') . '/'));
+                    header('Location: /login.php?next=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? '/' . trim((string)$resolved['path'], '/') . '/')));
                     return;
                 }
                 $shared = self::sharedPage(SiteResolver::parseSitePath((string)$resolved['path'])['page'], '');
@@ -52,7 +52,7 @@ final class SitePages {
         }
 
         // A child's site is only for people with an account: everyone else is
-        // sent to sign in (and then lands on their own site: login_eval.php). (The
+        // sent to sign in (and then lands back on the page they asked for: login_eval.php). (The
         // directory on the main host stays open.) current_user() may sign the
         // visitor in from the remember cookie.
         if (!current_user()) {

@@ -146,6 +146,8 @@ function validate_relative_next_path($raw): string {
     if (!is_string($raw)) return '';
     $n = trim($raw);
     if ($n === '' || $n[0] !== '/' || strpos($n, '//') === 0) return '';
+    // A backslash is read as a slash by browsers ("/\evil.example"), and a control character has no business in a path.
+    if (strpos($n, '\\') !== false || preg_match('/[\x00-\x1F\x7F]/', $n) === 1) return '';
     if (strpos($n, '/login.php') === 0) return '';
     return $n;
 }
@@ -173,12 +175,19 @@ function establish_login_session(array $user, bool $isSuper = false, bool $publi
 
 // Where someone goes straight after signing in, however they signed in (the
 // login form, the link in their activation email): to choosing their picture
-// and colours if they have not yet, otherwise to their own site. Someone with
-// a picture but no site, which only an old admin account can be, goes to the
-// authoring area.
-function after_sign_in_url(array $user): string {
+// and colours if they have not yet; otherwise to the page they were heading
+// for when they were sent to sign in ($next, the path after the domain, so a
+// link to /lightning/ lands on /lightning/); otherwise to their own site.
+// A $next of just "/" is no page in particular, so it counts as none. Someone
+// with a picture but no site, which only an old admin account can be, goes to
+// the authoring area.
+function after_sign_in_url(array $user, string $next = ''): string {
     if ((string)($user['avatar'] ?? '') === '') {
         return '/profile/look.php?welcome=1';
+    }
+    $next = validate_relative_next_path($next);
+    if ($next !== '' && $next !== '/') {
+        return $next;
     }
     require_once __DIR__ . '/lib/SiteManagement.php';
     require_once __DIR__ . '/lib/SiteResolver.php';

@@ -282,6 +282,22 @@ final class LightningManagementTest extends TestCase
         $this->assertSame(0, TrophyManagement::recalculateAll($this->admin), 'nothing won is taken back');
     }
 
+    public function testSigningInLandsOnThePageThatWasAskedFor(): void
+    {
+        $eve = UserManagement::findById($this->eve->id);
+        $eve['avatar'] = 'fox';     // has chosen a picture
+        $home = after_sign_in_url($eve);
+        $this->assertNotSame('/lightning/', $home);
+        $this->assertSame('/lightning/', after_sign_in_url($eve, '/lightning/'));
+        $this->assertSame('/lightning/?skills=level_1', after_sign_in_url($eve, '/lightning/?skills=level_1'));
+        $this->assertSame('/dean/puzzles/a-puzzle/', after_sign_in_url($eve, '/dean/puzzles/a-puzzle/'));
+        foreach (['', '/', 'lightning/', '//evil.example/', '/\\evil.example/', 'https://evil.example/', '/login.php?next=/x', "/a\nb"] as $no) {
+            $this->assertSame($home, after_sign_in_url($eve, $no), "'$no' is not somewhere to go");
+        }
+        $eve['avatar'] = '';
+        $this->assertSame('/profile/look.php?welcome=1', after_sign_in_url($eve, '/lightning/'), 'choosing a picture comes first');
+    }
+
     public function testThePagesShowTimesAndNeverAnAnswer(): void
     {
         $this->assertSame('23.4 s', LightningUI::timeLabel(23449));
