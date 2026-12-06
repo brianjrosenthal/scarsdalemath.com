@@ -1,0 +1,331 @@
+// Lightning arithmetic: runs a round inside [data-lightning] on the /lightning/
+// page (LightningUI::playHtml).
+//
+//   Start   -> POST /lightning_start_eval.php  -> ten problems, each with a
+//              salted hash of its answer (never the answer itself)
+//   answer  -> hashed here and compared, so right/wrong shows at once
+//   the end -> POST /lightning_finish_eval.php with every answer given; the
+//              server checks them again and works out the official time
+//
+// The clock on the page is only for show: the server times the round itself.
+// celebrate() and showTrophies() come from main.js.
+
+// ---- SHA-256 of a string, as hex. Written out here (not crypto.subtle) so
+// ---- it also works on a page that is not served over https.
+function lightningSha256(text) {
+  function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+  var k = lightningSha256.k;
+  if (!k) {
+    // The round constants: the fractional parts of the cube roots of the first 64 primes.
+    k = lightningSha256.k = [];
+    var isComposite = {};
+    for (var candidate = 2; k.length < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (var multiple = candidate * candidate; multiple < 313; multiple += candidate) isComposite[multiple] = true;
+        k.push((Math.pow(candidate, 1 / 3) * 4294967296) | 0);
+      }
+    }
+  }
+  var hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+
+  var bytes = [];
+  var utf8 = unescape(encodeURIComponent(text));
+  for (var i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i));
+  var bitLength = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  for (var shift = 56; shift >= 0; shift -= 8) bytes.push(shift >= 32 ? 0 : (bitLength >>> shift) & 0xff);
+
+  for (var offset = 0; offset < bytes.length; offset += 64) {
+    var w = [];
+    for (var t = 0; t < 64; t++) {
+      if (t < 16) {
+        w[t] = (bytes[offset + t * 4] << 24) | (bytes[offset + t * 4 + 1] << 16) | (bytes[offset + t * 4 + 2] << 8) | bytes[offset + t * 4 + 3];
+      } else {
+        var s0 = rightRotate(w[t - 15], 7) ^ rightRotate(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+        var s1 = rightRotate(w[t - 2], 17) ^ rightRotate(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+      }
+    }
+    var a = hash[0], b = hash[1], c = hash[2], d = hash[3], e = hash[4], f = hash[5], g = hash[6], h = hash[7];
+    for (var round = 0; round < 64; round++) {
+      var S1 = rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25);
+      var ch = (e & f) ^ (~e & g);
+      var temp1 = (h + S1 + ch + k[round] + w[round]) | 0;
+      var S0 = rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22);
+      var maj = (a & b) ^ (a & c) ^ (b & c);
+      var temp2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + temp1) | 0; d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+    }
+    hash[0] = (hash[0] + a) | 0; hash[1] = (hash[1] + b) | 0; hash[2] = (hash[2] + c) | 0; hash[3] = (hash[3] + d) | 0;
+    hash[4] = (hash[4] + e) | 0; hash[5] = (hash[5] + f) | 0; hash[6] = (hash[6] + g) | 0; hash[7] = (hash[7] + h) | 0;
+  }
+  return hash.map(function (word) { return ('00000000' + (word >>> 0).toString(16)).slice(-8); }).join('');
+}
+
+// A typed number in the one agreed form: no commas or spaces, no leading or
+// trailing zeros, a 0 before a bare point. '' when it is not a number.
+// Exactly what LightningSkills::normalizeNumber does.
+function lightningNormalizeNumber(raw) {
+  var s = String(raw).replace(/[\s,]/g, '');
+  var m = /^(\d*)(?:\.(\d*))?$/.exec(s);
+  if (s.length > 30 || !m) return '';
+  var whole = m[1], frac = m[2] || '';
+  if (whole === '' && frac === '') return '';
+  whole = whole.replace(/^0+/, '');
+  frac = frac.replace(/0+$/, '');
+  return (whole === '' ? '0' : whole) + (frac === '' ? '' : '.' + frac);
+}
+
+// "23.4 s", or "1:05.2" from a minute up. As LightningUI::timeLabel.
+function lightningTimeLabel(ms) {
+  var tenths = Math.floor((Math.max(0, ms) + 50) / 100);
+  var seconds = Math.floor(tenths / 10);
+  if (seconds < 60) return seconds + '.' + (tenths % 10) + ' s';
+  return Math.floor(seconds / 60) + ':' + ('0' + (seconds % 60)).slice(-2) + '.' + (tenths % 10);
+}
+
+function setupLightning(root) {
+  var pick = root.querySelector('[data-lt-pick]');
+  var play = root.querySelector('[data-lt-play]');
+  var resultBox = root.querySelector('[data-lt-result]');
+  var pickError = root.querySelector('[data-lt-pick-error]');
+  var learnLink = root.querySelector('[data-lt-learn]');
+  var startButton = pick.querySelector('button[type="submit"]');
+  var card = root.querySelector('[data-lt-card]');
+  var promptEl = root.querySelector('[data-lt-prompt]');
+  var tilesEl = root.querySelector('[data-lt-tiles]');
+  var input = root.querySelector('[data-lt-input]');
+  var feedback = root.querySelector('[data-lt-feedback]');
+  var countEl = root.querySelector('[data-lt-count]');
+  var clockEl = root.querySelector('[data-lt-clock]');
+  var penaltyMs = (parseInt(root.getAttribute('data-penalty'), 10) || 5) * 1000;
+
+  var round = null;       // {token, salt, problems, index, attempts, wrong, startedAt, ticker}
+  var lastSkills = [];    // what the last round was played with, for "Go again"
+
+  function boxes() { return Array.prototype.slice.call(pick.querySelectorAll('input[name="skills[]"]')); }
+  function tickedSkills() { return boxes().filter(function (b) { return b.checked; }).map(function (b) { return b.value; }); }
+
+  function show(which) {
+    pick.hidden = which !== 'pick';
+    play.hidden = which !== 'play';
+    resultBox.hidden = which !== 'result';
+  }
+
+  // With exactly one skill ticked, offer the page that teaches it.
+  function updateLearnLink() {
+    var ticked = boxes().filter(function (b) { return b.checked; });
+    if (ticked.length === 1) {
+      learnLink.href = ticked[0].closest('li').getAttribute('data-learn-url');
+      learnLink.hidden = false;
+    } else {
+      learnLink.hidden = true;
+    }
+  }
+
+  function post(url, fields) {
+    var body = new URLSearchParams();
+    body.append('csrf', root.getAttribute('data-csrf'));
+    Object.keys(fields).forEach(function (name) {
+      [].concat(fields[name]).forEach(function (value) { body.append(name, value); });
+    });
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json' }, body: body })
+      .then(function (r) { return r.json(); });
+  }
+
+  // ---- starting -----------------------------------------------------------
+
+  function start(skills) {
+    pickError.textContent = '';
+    if (skills.length === 0) {
+      pickError.textContent = 'Tick at least one skill.';
+      show('pick');
+      return;
+    }
+    lastSkills = skills;
+    startButton.disabled = true;
+    post(root.getAttribute('data-start-url'), { 'skills[]': skills }).then(function (reply) {
+      if (!reply.ok) throw new Error(reply.message || 'That did not work. Please try again.');
+      round = { token: reply.token, salt: reply.salt, problems: reply.problems, index: 0, attempts: [], wrong: 0, startedAt: Date.now(), ticker: null };
+      show('play');
+      round.ticker = setInterval(drawClock, 100);
+      showProblem();
+    }).catch(function (error) {
+      show('pick');
+      pickError.textContent = error && error.message && !/JSON|fetch|Network/i.test(error.message)
+        ? error.message : 'That did not go through. Check your connection and try again.';
+    }).finally(function () {
+      startButton.disabled = false;
+    });
+  }
+
+  function drawClock() {
+    if (round) clockEl.textContent = lightningTimeLabel(Date.now() - round.startedAt + round.wrong * penaltyMs);
+  }
+
+  // ---- one problem --------------------------------------------------------
+
+  function showProblem() {
+    var problem = round.problems[round.index];
+    countEl.textContent = (round.index + 1) + ' of ' + round.problems.length;
+    feedback.textContent = '';
+    feedback.className = 'lt-feedback';
+    drawClock();
+    if (problem.type === 'pick') {
+      promptEl.textContent = problem.prompt;
+      promptEl.classList.add('lt-prompt-words');
+      tilesEl.innerHTML = '';
+      problem.choices.forEach(function (choice, i) {
+        var tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'lt-tile';
+        tile.setAttribute('aria-pressed', 'false');
+        tile.innerHTML = '<small>' + (i + 1) + '</small>';
+        tile.appendChild(document.createTextNode(choice));
+        tile.addEventListener('click', function () {
+          tile.setAttribute('aria-pressed', tile.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+        });
+        tilesEl.appendChild(tile);
+      });
+      tilesEl.hidden = false;
+      input.hidden = true;
+    } else {
+      promptEl.textContent = problem.prompt + ' =';
+      promptEl.classList.remove('lt-prompt-words');
+      tilesEl.hidden = true;
+      input.hidden = false;
+      input.value = '';
+      input.focus();
+    }
+  }
+
+  // What has been typed or ticked, in the form the answer was hashed in. '' = nothing yet.
+  function currentAnswer(problem) {
+    if (problem.type !== 'pick') return input.value.trim() === '' ? '' : input.value;
+    var ticked = [];
+    Array.prototype.forEach.call(tilesEl.children, function (tile, i) {
+      if (tile.getAttribute('aria-pressed') === 'true') ticked.push(i + 1);
+    });
+    return ticked.join(',');
+  }
+
+  function answer() {
+    if (!round) return;
+    var problem = round.problems[round.index];
+    var given = currentAnswer(problem);
+    if (given === '') {
+      if (problem.type !== 'pick') input.focus();
+      return;                                         // nothing to check yet
+    }
+    var normalized = problem.type === 'pick' ? given : lightningNormalizeNumber(given);
+    round.attempts.push({ i: round.index, a: given });
+    if (normalized !== '' && lightningSha256(round.salt + ':' + round.index + ':' + normalized) === problem.hash) {
+      round.index++;
+      if (round.index >= round.problems.length) {
+        finish();
+      } else {
+        showProblem();
+      }
+      return;
+    }
+    round.wrong++;
+    feedback.textContent = 'Not that. +' + (penaltyMs / 1000) + ' seconds. Try again!';
+    feedback.className = 'lt-feedback wrong';
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    drawClock();
+    if (problem.type !== 'pick') {
+      input.value = '';
+      input.focus();
+    }
+  }
+
+  // ---- finishing ----------------------------------------------------------
+
+  function endRound() {
+    if (round && round.ticker) clearInterval(round.ticker);
+    round = null;
+  }
+
+  function finish() {
+    var finished = round;
+    clearInterval(finished.ticker);
+    round = null;
+    resultBox.innerHTML = '<p class="lt-result-label">Checking your time…</p>';
+    show('result');
+    post(root.getAttribute('data-finish-url'), {
+      token: finished.token,
+      attempts: JSON.stringify(finished.attempts),
+      base: root.getAttribute('data-base') || ''
+    }).then(function (reply) {
+      if (!reply.ok) throw new Error(reply.message || 'This round could not be saved.');
+      resultBox.innerHTML = reply.result_html;
+      if (reply.trophies && reply.trophies.length && typeof showTrophies === 'function') showTrophies(reply.trophies, resultBox.firstChild);
+      if ((reply.is_best || (reply.trophies && reply.trophies.length)) && typeof celebrate === 'function') celebrate();
+      var again = resultBox.querySelector('[data-lt-again]');
+      if (again) again.focus();
+    }).catch(function (error) {
+      resultBox.innerHTML = '';
+      var message = document.createElement('p');
+      message.className = 'lt-error';
+      message.textContent = error && error.message && !/JSON|fetch|Network/i.test(error.message)
+        ? error.message : 'Your time could not be sent. Check your connection.';
+      var again = document.createElement('p');
+      again.className = 'lt-start-row';
+      again.innerHTML = '<button type="button" class="big-button" data-lt-again>Go again</button>';
+      resultBox.appendChild(message);
+      resultBox.appendChild(again);
+    });
+  }
+
+  // ---- wiring -------------------------------------------------------------
+
+  pick.addEventListener('submit', function (e) {
+    e.preventDefault();
+    start(tickedSkills());
+  });
+  pick.addEventListener('change', updateLearnLink);
+  pick.querySelector('[data-lt-all]').addEventListener('click', function () {
+    boxes().forEach(function (b) { b.checked = true; });
+    updateLearnLink();
+  });
+  pick.querySelector('[data-lt-none]').addEventListener('click', function () {
+    boxes().forEach(function (b) { b.checked = false; });
+    updateLearnLink();
+  });
+
+  card.addEventListener('submit', function (e) {
+    e.preventDefault();
+    answer();
+  });
+  // On a grid of numbers, 1 to 6 tick the tiles and Enter answers.
+  document.addEventListener('keydown', function (e) {
+    if (!round || play.hidden || round.problems[round.index].type !== 'pick' || e.metaKey || e.ctrlKey || e.altKey) return;
+    var tile = /^[1-9]$/.test(e.key) ? tilesEl.children[parseInt(e.key, 10) - 1] : null;
+    if (tile) {
+      e.preventDefault();
+      tile.click();
+    } else if (e.key === 'Enter' && !(e.target && e.target.closest && e.target.closest('button:not(.lt-tile)'))) {
+      // Also when a tile has the focus: Enter answers, it does not untick the tile.
+      e.preventDefault();
+      answer();
+    }
+  });
+
+  root.querySelector('[data-lt-quit]').addEventListener('click', function () {
+    endRound();
+    show('pick');
+  });
+  resultBox.addEventListener('click', function (e) {
+    if (e.target.closest('[data-lt-again]')) start(lastSkills.length ? lastSkills : tickedSkills());
+  });
+
+  updateLearnLink();
+  show('pick');
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-lightning]').forEach(setupLightning);
+});

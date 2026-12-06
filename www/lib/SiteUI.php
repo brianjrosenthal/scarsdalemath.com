@@ -15,6 +15,7 @@ require_once __DIR__ . '/TeamManagement.php';
 require_once __DIR__ . '/PuzzleGenerationManagement.php';
 require_once __DIR__ . '/UserManagement.php';
 require_once __DIR__ . '/Avatars.php';
+require_once __DIR__ . '/LightningUI.php';
 
 /**
  * Chrome and reusable fragments for the PUBLIC pages: a child's puzzle site
@@ -78,6 +79,7 @@ final class SiteUI {
            . '<a href="' . self::h(SiteResolver::archiveUrl($basePath)) . '">All puzzles</a>'
            . '<a href="' . self::h(SiteResolver::aboutUrl($basePath)) . '">About</a>'
            . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Leaderboard</a>'
+           . '<a href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Lightning</a>'
            . self::writeMeAPuzzleLinkHtml()
            . self::viewerChipHtml($site)
            . '</nav>';
@@ -195,6 +197,8 @@ final class SiteUI {
                      . '<path d="M32 4 L37 9 L44 7 L46 14 L53 16 L51 23 L56 28 L51 33 L53 40 L46 42 L44 49 L37 47 L32 52 L27 47 L20 49 L18 42 L11 40 L13 33 L8 28 L13 23 L11 16 L18 14 L20 7 L27 9 Z" class="t-main"/>'
                      . '<circle cx="32" cy="28" r="12" class="t-shine"/>'
                      . '<path d="M26 28 L30.5 32.5 L39 23.5" fill="none" class="t-tick"/>',
+            'bolt'  => '<circle cx="32" cy="32" r="27" class="t-main"/><circle cx="32" cy="32" r="21" class="t-shine"/>'
+                     . '<path d="M36 10 L18 35 H29 L26 54 L46 27 H34 Z" class="t-main"/>',
             'crown' => '<path d="M8 46 L6 18 L20 30 L32 10 L44 30 L58 18 L56 46 Z" class="t-main"/>'
                      . '<path d="M8 48 H56 V56 H8 Z" class="t-main"/>'
                      . '<circle cx="32" cy="38" r="4.5" class="t-shine"/><circle cx="18" cy="40" r="3" class="t-shine"/><circle cx="46" cy="40" r="3" class="t-shine"/>',
@@ -459,17 +463,21 @@ final class SiteUI {
     }
 
     /**
-     * "Everyone | Teams": the two boards, with the one being shown marked.
-     * Shown only once there is a team to have a board for.
+     * "Everyone | Teams | Lightning": the boards, with the one being shown
+     * ($current: 'everyone', 'teams' or 'lightning') marked. Teams is there
+     * only once there is a team to have a board for.
      */
-    private static function leaderboardTabsHtml(string $basePath, bool $onTeams): string {
-        if (!TeamManagement::hasTeams()) {
-            return '';
+    public static function leaderboardTabsHtml(string $basePath, string $current): string {
+        $tabs = ['everyone' => ['Everyone', SiteResolver::leaderboardUrl($basePath)]];
+        if (TeamManagement::hasTeams()) {
+            $tabs['teams'] = ['Teams', SiteResolver::teamLeaderboardUrl($basePath)];
         }
-        return '<nav class="lb-tabs" aria-label="Leaderboards">'
-             . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '"' . ($onTeams ? '' : ' aria-current="page"') . '>Everyone</a>'
-             . '<a href="' . self::h(SiteResolver::teamLeaderboardUrl($basePath)) . '"' . ($onTeams ? ' aria-current="page"' : '') . '>Teams</a>'
-             . '</nav>';
+        $tabs['lightning'] = ['Lightning', SiteResolver::lightningLeaderboardUrl($basePath)];
+        $html = '<nav class="lb-tabs" aria-label="Leaderboards">';
+        foreach ($tabs as $key => [$label, $url]) {
+            $html .= '<a href="' . self::h($url) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>' . $label . '</a>';
+        }
+        return $html . '</nav>';
     }
 
     /** How points are won, printed under both boards. */
@@ -489,7 +497,7 @@ final class SiteUI {
      */
     public static function leaderboardHtml(array $standings, string $basePath = ''): string {
         $me = (int)(current_user()['id'] ?? 0);
-        $html = '<h1>Leaderboard</h1>' . self::leaderboardTabsHtml($basePath, false);
+        $html = '<h1>Leaderboard</h1>' . self::leaderboardTabsHtml($basePath, 'everyone');
         if ($standings === []) {
             return $html . '<p class="empty">Nobody is on the board yet.</p>';
         }
@@ -521,7 +529,7 @@ final class SiteUI {
      */
     public static function teamLeaderboardHtml(array $standings, string $basePath = ''): string {
         $me = (int)(current_user()['id'] ?? 0);
-        $html = '<h1>Team leaderboard</h1>' . self::leaderboardTabsHtml($basePath, true);
+        $html = '<h1>Team leaderboard</h1>' . self::leaderboardTabsHtml($basePath, 'teams');
         if ($standings === []) {
             return $html . '<p class="empty">There are no teams yet.</p>'
                  . '<p><a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Back to the leaderboard</a></p>';
@@ -548,13 +556,18 @@ final class SiteUI {
         return $html . '</ol><p class="small">A team\'s points are its members\' points added together.</p>' . self::pointsRulesHtml();
     }
 
-    /** A leaderboard on the main site, outside any child's site. $boardHtml is one of the two boards above. */
+    /**
+     * A page that is the same on every site (a leaderboard, lightning
+     * arithmetic), shown on the main site outside any child's site.
+     * $boardHtml is the page's content.
+     */
     public static function leaderboardPage(string $boardHtml, string $title = 'Leaderboard'): void {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav"><a href="/">All the sites</a>' . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
-        echo '<main class="site-main">' . $boardHtml . '</main>';
+           . '<nav class="site-nav"><a href="/">All the sites</a><a href="/leaderboard/">Leaderboard</a><a href="/lightning/">Lightning</a>'
+           . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
+        echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links"><a href="/logout.php">Log out</a></span></footer>';
         echo ApplicationUI::jsScript('/main.js') . '</body></html>';
     }
@@ -567,7 +580,7 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav"><a href="/leaderboard/">Leaderboard</a>' . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
+           . '<nav class="site-nav"><a href="/leaderboard/">Leaderboard</a><a href="/lightning/">Lightning</a>' . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
         echo '<main class="site-main">';
         echo '<h1>' . self::h($appTitle) . '</h1>';
         echo '<p>Puzzles written by kids, for anyone who enjoys figuring things out. Pick a site, grab a pencil and some scrap paper, and try one.</p>';

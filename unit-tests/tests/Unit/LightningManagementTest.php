@@ -1,0 +1,312 @@
+<?php
+declare(strict_types=1);
+
+use PHPUnit\Framework\TestCase;
+
+/** Lightning arithmetic: playing a round, the boards, history, resets and trophies (LightningManagement). */
+final class LightningManagementTest extends TestCase
+{
+    private UserContext $admin;
+    private UserContext $eve;
+    private UserContext $dean;
+    private UserContext $nia;
+
+    protected function setUp(): void
+    {
+        test_reset_all();
+        $_SESSION = [];
+        $this->admin = test_seed_admin();
+        $this->eve = test_seed_user('eve@example.com', 'Eve');
+        $this->dean = test_seed_user('dean@example.com', 'Dean');
+        $this->nia = test_seed_user('nia@example.com', 'Nia');
+    }
+
+    /** Every problem of the round under way answered correctly, as finishRound() is sent them. */
+    private function rightAnswers(array $store, string $token): array
+    {
+        $attempts = [];
+        foreach ($store['lightning_rounds'][$token]['problems'] as $i => $problem) {
+            $attempts[] = ['i' => $i, 'a' => $problem['answer']];
+        }
+        return $attempts;
+    }
+
+    /** Play a whole round that took $seconds, with $wrong wrong answers on the way. Returns finishRound()'s result. */
+    private function play(UserContext $who, array $skills, float $seconds, int $wrong = 0): array
+    {
+        $store = [];
+        $round = LightningManagement::startRound($who, $skills, $store, 1000.0);
+        $attempts = array_merge(array_fill(0, $wrong, ['i' => 0, 'a' => '999999999']), $this->rightAnswers($store, $round['token']));
+        return LightningManagement::finishRound($who, $round['token'], $attempts, $store, 1000.0 + $seconds);
+    }
+
+    /** A finished round put straight into the table, for when it must have happened at a certain moment. */
+    private function recorded(UserContext $who, string $setKey, int $timeMs, string $when): void
+    {
+        $st = pdo()->prepare('INSERT INTO lightning_rounds (user_id, skills, skill_count, is_all, time_ms, wrong_count, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)');
+        $st->execute([$who->id, $setKey, count(explode(',', $setKey)), $setKey === LightningSkills::allKey() ? 1 : 0, $timeMs, $when]);
+    }
+
+    public function testStartingARoundHandsOutProblemsButNoAnswers(): void
+    {
+        $store = [];
+        $round = LightningManagement::startRound($this->eve, ['times_11', 'divisible_3', 'bogus'], $store);
+        $this->assertSame('divisible_3,times_11', $round['skills']);
+        $this->assertCount(LightningSkills::ROUND_LENGTH, $round['problems']);
+        $kept = $store['lightning_rounds'][$round['token']];
+        foreach ($round['problems'] as $i => $shown) {
+            $this->assertArrayNotHasKey('answer', $shown);
+            $this->assertArrayNotHasKey('numbers', $shown);
+            $this->assertSame(LightningManagement::answerHash($round['salt'], $i, $kept['problems'][$i]['answer']), $shown['hash']);
+            $this->assertSame($shown['type'] === 'pick', isset($shown['choices']));
+        }
+        $this->assertStringNotContainsString('"answer"', (string)json_encode($round));
+
+        // Only a few rounds are kept under way; the oldest goes.
+        for ($i = 0; $i < 5; $i++) {
+            LightningManagement::startRound($this->eve, ['times_11'], $store);
+        }
+        $this->assertCount(3, $store['lightning_rounds']);
+        $this->assertArrayNotHasKey($round['token'], $store['lightning_rounds']);
+
+        $this->expectException(InvalidArgumentException::class);
+        LightningManagement::startRound($this->eve, ['bogus'], $store);
+    }
+
+    public function testTheTimeIsTheServersClockPlusFiveSecondsForEachWrongAnswer(): void
+    {
+        $result = $this->play($this->eve, ['times_11', 'divisible_9'], 30.0, 2);
+        $this->assertSame(30000, $result['elapsed_ms']);
+        $this->assertSame(2, $result['wrong']);
+        $this->assertSame(40000, $result['time_ms']);
+        $this->assertTrue($result['saved']);
+        $this->assertTrue($result['is_best']);
+        $this->assertNull($result['previous_best_ms']);
+        $this->assertSame(1, $result['place']);
+        $this->assertSame(['lightning_1', 'lightning_quick'], array_column($result['trophies'], 'key'));
+
+        $row = LightningManagement::findRound($result['round_id']);
+        $this->assertSame('divisible_9,times_11', $row['skills']);
+        $this->assertSame(2, (int)$row['skill_count']);
+        $this->assertSame(0, (int)$row['is_all']);
+        $this->assertSame(40000, (int)$row['time_ms']);
+        $this->assertSame(1, ActivityLog::count(['action_type' => 'lightning.round']));
+
+        $slower = $this->play($this->eve, ['divisible_9', 'times_11'], 50.0);
+        $this->assertFalse($slower['is_best']);
+        $this->assertSame(40000, $slower['previous_best_ms']);
+        $this->assertSame(['lightning_clean'], array_column($slower['trophies'], 'key'));
+        $faster = $this->play($this->eve, ['times_11', 'divisible_9'], 20.0);
+        $this->assertTrue($faster['is_best']);
+        $this->assertSame(['lightning_very_quick'], array_column($faster['trophies'], 'key'));
+        $this->assertSame(20000, LightningManagement::bestOf($this->eve->id, 'divisible_9,times_11'));
+    }
+
+    public function testARoundThatCannotBeTrustedIsRefused(): void
+    {
+        $refused = function (callable $finish, string $why): void {
+            try {
+                $finish();
+                $this->fail($why);
+            } catch (InvalidArgumentException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        };
+        $store = [];
+        $round = LightningManagement::startRound($this->eve, ['times_11'], $store, 1000.0);
+        $right = $this->rightAnswers($store, $round['token']);
+
+        $refused(fn() => LightningManagement::finishRound($this->eve, 'no-such-token', $right, $store, 1030.0), 'an unknown token');
+        $refused(fn() => LightningManagement::finishRound($this->dean, $round['token'], $right, $store, 1030.0), 'somebody else\'s round');
+        $refused(fn() => LightningManagement::finishRound($this->eve, $round['token'], array_slice($right, 0, 9), $store, 1030.0), 'one problem not answered');
+        $wrongLast = $right;
+        $wrongLast[9]['a'] = '1';
+        $refused(fn() => LightningManagement::finishRound($this->eve, $round['token'], $wrongLast, $store, 1030.0), 'a wrong answer never put right');
+        $refused(fn() => LightningManagement::finishRound($this->eve, $round['token'], $right, $store, 1001.0), 'ten answers in a second');
+        $refused(fn() => LightningManagement::finishRound($this->eve, $round['token'], array_fill(0, 500, ['i' => 0, 'a' => '1']), $store, 1030.0), 'hundreds of guesses');
+        $refused(fn() => LightningManagement::finishRound($this->eve, $round['token'], ['junk', ['i' => 'x'], 7], $store, 1030.0), 'nonsense for answers');
+
+        // None of that used the round up: it can still be finished honestly, once.
+        $ok = LightningManagement::finishRound($this->eve, $round['token'], $right, $store, 1030.0);
+        $this->assertSame(30000, $ok['time_ms']);
+        $refused(fn() => LightningManagement::finishRound($this->eve, $round['token'], $right, $store, 1031.0), 'the same round twice');
+
+        $late = LightningManagement::startRound($this->eve, ['times_11'], $store, 1000.0);
+        $refused(fn() => LightningManagement::finishRound($this->eve, $late['token'], $this->rightAnswers($store, $late['token']), $store,
+            1000.0 + LightningManagement::ROUND_EXPIRES_SECONDS + 1), 'a round left open for ages');
+        $this->assertSame(1, (int)pdo()->query('SELECT COUNT(*) FROM lightning_rounds')->fetchColumn());
+    }
+
+    public function testAnswersOnceRightAreNotCountedAgainAndTypedFormsAreForgiven(): void
+    {
+        $store = [];
+        $round = LightningManagement::startRound($this->eve, ['times_10s', 'divisible_4'], $store, 1000.0);
+        $attempts = [];
+        foreach ($store['lightning_rounds'][$round['token']]['problems'] as $i => $problem) {
+            $attempts[] = ['i' => $i, 'a' => $problem['type'] === 'pick'
+                ? implode(' , ', array_reverse(explode(',', $problem['answer'])))      // ticked in another order
+                : ' ' . LightningSkills::formatNumber($problem['answer']) . '.0'];      // with commas and a .0
+            $attempts[] = ['i' => $i, 'a' => 'wrong after it was right: ignored'];
+        }
+        $result = LightningManagement::finishRound($this->eve, $round['token'], $attempts, $store, 1020.0);
+        $this->assertSame(0, $result['wrong']);
+        $this->assertSame(20000, $result['time_ms']);
+    }
+
+    public function testABoardIsEachPersonsBestTimeFastestFirst(): void
+    {
+        $key = 'times_11';
+        $this->recorded($this->eve, $key, 30000, '2026-01-01 10:00:00');
+        $this->recorded($this->eve, $key, 25000, '2026-01-02 10:00:00');
+        $this->recorded($this->eve, $key, 25000, '2026-01-03 10:00:00');     // her best again: still one row
+        $this->recorded($this->dean, $key, 25000, '2026-01-01 09:00:00');    // the same time, set earlier: ahead of her
+        $this->recorded($this->nia, $key, 41000, '2026-01-01 10:00:00');
+        $this->recorded($this->nia, 'square_5', 9000, '2026-01-01 10:00:00');
+        $this->recorded($this->nia, 'square_5,times_11', 8000, '2026-01-01 10:00:00');   // a mix is its own board
+
+        $board = LightningManagement::board($key);
+        $this->assertSame(['Dean', 'Eve', 'Nia'], array_column($board, 'first_name'));
+        $this->assertSame([25000, 25000, 41000], array_column($board, 'time_ms'));
+        $this->assertSame([1, 2, 3], array_column($board, 'place'));
+        $this->assertSame('2026-01-02 10:00:00', $board[1]['created_at'], 'the first time she set her best');
+
+        $this->assertSame(['Dean', 'Eve'], array_column(LightningManagement::board($key, 2), 'first_name'));
+        $boards = LightningManagement::boards([$key, 'square_5', LightningSkills::allKey()], 10);
+        $this->assertSame(['Nia'], array_column($boards['square_5'], 'first_name'));
+        $this->assertSame([], $boards[LightningSkills::allKey()]);
+
+        $this->assertSame(['best_ms' => 41000, 'place' => 3, 'of' => 3], LightningManagement::standingOf($this->nia->id, $key));
+        $this->assertSame(['best_ms' => null, 'place' => null, 'of' => 1], LightningManagement::standingOf($this->eve->id, 'square_5'));
+        $this->assertSame(['square_5' => 9000, 'square_5,times_11' => 8000, 'times_11' => 41000], LightningManagement::personalBests($this->nia->id));
+    }
+
+    public function testTheAllSkillsBoardIsTheBoardOfEverySkillThereIsToday(): void
+    {
+        $result = $this->play($this->eve, array_reverse(array_keys(LightningSkills::SKILLS)), 100.0);
+        $this->assertSame(LightningSkills::allKey(), $result['skills']);
+        $this->assertSame(1, (int)LightningManagement::findRound($result['round_id'])['is_all']);
+        $this->assertSame(['Eve'], array_column(LightningManagement::board(LightningSkills::allKey()), 'first_name'));
+        $this->assertContains('lightning_all_quick', array_column($result['trophies'], 'key'));
+    }
+
+    public function testAHistoryKeepsEveryRoundAndSumsThemUp(): void
+    {
+        $this->recorded($this->eve, 'times_11', 30000, '2026-01-01 10:00:00');
+        $this->recorded($this->eve, 'times_11', 25000, '2026-01-02 10:00:00');
+        $this->recorded($this->eve, 'times_11', 28000, '2026-01-03 10:00:00');
+        $this->recorded($this->eve, 'square_5', 12000, '2026-01-02 12:00:00');
+        pdo()->exec('UPDATE lightning_rounds SET wrong_count = 2 WHERE time_ms = 30000');
+
+        $history = LightningManagement::history($this->eve->id);
+        $this->assertSame([28000, 12000, 25000, 30000], array_column($history, 'time_ms'), 'newest first');
+        $this->assertCount(2, LightningManagement::history($this->eve->id, 2));
+
+        $summary = LightningManagement::summaryOf($this->eve->id);
+        $this->assertSame(4, $summary['rounds']);
+        $this->assertSame(3, $summary['clean']);
+        $this->assertSame(['skills' => 'times_11', 'rounds' => 3, 'best_ms' => 25000, 'latest_ms' => 28000], $summary['sets'][0]);
+        $this->assertSame(['rounds' => 0, 'clean' => 0, 'sets' => []], LightningManagement::summaryOf($this->dean->id));
+    }
+
+    public function testAnAdminCanEmptyTheBoardsWithoutLosingHistoryOrTrophies(): void
+    {
+        $this->recorded($this->eve, 'times_11', 25000, '2020-01-01 10:00:00');
+        $this->recorded($this->dean, 'times_11', 26000, '2020-01-01 10:00:00');
+        TrophyManagement::award($this->eve, $this->eve->id);
+        $this->assertSame('', LightningManagement::timesResetAt());
+
+        try {
+            LightningManagement::resetTimes($this->eve);
+            $this->fail('only an admin empties the boards');
+        } catch (RuntimeException $e) {
+            $this->assertCount(2, LightningManagement::board('times_11'));
+        }
+        LightningManagement::resetTimes($this->admin);
+        $this->assertNotSame('', LightningManagement::timesResetAt());
+        $this->assertSame(1, ActivityLog::count(['action_type' => 'lightning.reset_times']));
+
+        $this->assertSame([], LightningManagement::board('times_11'));
+        $this->assertNull(LightningManagement::bestOf($this->eve->id, 'times_11'));
+        $this->assertSame([], LightningManagement::personalBests($this->eve->id));
+        $this->assertCount(1, LightningManagement::history($this->eve->id), 'her history is still there');
+        $this->assertArrayHasKey('lightning_very_quick', TrophyManagement::wonBy($this->eve->id), 'and so are her trophies');
+        $this->assertSame(1, LightningManagement::trophyCounts($this->eve->id)['lightning_rounds']);
+
+        // A slower round after the reset is a new best, and tops the empty board.
+        $after = $this->play($this->eve, ['times_11'], 40.0);
+        $this->assertTrue($after['is_best']);
+        $this->assertNull($after['previous_best_ms']);
+        $this->assertSame(1, $after['place']);
+        $this->assertSame(['Eve'], array_column(LightningManagement::board('times_11'), 'first_name'));
+    }
+
+    public function testAnAdminCanTakeOneTimeAway(): void
+    {
+        $result = $this->play($this->eve, ['times_11'], 6.0);
+        try {
+            LightningManagement::deleteRound($this->eve, $result['round_id']);
+            $this->fail('only an admin takes a time away');
+        } catch (RuntimeException $e) {
+            $this->assertNotNull(LightningManagement::findRound($result['round_id']));
+        }
+        LightningManagement::deleteRound($this->admin, $result['round_id']);
+        $this->assertNull(LightningManagement::findRound($result['round_id']));
+        $this->assertSame([], LightningManagement::board('times_11'));
+        $this->assertSame(1, ActivityLog::count(['action_type' => 'lightning.delete_round']));
+
+        $this->expectException(InvalidArgumentException::class);
+        LightningManagement::deleteRound($this->admin, $result['round_id']);
+    }
+
+    public function testLightningTrophiesAreOnTheShelfAndWonByCounts(): void
+    {
+        $this->assertSame(
+            ['lightning_rounds' => 0, 'lightning_clean' => 0, 'lightning_quick' => 0, 'lightning_very_quick' => 0, 'lightning_all_quick' => 0],
+            LightningManagement::trophyCounts($this->eve->id)
+        );
+        for ($i = 0; $i < 10; $i++) {
+            $this->recorded($this->eve, 'times_11', 70000, '2026-01-01 10:00:00');
+        }
+        $this->recorded($this->eve, LightningSkills::allKey(), 119000, '2026-01-01 10:00:00');
+        $this->assertSame(
+            ['lightning_rounds' => 11, 'lightning_clean' => 11, 'lightning_quick' => 0, 'lightning_very_quick' => 0, 'lightning_all_quick' => 1],
+            LightningManagement::trophyCounts($this->eve->id)
+        );
+        $won = array_column(TrophyManagement::award($this->eve, $this->eve->id), 'key');
+        $this->assertSame(['lightning_1', 'lightning_10', 'lightning_clean', 'lightning_all_quick'], $won);
+
+        $shelf = array_column(TrophyManagement::shelfFor($this->eve->id), null, 'key');
+        $this->assertTrue($shelf['lightning_10']['won']);
+        $this->assertFalse($shelf['lightning_50']['won']);
+        $this->assertSame(11, $shelf['lightning_50']['progress']);
+        $this->assertSame(0, TrophyManagement::recalculateAll($this->admin), 'nothing won is taken back');
+    }
+
+    public function testThePagesShowTimesAndNeverAnAnswer(): void
+    {
+        $this->assertSame('23.4 s', LightningUI::timeLabel(23449));
+        $this->assertSame('1:05.2', LightningUI::timeLabel(65234));
+
+        $result = $this->play($this->eve, ['times_11'], 23.4, 1);
+        $html = LightningUI::resultHtml('/eve', $result, $this->eve->id);
+        $this->assertStringContainsString('28.4 s', $html);
+        $this->assertStringContainsString('1 wrong answer', $html);
+        $this->assertStringContainsString('/eve/lightning/learn/?skill=times_11', $html);
+
+        $_SESSION['csrf_token'] = 'token';
+        $play = LightningUI::playHtml('/eve', ['times_11'], $this->eve->id);
+        $this->assertSame(1, substr_count($play, ' checked'));
+        $this->assertStringContainsString('Best 28.4 s', $play);
+        $this->assertSame(count(LightningSkills::SKILLS), substr_count($play, 'name="skills[]"'));
+
+        $board = LightningUI::leaderboardHtml('/eve', '', $this->dean->id);
+        $this->assertStringContainsString('Top lightning arithmetic', $board);
+        $this->assertStringContainsString('Eve', $board);
+        $this->assertStringContainsString('Lightning history', LightningUI::historyHtml('', UserManagement::findById($this->eve->id), $this->dean->id) . 'Lightning history');
+        foreach (array_keys(LightningSkills::SKILLS) as $key) {
+            $this->assertStringContainsString('Why does it work?', LightningUI::learnHtml('', $key));
+            $this->assertStringContainsString('lightning_worksheet_pdf.php', LightningUI::worksheetFormHtml('', $key));
+        }
+        $this->assertStringContainsString('no skill by that name', LightningUI::learnHtml('', 'bogus'));
+    }
+}

@@ -1,0 +1,138 @@
+# Lightning arithmetic
+
+A timed drill. A signed-in person picks one skill, several, or all of them, presses Start, and gets ten problems one at a time: read, type the answer, Enter, next. The clock runs from the first problem to the tenth right answer. Best times go on a lightning leaderboard. Each skill also has a page that teaches its trick and a printable PDF worksheet.
+
+Problems are made by PHP from patterns. No AI, no stored problem bank. The skills come from `lightning_calculator_tricks.pdf` (12 trick pages).
+
+## Pages and links
+
+| URL (after the site's base path) | What |
+|---|---|
+| `/lightning/` | Pick skills, see your own best times, play. The round runs on this page. |
+| `/lightning/?skills=times_11,square_5` | Same page with those skills ticked. |
+| `/lightning/leaderboard/` | The lightning boards. `?skills=…` shows the whole board of one skill or mix. |
+| `/lightning/history/` | Your own rounds. `?who={user id}` shows someone else's (names on a board link there). |
+| `/lightning/learn/?skill=times_11` | The page that teaches one skill's trick. |
+| `/lightning/worksheet/?skill=times_11` | Choose how many problems, then make the PDF. |
+
+- These are "shared pages", like `/leaderboard/`: the same at `/{slug}/lightning/`, on `{slug}.scarsdalemath.com`, on a custom domain, and at `/lightning/` on the main host. `SiteResolver::parseSitePath()` names them, `SitePages::sharedPage()` builds them, and `SiteResolver::lightning*Url($basePath, …)` builds links.
+- Header: **Lightning** comes straight after **Leaderboard** on every site and on the main host. The leaderboard tabs are **Everyone · Teams · Lightning**.
+- Signed-in people only, like every other site page. `lightning` is a reserved slug.
+
+## The skills
+
+One per trick page. All of them live in `www/lib/LightningSkills.php`.
+
+| Key | Title | Problems made | Answer |
+|---|---|---|---|
+| `times_10s` | Multiply by 10, 100 or 1000 | `47 × 100`; about 1 in 3 are zeros on both sides (`40 × 300`) | number |
+| `decimal_times_10s` | Decimals × 10, 100 or 1000 | `3.47 × 10`, `0.07 × 100`, `2.6 × 1000` | number |
+| `divide_10s` | Divide by 10, 100 or 1000 | `470 ÷ 10`, `26 ÷ 100`, `3.6 ÷ 10` | number, often a decimal |
+| `divisible_3` | Divisible by 3 | six numbers of 2 to 5 digits: tick the ones 3 divides | pick from six |
+| `divisible_9` | Divisible by 9 | same; half of the wrong numbers are multiples of 3 | pick from six |
+| `divisible_6` | Divisible by 6 | same; wrong numbers are odd multiples of 3 and even non-multiples | pick from six |
+| `divisible_4` | Divisible by 4 | same; most wrong numbers are even | pick from six |
+| `square_5` | Squaring numbers that end in 5 | `45 × 45`, from 15 to 125 | number |
+| `even_times_5` | Even number × 5 | `48 × 5`; about 1 in 3 are three or four digits | number |
+| `tens_same_ones_10` | Same tens, ones add to 10 | `43 × 47`, `91 × 99` | number |
+| `chunk_division` | Chunk division | `2,412 ÷ 4`, built from chunks that each divide evenly, zero-padded cases included | number |
+| `times_11` | Multiply by 11 | `43 × 11`, with and without a carry; about 1 in 5 are three digits | number |
+
+- Generators make what a trick's practice grid holds. The page's "super speed tip" variant is a minority; "lightning challenge" items are left out.
+- A divisibility problem is a grid of six different numbers, of which two, three or four are divisible. The rest are near misses.
+- No problem twice in a round.
+- Prompts show thousands commas. Answers are accepted with or without them, and `.5`, `0.5` and `0.50` are the same answer (`LightningSkills::normalizeNumber()`, mirrored in `lightning.js`).
+
+### Adding a skill
+
+1. Add an entry to `LightningSkills::SKILLS` (key, title, the trick in a line, type).
+2. Add `gen_{key}()` in the same file, returning `numberProblem($prompt, $answer)`. A new divisibility skill needs only the entry with its `divisor`.
+3. Add its lesson to `LightningLessons::LESSONS` (a test fails if it is missing).
+
+The pick page, boards, worksheet, lesson page and the generator tests all read the list. Never rename or reuse a key: recorded times are filed under it.
+
+## A round
+
+1. **Pick.** Tick boxes with "Tick all" / "Untick all". Each row shows your best, "Learn it" and "Worksheet". With exactly one skill ticked, a "Learn this trick first" button appears beside Start.
+2. **Play.** One problem in large type, a counter and a running clock. Enter submits and a right answer goes straight to the next problem. A divisibility grid shows six tiles: click, tap or press `1` to `6` to highlight, then Answer or Enter.
+3. **Wrong answers.** The card shakes and you try the same problem again. Each wrong answer adds **5 seconds** (`LightningManagement::WRONG_PENALTY_MS`). A wrong grid does not say which tiles were wrong.
+4. **Finish.** Your time, the penalties in it, whether it is a new best, your place, the top of that board, and "Go again".
+
+Always ten problems, dealt round-robin over the shuffled skills, so with more than ten skills ticked each problem is a different skill. A divisibility grid counts as one problem.
+
+The round needs JavaScript.
+
+## Timing and honesty
+
+Answers are checked in the browser, so a slow connection costs nothing between problems, but the answers are not in the page.
+
+- **Start** (`POST /lightning_start_eval.php`): the server deals the problems and keeps them, with answers and the start time, in the session under a one-time token. The browser gets the prompts and a salted SHA-256 of each answer.
+- **Finish** (`POST /lightning_finish_eval.php`): the browser sends the token and every answer given, wrong ones included. The server checks them again, counts the wrong ones, and records **its own clock from start to finish, plus penalties**. The clock on the page is only for show.
+- Refused: an unknown, used or other person's token, a round over 30 minutes old, a round with a problem never answered correctly, and anything under 4 seconds.
+
+Someone with browser dev tools could still beat this (the hashes can be brute-forced). It stops view-source and made-up times. An admin sees a **Remove** button on the boards to take a time away.
+
+Only finished rounds are written to the database.
+
+## Boards
+
+A board is each person's best time for one exact set of skills. The same time is ranked by who set it first.
+
+`/lightning/leaderboard/` shows:
+
+1. **Top lightning arithmetic**: the ten best times with every skill ticked.
+2. **By skill**: a card per skill with its top three, linking to its top ten.
+
+Boards for other mixes are reached from the finish screen ("See the whole board") or `?skills=a,b`. If you are not in the rows shown, your own best and place appear underneath.
+
+**When a skill is added** the "all skills" board is the board of the new full list, so it starts empty. Older all-skills times stay in people's history as an ordinary mix.
+
+**Zeroing the boards.** Admin → Teams has "Zero out the lightning times" beside the points reset. Nothing is deleted: the moment is remembered (`settings.lightning_reset_at`) and boards and personal bests count only rounds since then. History and trophies keep everything. It is independent of the points reset.
+
+## History
+
+`/lightning/history/` lists a person's totals, best and latest time per set of skills, and their last 100 rounds. It shows every round ever played, whatever has been reset.
+
+## Trophies
+
+Given by `TrophyManagement::award()` when a round is finished, from `LightningManagement::trophyCounts()`:
+
+| Trophy | For |
+|---|---|
+| First Spark, Warmed Up, Storm Chaser | 1, 10, 50 rounds finished |
+| Flawless | a round with no wrong answers |
+| Quick Thinker, Lightning Fast | any round under 60 s, under 30 s |
+| Thunderbolt | all skills in under 2 minutes |
+
+The time thresholds are constants in `LightningManagement` and are guesses until real times come in.
+
+## Learn pages and worksheets
+
+- `LightningLessons::LESSONS` holds each skill's worked examples, speed tip and "why does it work", taken from the trick pages.
+- The worksheet page asks for the number of problems (12, 24, 36 or 48) and whether to add a page of answers, then opens `/lightning_worksheet_pdf.php`. The PDF is made new each time by `LightningWorksheet` with FPDF (vendored in `www/lib/fpdf/`, one file, no PHP extensions). Divisibility worksheets are a grid of numbers to circle.
+
+## Data
+
+Migration `006_lightning_rounds.sql` adds one table, `lightning_rounds` (user, `skills` = sorted comma-joined keys, `is_all`, `time_ms`, `wrong_count`, `created_at`).
+
+Before the migration is run on the server the site keeps working: `LightningManagement::isAvailable()` is false, people can play, the pages say times are not being saved yet, and the boards are empty.
+
+## Code
+
+| File | Role |
+|---|---|
+| `www/lib/LightningSkills.php` | The skill list, generators, dealing a round, reading answers. No database. |
+| `www/lib/LightningLessons.php` | The teaching text. |
+| `www/lib/LightningManagement.php` | Rounds (start, finish), all SQL, boards, history, reset, trophy counts. |
+| `www/lib/LightningUI.php` | Every lightning page and the result fragment, as HTML. |
+| `www/lib/LightningWorksheet.php`, `www/lib/fpdf/` | The PDF. |
+| `www/lightning_start_eval.php`, `www/lightning_finish_eval.php`, `www/lightning_worksheet_pdf.php` | Endpoints. |
+| `www/admin/lightning_reset_eval.php`, `www/admin/lightning_delete_eval.php` | Admin actions. |
+| `www/lightning.js`, `www/site.css` | The round in the browser; styles. |
+| `unit-tests/tests/Unit/LightningSkillsTest.php`, `LightningManagementTest.php` | Tests. |
+
+The generator tests check every skill's problems against arithmetic done separately from the generator, so a new skill is covered as soon as it is in the list.
+
+## Not built
+
+Team lightning boards, worksheets mixing several skills, playing without JavaScript.

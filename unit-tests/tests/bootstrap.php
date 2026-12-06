@@ -22,6 +22,11 @@ require_once __DIR__ . '/../../www/lib/LeaderboardManagement.php';
 require_once __DIR__ . '/../../www/lib/TeamManagement.php';
 require_once __DIR__ . '/../../www/lib/PuzzleGenerationManagement.php';
 require_once __DIR__ . '/../../www/lib/MigrationRunner.php';
+require_once __DIR__ . '/../../www/lib/LightningSkills.php';
+require_once __DIR__ . '/../../www/lib/LightningLessons.php';
+require_once __DIR__ . '/../../www/lib/LightningManagement.php';
+require_once __DIR__ . '/../../www/lib/LightningUI.php';
+require_once __DIR__ . '/../../www/lib/LightningWorksheet.php';
 
 // Always the configured database's name plus _test, so the real one is never touched.
 define('TEST_DB_NAME', DB_NAME . '_test');
@@ -55,14 +60,14 @@ function test_reset_all(): void {
     $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
     foreach ([
         'activity_log', 'emails_sent',
-        'team_members', 'teams', 'user_trophies', 'puzzle_answers', 'puzzle_generations', 'puzzles', 'sites',
+        'lightning_rounds', 'team_members', 'teams', 'user_trophies', 'puzzle_answers', 'puzzle_generations', 'puzzles', 'sites',
         'users',
     ] as $table) {
         $pdo->exec('TRUNCATE TABLE ' . $table);
     }
     $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
     // Settings a test may have written; the seeded ones (site title, timezone) stay.
-    $pdo->exec("DELETE FROM settings WHERE key_name = 'points_reset_at'");
+    $pdo->exec("DELETE FROM settings WHERE key_name IN ('points_reset_at', 'lightning_reset_at')");
 }
 
 // Helper for tests: seed a verified admin and return their UserContext.

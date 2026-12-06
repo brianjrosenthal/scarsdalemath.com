@@ -4,10 +4,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/UserContext.php';
 require_once __DIR__ . '/ActivityLog.php';
+require_once __DIR__ . '/LightningManagement.php';
 
 /**
- * Trophies: small prizes for posting puzzles, for solving them, and for
- * solving ones on other people's sites. A trophy is
+ * Trophies: small prizes for posting puzzles, for solving them, for
+ * solving ones on other people's sites, and for lightning arithmetic. A trophy is
  * won the moment its count is reached and is kept for good (unpublishing a
  * puzzle later does not take it back). All SQL for user_trophies lives here.
  *
@@ -21,7 +22,10 @@ final class TrophyManagement {
      * key => what it is. 'counts' is which number it watches: 'posted' = the
      * user's published puzzles, 'solved' = different puzzles they have answered
      * correctly (their own included), 'visited' = the ones among those that are
-     * on someone else's site. Listed in the order they sit on the shelf.
+     * on someone else's site, and the 'lightning_...' ones are the numbers
+     * LightningManagement::trophyCounts() gives (rounds finished, rounds with
+     * no wrong answer, rounds under a time). Listed in the order they sit on
+     * the shelf.
      * @var array<string,array{title:string,how:string,counts:string,needs:int,icon:string}>
      */
     public const TROPHIES = [
@@ -35,6 +39,13 @@ final class TrophyManagement {
         'solved_25' => ['title' => 'Unstoppable',     'how' => 'Solve 25 puzzles',        'counts' => 'solved', 'needs' => 25, 'icon' => 'crown'],
         'visited_1' => ['title' => 'Explorer',        'how' => "Solve someone else's puzzle",   'counts' => 'visited', 'needs' => 1, 'icon' => 'rosette'],
         'visited_5' => ['title' => 'Globetrotter',    'how' => "Solve 5 of other people's puzzles", 'counts' => 'visited', 'needs' => 5, 'icon' => 'rosette'],
+        'lightning_1'    => ['title' => 'First Spark',     'how' => 'Finish a lightning round',     'counts' => 'lightning_rounds', 'needs' => 1,  'icon' => 'bolt'],
+        'lightning_10'   => ['title' => 'Warmed Up',       'how' => 'Finish 10 lightning rounds',   'counts' => 'lightning_rounds', 'needs' => 10, 'icon' => 'bolt'],
+        'lightning_50'   => ['title' => 'Storm Chaser',    'how' => 'Finish 50 lightning rounds',   'counts' => 'lightning_rounds', 'needs' => 50, 'icon' => 'bolt'],
+        'lightning_clean' => ['title' => 'Flawless',       'how' => 'A lightning round with no wrong answers', 'counts' => 'lightning_clean', 'needs' => 1, 'icon' => 'rosette'],
+        'lightning_quick' => ['title' => 'Quick Thinker',  'how' => 'A lightning round in under 60 seconds',   'counts' => 'lightning_quick', 'needs' => 1, 'icon' => 'medal'],
+        'lightning_very_quick' => ['title' => 'Lightning Fast', 'how' => 'A lightning round in under 30 seconds', 'counts' => 'lightning_very_quick', 'needs' => 1, 'icon' => 'cup'],
+        'lightning_all_quick'  => ['title' => 'Thunderbolt',    'how' => 'All the lightning skills in under 2 minutes', 'counts' => 'lightning_all_quick', 'needs' => 1, 'icon' => 'crown'],
     ];
 
     /** Session key holding trophies won since the last page that showed them. */
@@ -46,7 +57,7 @@ final class TrophyManagement {
 
     // ---- lookups --------------------------------------------------------------
 
-    /** The numbers trophies watch for one user. @return array{posted:int,solved:int,visited:int} */
+    /** The numbers trophies watch for one user: posted, solved, visited, and the lightning ones. @return array<string,int> */
     public static function countsFor(int $userId): array {
         $st = self::pdo()->prepare(
             'SELECT (SELECT COUNT(*) FROM puzzles WHERE user_id = ? AND is_published = 1) AS posted,
@@ -56,7 +67,8 @@ final class TrophyManagement {
         );
         $st->execute([$userId, $userId, $userId]);
         $row = $st->fetch() ?: ['posted' => 0, 'solved' => 0, 'visited' => 0];
-        return ['posted' => (int)$row['posted'], 'solved' => (int)$row['solved'], 'visited' => (int)$row['visited']];
+        return ['posted' => (int)$row['posted'], 'solved' => (int)$row['solved'], 'visited' => (int)$row['visited']]
+             + LightningManagement::trophyCounts($userId);
     }
 
     /** Keys of the trophies a user has won, as key => awarded_at. */
@@ -91,7 +103,7 @@ final class TrophyManagement {
             $shelf[] = [
                 'key' => $key, 'title' => $t['title'], 'how' => $t['how'], 'icon' => $t['icon'],
                 'won' => isset($won[$key]),
-                'progress' => min($counts[$t['counts']], $t['needs']),
+                'progress' => min($counts[$t['counts']] ?? 0, $t['needs']),
                 'needs' => $t['needs'],
             ];
         }
@@ -113,7 +125,7 @@ final class TrophyManagement {
         $won = self::wonBy($userId);
         $new = [];
         foreach (self::TROPHIES as $key => $t) {
-            if (isset($won[$key]) || $counts[$t['counts']] < $t['needs']) {
+            if (isset($won[$key]) || ($counts[$t['counts']] ?? 0) < $t['needs']) {
                 continue;
             }
             $st = self::pdo()->prepare('INSERT IGNORE INTO user_trophies (user_id, trophy_key) VALUES (?, ?)');
@@ -147,7 +159,7 @@ final class TrophyManagement {
             $counts = self::countsFor((int)$userId);
             foreach (array_keys(self::wonBy((int)$userId)) as $key) {
                 $t = self::TROPHIES[$key] ?? null;
-                if ($t !== null && $counts[$t['counts']] >= $t['needs']) {
+                if ($t !== null && ($counts[$t['counts']] ?? 0) >= $t['needs']) {
                     continue;
                 }
                 $st = self::pdo()->prepare('DELETE FROM user_trophies WHERE user_id = ? AND trophy_key = ?');

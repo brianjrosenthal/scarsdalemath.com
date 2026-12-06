@@ -1,0 +1,434 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../settings.php';
+require_once __DIR__ . '/UserContext.php';
+require_once __DIR__ . '/ActivityLog.php';
+require_once __DIR__ . '/LightningSkills.php';
+
+/**
+ * Lightning arithmetic: rounds people play, their times, and the boards.
+ * All SQL for lightning_rounds lives here.
+ *
+ * A round goes like this:
+ *   - startRound() deals ten problems (LightningSkills) and keeps them, with
+ *     their answers and the moment it started, in the session under a
+ *     one-time token. The browser gets the problems and a salted hash of each
+ *     answer, so it can tell right from wrong at once without holding the
+ *     answers.
+ *   - finishRound() is sent everything that was answered, wrong tries
+ *     included. It checks them again against its own copy and records
+ *     the SERVER's clock from start to finish plus WRONG_PENALTY_MS for each
+ *     wrong try. The browser's clock is only for show.
+ * Only finished rounds are written to the database.
+ *
+ * A board is the best time of each person for one exact set of skills
+ * (lightning_rounds.skills, see LightningSkills::setKey()). The "all skills"
+ * board is the board of today's full list, so it starts again when a skill is
+ * added. An admin can also zero every board (resetTimes()): nothing is
+ * deleted, the moment is remembered and only rounds since then are on the
+ * boards. Trophies and each person's history keep counting everything.
+ *
+ * The table arrives with migration 006. Until it has been applied
+ * isAvailable() is false: people can still play, and nothing is saved.
+ */
+final class LightningManagement {
+
+    /** Added to a round's time for every wrong answer. */
+    public const WRONG_PENALTY_MS = 5000;
+    /** A round started longer ago than this can no longer be finished. */
+    public const ROUND_EXPIRES_SECONDS = 1800;
+    /** Nobody answers ten problems faster than this; a quicker finish is refused. */
+    public const FASTEST_BELIEVABLE_MS = 4000;
+    /** Rounds one person can have under way at once (the oldest is dropped). */
+    private const MAX_OPEN_ROUNDS = 3;
+    /** More answers than this in one round is not somebody playing. */
+    private const MAX_ATTEMPTS = 300;
+
+    /** Session key (in the store handed to startRound/finishRound) for rounds under way. */
+    private const STORE_KEY = 'lightning_rounds';
+    /** Settings key holding when the boards were last zeroed (the database's clock); unset = never. */
+    private const RESET_SETTING = 'lightning_reset_at';
+
+    /** Trophy thresholds (see TrophyManagement::TROPHIES). */
+    public const QUICK_MS = 60000;
+    public const VERY_QUICK_MS = 30000;
+    public const ALL_SKILLS_QUICK_MS = 120000;
+
+    private static function pdo(): PDO {
+        return pdo();
+    }
+
+    private static function log(?UserContext $ctx, string $action, array $meta): void {
+        try {
+            ActivityLog::log($ctx, $action, $meta);
+        } catch (\Throwable $e) {
+            // Best-effort logging; never disrupt the main flow.
+        }
+    }
+
+    /** False until migration 006 has been applied. */
+    public static function isAvailable(): bool {
+        try {
+            self::pdo()->query('SELECT 1 FROM lightning_rounds LIMIT 1');
+            return true;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    // ---- playing a round ------------------------------------------------------
+
+    /** The hash the browser compares a typed answer with (lightning.js: answerHash). */
+    public static function answerHash(string $salt, int $index, string $normalizedAnswer): string {
+        return hash('sha256', $salt . ':' . $index . ':' . $normalizedAnswer);
+    }
+
+    /**
+     * Deal a round and remember it in $store (the session).
+     *
+     * @param string[] $skills what was ticked
+     * @param array    $store  the session, or an array standing in for it
+     * @return array{token:string,salt:string,skills:string,problems:array<int,array{type:string,prompt:string,choices?:string[],hash:string}>}
+     *         what the browser may know: no answers
+     */
+    public static function startRound(UserContext $ctx, array $skills, array &$store, ?float $now = null): array {
+        $skills = LightningSkills::selection($skills);
+        if ($skills === []) {
+            throw new InvalidArgumentException('Pick at least one skill.');
+        }
+        $now = $now ?? microtime(true);
+        $problems = LightningSkills::dealRound($skills);
+        $token = bin2hex(random_bytes(16));
+        $salt = bin2hex(random_bytes(8));
+
+        $open = array_filter(
+            (array)($store[self::STORE_KEY] ?? []),
+            static fn($round) => is_array($round) && $now - (float)($round['started'] ?? 0) < self::ROUND_EXPIRES_SECONDS
+        );
+        $open = array_slice($open, -(self::MAX_OPEN_ROUNDS - 1), null, true);
+        $open[$token] = [
+            'user_id' => $ctx->id,
+            'skills' => LightningSkills::setKey($skills),
+            'problems' => $problems,
+            'started' => $now,
+        ];
+        $store[self::STORE_KEY] = $open;
+
+        $shown = [];
+        foreach ($problems as $i => $problem) {
+            $one = ['type' => $problem['type'], 'prompt' => $problem['prompt'], 'hash' => self::answerHash($salt, $i, (string)$problem['answer'])];
+            if ($problem['type'] === 'pick') {
+                $one['choices'] = $problem['choices'];
+            }
+            $shown[] = $one;
+        }
+        return ['token' => $token, 'salt' => $salt, 'skills' => LightningSkills::setKey($skills), 'problems' => $shown];
+    }
+
+    /**
+     * Finish the round $token names: check what was answered, work out the
+     * time, and save it.
+     *
+     * @param array $attempts every answer given, in order, wrong ones too:
+     *                        [['i' => problem number from 0, 'a' => what was typed or ticked], ...]
+     * @param array $store    the session startRound() wrote to
+     * @return array{skills:string,time_ms:int,elapsed_ms:int,wrong:int,saved:bool,round_id:int,
+     *               is_best:bool,previous_best_ms:?int,place:?int,trophies:array}
+     * @throws InvalidArgumentException when the round cannot be counted (the message says why)
+     */
+    public static function finishRound(UserContext $ctx, string $token, array $attempts, array &$store, ?float $now = null): array {
+        $now = $now ?? microtime(true);
+        $round = $store[self::STORE_KEY][$token] ?? null;
+        if (!is_array($round) || (int)$round['user_id'] !== $ctx->id) {
+            throw new InvalidArgumentException('That round is not under way any more. Start a new one.');
+        }
+        if ($now - (float)$round['started'] > self::ROUND_EXPIRES_SECONDS) {
+            unset($store[self::STORE_KEY][$token]);
+            throw new InvalidArgumentException('That round was started too long ago. Start a new one.');
+        }
+        if (count($attempts) > self::MAX_ATTEMPTS) {
+            throw new InvalidArgumentException('Too many answers for one round.');
+        }
+
+        $problems = $round['problems'];
+        $solved = [];
+        $wrong = 0;
+        foreach ($attempts as $attempt) {
+            $i = is_array($attempt) && isset($attempt['i']) && is_numeric($attempt['i']) ? (int)$attempt['i'] : -1;
+            if (!isset($problems[$i]) || isset($solved[$i])) {
+                continue;                   // not a problem of this round, or one already answered
+            }
+            $given = is_array($attempt) && is_scalar($attempt['a'] ?? null) ? (string)$attempt['a'] : '';
+            if (LightningSkills::isRight($problems[$i], $given)) {
+                $solved[$i] = true;
+            } else {
+                $wrong++;
+            }
+        }
+        if (count($solved) < count($problems)) {
+            throw new InvalidArgumentException('Not every problem was answered correctly, so this round does not count.');
+        }
+        $elapsedMs = (int)round(($now - (float)$round['started']) * 1000);
+        if ($elapsedMs < self::FASTEST_BELIEVABLE_MS) {
+            throw new InvalidArgumentException('That was too fast to be true, so it does not count.');
+        }
+        unset($store[self::STORE_KEY][$token]);     // a round is finished once
+
+        $skills = (string)$round['skills'];
+        $timeMs = $elapsedMs + $wrong * self::WRONG_PENALTY_MS;
+        $result = [
+            'skills' => $skills, 'time_ms' => $timeMs, 'elapsed_ms' => $elapsedMs, 'wrong' => $wrong,
+            'saved' => false, 'round_id' => 0, 'is_best' => false, 'previous_best_ms' => null, 'place' => null, 'trophies' => [],
+        ];
+        if (!self::isAvailable()) {
+            return $result;
+        }
+
+        $previous = self::bestOf($ctx->id, $skills);
+        $st = self::pdo()->prepare(
+            'INSERT INTO lightning_rounds (user_id, skills, skill_count, is_all, time_ms, wrong_count) VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $st->execute([
+            $ctx->id, $skills, count(LightningSkills::selection($skills)),
+            $skills === LightningSkills::allKey() ? 1 : 0, $timeMs, $wrong,
+        ]);
+        $result['round_id'] = (int)self::pdo()->lastInsertId();
+        $result['saved'] = true;
+        $result['previous_best_ms'] = $previous;
+        $result['is_best'] = $previous === null || $timeMs < $previous;
+        $result['place'] = self::standingOf($ctx->id, $skills)['place'];
+        self::log($ctx, 'lightning.round', ['round_id' => $result['round_id'], 'skills' => $skills, 'time_ms' => $timeMs, 'wrong' => $wrong]);
+
+        // Trophies are given out by TrophyManagement, which reads trophyCounts() below.
+        if (class_exists('TrophyManagement')) {
+            $result['trophies'] = TrophyManagement::award($ctx, $ctx->id);
+        }
+        return $result;
+    }
+
+    // ---- boards ---------------------------------------------------------------
+
+    /** When the boards were last zeroed, as the database recorded it, or '' if they never were. */
+    public static function timesResetAt(): string {
+        return Settings::get(self::RESET_SETTING, '');
+    }
+
+    /** SQL that keeps only rounds on today's boards (since the last reset), for the table alias $alias. */
+    private static function sinceResetSql(string $alias = ''): string {
+        $since = self::timesResetAt();
+        return $since === '' ? '' : ' AND ' . ($alias !== '' ? $alias . '.' : '') . 'created_at >= ' . self::pdo()->quote($since);
+    }
+
+    /**
+     * The boards of several skill sets at once: each person's best time for
+     * the set, fastest first. The same time is ranked by who set it first.
+     *
+     * @param string[] $setKeys
+     * @param int      $limit   rows per board; 0 = everyone
+     * @return array<string,array<int,array{place:int,round_id:int,user_id:int,first_name:string,avatar:string,
+     *                                      slug:?string,domain:?string,time_ms:int,wrong_count:int,created_at:string}>>
+     *         set key => rows; every key asked for is there, possibly empty
+     */
+    public static function boards(array $setKeys, int $limit = 10): array {
+        $setKeys = array_values(array_unique(array_map('strval', $setKeys)));
+        $boards = array_fill_keys($setKeys, []);
+        if ($setKeys === [] || !self::isAvailable()) {
+            return $boards;
+        }
+        $in = implode(',', array_fill(0, count($setKeys), '?'));
+        $st = self::pdo()->prepare(
+            "SELECT r.id AS round_id, r.skills, r.user_id, u.first_name, u.avatar, s.slug, s.domain,
+                    r.time_ms, r.wrong_count, r.created_at
+             FROM lightning_rounds r
+             JOIN (SELECT user_id, skills, MIN(time_ms) AS best FROM lightning_rounds
+                   WHERE skills IN ($in)" . self::sinceResetSql() . "
+                   GROUP BY user_id, skills) b
+               ON b.user_id = r.user_id AND b.skills = r.skills AND b.best = r.time_ms
+             JOIN users u ON u.id = r.user_id
+             LEFT JOIN sites s ON s.user_id = u.id
+             WHERE r.skills IN ($in)" . self::sinceResetSql('r') . "
+             ORDER BY r.time_ms, r.created_at, r.id"
+        );
+        $st->execute(array_merge($setKeys, $setKeys));
+        $onBoard = [];
+        foreach ($st->fetchAll() as $row) {
+            $key = (string)$row['skills'];
+            $userId = (int)$row['user_id'];
+            if (isset($onBoard[$key][$userId]) || ($limit > 0 && count($boards[$key]) >= $limit)) {
+                continue;                   // the same best time set twice, or the board is full
+            }
+            $onBoard[$key][$userId] = true;
+            $boards[$key][] = [
+                'place' => count($boards[$key]) + 1,
+                'round_id' => (int)$row['round_id'], 'user_id' => $userId,
+                'first_name' => (string)$row['first_name'], 'avatar' => (string)($row['avatar'] ?? ''),
+                'slug' => $row['slug'], 'domain' => $row['domain'],
+                'time_ms' => (int)$row['time_ms'], 'wrong_count' => (int)$row['wrong_count'],
+                'created_at' => (string)$row['created_at'],
+            ];
+        }
+        return $boards;
+    }
+
+    /** One board. See boards(). */
+    public static function board(string $setKey, int $limit = 10): array {
+        return self::boards([$setKey], $limit)[$setKey];
+    }
+
+    /** A person's best time on a board (since the last reset), or null. */
+    public static function bestOf(int $userId, string $setKey): ?int {
+        if (!self::isAvailable()) {
+            return null;
+        }
+        $st = self::pdo()->prepare('SELECT MIN(time_ms) FROM lightning_rounds WHERE user_id = ? AND skills = ?' . self::sinceResetSql());
+        $st->execute([$userId, $setKey]);
+        $best = $st->fetchColumn();
+        return $best === null || $best === false ? null : (int)$best;
+    }
+
+    /**
+     * Where a person stands on a board.
+     * @return array{best_ms:?int,place:?int,of:int} place and best are null when they are not on it; of = how many are
+     */
+    public static function standingOf(int $userId, string $setKey): array {
+        $board = self::board($setKey, 0);
+        foreach ($board as $row) {
+            if ($row['user_id'] === $userId) {
+                return ['best_ms' => $row['time_ms'], 'place' => $row['place'], 'of' => count($board)];
+            }
+        }
+        return ['best_ms' => null, 'place' => null, 'of' => count($board)];
+    }
+
+    /** A person's best time for every set of skills they have played since the last reset: set key => ms. */
+    public static function personalBests(int $userId): array {
+        if (!self::isAvailable()) {
+            return [];
+        }
+        $st = self::pdo()->prepare('SELECT skills, MIN(time_ms) AS best FROM lightning_rounds WHERE user_id = ?' . self::sinceResetSql() . ' GROUP BY skills');
+        $st->execute([$userId]);
+        return array_map('intval', array_column($st->fetchAll(), 'best', 'skills'));
+    }
+
+    // ---- one person's history -------------------------------------------------
+
+    /**
+     * A person's rounds, newest first, every one ever played (a reset of the
+     * boards does not hide them).
+     * @return array<int,array{id:int,skills:string,time_ms:int,wrong_count:int,created_at:string}>
+     */
+    public static function history(int $userId, int $limit = 100): array {
+        if (!self::isAvailable()) {
+            return [];
+        }
+        $st = self::pdo()->prepare(
+            'SELECT id, skills, time_ms, wrong_count, created_at FROM lightning_rounds
+             WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ' . max(1, $limit)
+        );
+        $st->execute([$userId]);
+        $rows = $st->fetchAll();
+        foreach ($rows as &$row) {
+            $row['id'] = (int)$row['id'];
+            $row['time_ms'] = (int)$row['time_ms'];
+            $row['wrong_count'] = (int)$row['wrong_count'];
+        }
+        unset($row);
+        return $rows;
+    }
+
+    /**
+     * What a person has done altogether, for their history page.
+     * @return array{rounds:int,clean:int,sets:array<int,array{skills:string,rounds:int,best_ms:int,latest_ms:int}>}
+     *         sets: one per set of skills played, most played first
+     */
+    public static function summaryOf(int $userId): array {
+        $summary = ['rounds' => 0, 'clean' => 0, 'sets' => []];
+        if (!self::isAvailable()) {
+            return $summary;
+        }
+        $st = self::pdo()->prepare(
+            'SELECT r.skills, COUNT(*) AS rounds, MIN(r.time_ms) AS best_ms, SUM(r.wrong_count = 0) AS clean,
+                    (SELECT l.time_ms FROM lightning_rounds l WHERE l.user_id = r.user_id AND l.skills = r.skills
+                      ORDER BY l.created_at DESC, l.id DESC LIMIT 1) AS latest_ms
+             FROM lightning_rounds r WHERE r.user_id = ? GROUP BY r.user_id, r.skills ORDER BY rounds DESC, r.skills'
+        );
+        $st->execute([$userId]);
+        foreach ($st->fetchAll() as $row) {
+            $summary['rounds'] += (int)$row['rounds'];
+            $summary['clean'] += (int)$row['clean'];
+            $summary['sets'][] = [
+                'skills' => (string)$row['skills'], 'rounds' => (int)$row['rounds'],
+                'best_ms' => (int)$row['best_ms'], 'latest_ms' => (int)$row['latest_ms'],
+            ];
+        }
+        return $summary;
+    }
+
+    /**
+     * The numbers lightning trophies watch for one person (every round ever,
+     * whatever has been reset since). All zero before migration 006.
+     * @return array{lightning_rounds:int,lightning_clean:int,lightning_quick:int,lightning_very_quick:int,lightning_all_quick:int}
+     */
+    public static function trophyCounts(int $userId): array {
+        $zero = ['lightning_rounds' => 0, 'lightning_clean' => 0, 'lightning_quick' => 0, 'lightning_very_quick' => 0, 'lightning_all_quick' => 0];
+        try {
+            $st = self::pdo()->prepare(
+                'SELECT COUNT(*) AS lightning_rounds,
+                        COALESCE(SUM(wrong_count = 0), 0) AS lightning_clean,
+                        COALESCE(SUM(time_ms < ' . self::QUICK_MS . '), 0) AS lightning_quick,
+                        COALESCE(SUM(time_ms < ' . self::VERY_QUICK_MS . '), 0) AS lightning_very_quick,
+                        COALESCE(SUM(is_all = 1 AND time_ms < ' . self::ALL_SKILLS_QUICK_MS . '), 0) AS lightning_all_quick
+                 FROM lightning_rounds WHERE user_id = ?'
+            );
+            $st->execute([$userId]);
+            $row = $st->fetch();
+        } catch (\Throwable $e) {
+            return $zero;                   // the table is not there yet
+        }
+        return $row ? array_map('intval', array_intersect_key($row, $zero)) + $zero : $zero;
+    }
+
+    // ---- admin ----------------------------------------------------------------
+
+    public static function findRound(int $id): ?array {
+        if (!self::isAvailable()) {
+            return null;
+        }
+        $st = self::pdo()->prepare('SELECT * FROM lightning_rounds WHERE id = ? LIMIT 1');
+        $st->execute([$id]);
+        return $st->fetch() ?: null;
+    }
+
+    /** Take one time away for good (a time that was not honestly set). Admins only. */
+    public static function deleteRound(?UserContext $ctx, int $id): void {
+        if (!$ctx || !$ctx->admin) {
+            throw new RuntimeException('Admins only');
+        }
+        $round = self::findRound($id);
+        if ($round === null) {
+            throw new InvalidArgumentException('That time is not there any more.');
+        }
+        $st = self::pdo()->prepare('DELETE FROM lightning_rounds WHERE id = ?');
+        $st->execute([$id]);
+        self::log($ctx, 'lightning.delete_round', [
+            'round_id' => $id, 'user_id' => (int)$round['user_id'], 'skills' => (string)$round['skills'], 'time_ms' => (int)$round['time_ms'],
+        ]);
+    }
+
+    /**
+     * Empty every lightning board to start again. Admins only. Nothing is
+     * deleted: from now on the boards show only rounds played after this
+     * moment. Trophies and each person's history stay.
+     */
+    public static function resetTimes(?UserContext $ctx): void {
+        if (!$ctx || !$ctx->admin) {
+            throw new RuntimeException('Admins only');
+        }
+        // The database's own clock, the one lightning_rounds.created_at is stamped with.
+        $now = (string)self::pdo()->query('SELECT NOW()')->fetchColumn();
+        Settings::set(self::RESET_SETTING, $now);
+        self::log($ctx, 'lightning.reset_times', ['at' => $now]);
+    }
+}

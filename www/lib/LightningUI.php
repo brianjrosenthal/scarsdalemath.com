@@ -1,0 +1,356 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/ApplicationUI.php';
+require_once __DIR__ . '/SiteResolver.php';
+require_once __DIR__ . '/Avatars.php';
+require_once __DIR__ . '/LightningSkills.php';
+require_once __DIR__ . '/LightningLessons.php';
+require_once __DIR__ . '/LightningManagement.php';
+
+/**
+ * The lightning arithmetic pages, as HTML fragments: SitePages puts them
+ * inside whichever site is being looked at (or the main site's chrome), and
+ * lightning_finish_eval.php sends resultHtml() back to the page a round was
+ * played on. $basePath is that site's base path ('' on the main host and on a
+ * site's own domain), for building links.
+ */
+final class LightningUI {
+
+    /** Problem counts offered for a worksheet; the first is the default. */
+    public const WORKSHEET_COUNTS = [24, 12, 36, 48];
+
+    private static function h($s): string {
+        return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8');
+    }
+
+    /** A time as people read it: "23.4 s", or "1:05.2" from a minute up. lightning.js: timeLabel. */
+    public static function timeLabel(int $ms): string {
+        $tenths = intdiv(max(0, $ms) + 50, 100);
+        $seconds = intdiv($tenths, 10);
+        if ($seconds < 60) {
+            return $seconds . '.' . ($tenths % 10) . ' s';
+        }
+        return intdiv($seconds, 60) . ':' . str_pad((string)($seconds % 60), 2, '0', STR_PAD_LEFT) . '.' . ($tenths % 10);
+    }
+
+    private static function ordinal(int $n): string {
+        $ends = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'];
+        return $n . (($n % 100 >= 11 && $n % 100 <= 13) ? 'th' : $ends[$n % 10]);
+    }
+
+    private static function wrongLabel(int $wrong): string {
+        return $wrong === 0 ? 'no wrong answers' : ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers');
+    }
+
+    /** "Play | Leaderboard | My history", under the heading of every lightning page. */
+    private static function navHtml(string $basePath, string $current): string {
+        $links = [
+            'play' => ['Play', SiteResolver::lightningUrl($basePath)],
+            'leaderboard' => ['Leaderboard', SiteResolver::lightningLeaderboardUrl($basePath)],
+            'history' => ['My history', SiteResolver::lightningHistoryUrl($basePath)],
+        ];
+        $html = '<nav class="lb-tabs" aria-label="Lightning arithmetic">';
+        foreach ($links as $key => [$label, $url]) {
+            $html .= '<a href="' . self::h($url) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>' . $label . '</a>';
+        }
+        return $html . '</nav>';
+    }
+
+    private static function notSavedYetHtml(): string {
+        return LightningManagement::isAvailable() ? ''
+            : '<p class="notice">Times are not being saved yet, so the boards are empty for now. You can still play.</p>';
+    }
+
+    // ---- the page a round is played on ----------------------------------------
+
+    /**
+     * Pick skills and play. lightning.js runs the round inside [data-lightning].
+     * @param string[] $ticked skills ticked to begin with; none = all of them
+     */
+    public static function playHtml(string $basePath, array $ticked, int $userId): string {
+        $ticked = LightningSkills::selection($ticked);
+        if ($ticked === []) {
+            $ticked = array_keys(LightningSkills::SKILLS);
+        }
+        $bests = LightningManagement::personalBests($userId);
+        $penalty = intdiv(LightningManagement::WRONG_PENALTY_MS, 1000);
+
+        $html = '<h1>Lightning arithmetic</h1>' . self::navHtml($basePath, 'play')
+              . '<div class="lt" data-lightning data-start-url="/lightning_start_eval.php" data-finish-url="/lightning_finish_eval.php"'
+              . ' data-csrf="' . self::h(csrf_token()) . '" data-base="' . self::h($basePath) . '" data-penalty="' . $penalty . '">'
+              . '<noscript><p class="notice">Lightning arithmetic needs JavaScript to be turned on.</p></noscript>';
+
+        // 1. Pick.
+        $html .= '<form class="lt-pick" data-lt-pick>'
+               . '<p>' . LightningSkills::ROUND_LENGTH . ' problems, as fast as you can. Every wrong answer adds ' . $penalty . ' seconds. '
+               . 'Tick the skills you want, then press Start.</p>'
+               . self::notSavedYetHtml()
+               . '<p class="lt-pick-tools"><button type="button" data-lt-all>Tick all</button><button type="button" data-lt-none>Untick all</button>'
+               . (isset($bests[LightningSkills::allKey()]) ? '<span>Your best with all skills: <b>' . self::timeLabel($bests[LightningSkills::allKey()]) . '</b></span>' : '')
+               . '</p><ul class="lt-skills">';
+        foreach (LightningSkills::SKILLS as $key => $skill) {
+            $html .= '<li data-learn-url="' . self::h(SiteResolver::lightningLearnUrl($basePath, $key)) . '">'
+                   . '<label><input type="checkbox" name="skills[]" value="' . self::h($key) . '"' . (in_array($key, $ticked, true) ? ' checked' : '') . '>'
+                   . '<span class="lt-skill-name">' . self::h($skill['title']) . '</span></label>'
+                   . '<span class="lt-skill-more">'
+                   . (isset($bests[$key]) ? '<span class="lt-skill-best">Best ' . self::timeLabel($bests[$key]) . '</span>' : '')
+                   . '<a href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $key)) . '">Learn it</a>'
+                   . '<a href="' . self::h(SiteResolver::lightningWorksheetUrl($basePath, $key)) . '">Worksheet</a>'
+                   . '</span></li>';
+        }
+        $html .= '</ul><p class="lt-start-row"><button type="submit" class="big-button">Start</button>'
+               . '<a class="big-button plain" data-lt-learn hidden href="#">Learn this trick first</a></p>'
+               . '<p class="lt-error" data-lt-pick-error role="alert"></p></form>';
+
+        // 2. Play.
+        $html .= '<div class="lt-play" data-lt-play hidden>'
+               . '<p class="lt-status"><span data-lt-count></span><span class="lt-clock" data-lt-clock>0.0 s</span></p>'
+               . '<form class="lt-card" data-lt-card autocomplete="off">'
+               . '<p class="lt-prompt" data-lt-prompt></p>'
+               . '<div class="lt-tiles" data-lt-tiles hidden></div>'
+               . '<p class="lt-answer-row"><input type="text" data-lt-input inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">'
+               . '<button type="submit">Answer</button></p>'
+               . '<p class="lt-feedback" data-lt-feedback role="status"></p>'
+               . '</form>'
+               . '<p class="lt-quit"><button type="button" data-lt-quit>Stop this round</button></p>'
+               . '</div>';
+
+        // 3. Result (resultHtml(), sent by lightning_finish_eval.php).
+        $html .= '<div class="lt-result" data-lt-result hidden></div>';
+
+        return $html . '</div>' . ApplicationUI::jsScript('/lightning.js');
+    }
+
+    /**
+     * What a finished round came to: the time, whether it is a best, the
+     * board it is on. Put into the page by lightning.js.
+     * @param array $result from LightningManagement::finishRound()
+     */
+    public static function resultHtml(string $basePath, array $result, int $userId): string {
+        $setKey = (string)$result['skills'];
+        $skills = LightningSkills::selection($setKey);
+        $wrong = (int)$result['wrong'];
+        $html = '<p class="lt-result-label">' . self::h(LightningSkills::label($setKey)) . '</p>'
+              . '<p class="lt-result-time">' . self::timeLabel((int)$result['time_ms']) . '</p>'
+              . '<p>' . ($wrong === 0
+                    ? 'No wrong answers!'
+                    : 'That includes ' . self::wrongLabel($wrong) . ': +' . intdiv($wrong * LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds.') . '</p>';
+        if (empty($result['saved'])) {
+            $html .= self::notSavedYetHtml();
+        } else {
+            $previous = $result['previous_best_ms'];
+            if ($previous === null) {
+                $html .= '<p class="lt-best">Your first time for this. That is your best to beat!</p>';
+            } elseif (!empty($result['is_best'])) {
+                $html .= '<p class="lt-best">A new best! Your old best was ' . self::timeLabel((int)$previous) . '.</p>';
+            } else {
+                $html .= '<p>Your best is still ' . self::timeLabel((int)$previous) . '.</p>';
+            }
+            $board = LightningManagement::board($setKey, 5);
+            if ($result['place'] !== null) {
+                $html .= '<p>You are <b>' . self::ordinal((int)$result['place']) . '</b> on this board.</p>';
+            }
+            $html .= self::boardRowsHtml($board, $basePath, $userId, false)
+                   . '<p class="small"><a href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath, $setKey === LightningSkills::allKey() ? '' : $setKey)) . '">See the whole board</a></p>';
+        }
+        $html .= '<p class="lt-start-row"><button type="button" class="big-button" data-lt-again>Go again</button>'
+               . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningUrl($basePath, $setKey === LightningSkills::allKey() ? [] : $skills)) . '">Pick skills</a>'
+               . (count($skills) === 1 ? '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $skills[0])) . '">Learn the trick</a>' : '')
+               . '</p>';
+        return $html;
+    }
+
+    // ---- boards ---------------------------------------------------------------
+
+    /**
+     * The rows of one board, as a list. '' when the board is empty.
+     * @param array $rows   from LightningManagement::board()
+     * @param bool  $remove give an admin a button to take a time away
+     */
+    private static function boardRowsHtml(array $rows, string $basePath, int $viewerId, bool $remove, string $extraClass = ''): string {
+        if ($rows === []) {
+            return '';
+        }
+        $admin = $remove && !empty(current_user()['is_admin']);
+        $here = (string)($_SERVER['REQUEST_URI'] ?? '/');
+        $html = '<ol class="leaderboard lt-board' . ($extraClass !== '' ? ' ' . $extraClass : '') . '">';
+        foreach ($rows as $row) {
+            $mine = $row['user_id'] === $viewerId;
+            $html .= '<li class="' . ($row['place'] <= 3 ? 'top top-' . $row['place'] : '') . ($mine ? ' me' : '') . '">'
+                   . '<span class="lb-rank">' . $row['place'] . '</span>'
+                   . Avatars::svg($row['avatar'], $extraClass === 'lt-mini' ? 30 : 48, $row['first_name'])
+                   . '<span class="lb-who"><a href="' . self::h(SiteResolver::lightningHistoryUrl($basePath, $row['user_id'])) . '">' . self::h($row['first_name']) . '</a>'
+                   . ($mine ? ' <i>(you)</i>' : '')
+                   . ($extraClass === 'lt-mini' ? '' : '<small>' . self::wrongLabel($row['wrong_count']) . ' · ' . self::h(date('M j', (int)strtotime($row['created_at']))) . '</small>')
+                   . '</span>'
+                   . '<span class="lb-points"><b>' . self::timeLabel($row['time_ms']) . '</b></span>';
+            if ($admin) {
+                $html .= '<form method="post" action="/admin/lightning_delete_eval.php" class="lt-remove">'
+                       . '<input type="hidden" name="csrf" value="' . self::h(csrf_token()) . '">'
+                       . '<input type="hidden" name="id" value="' . (int)$row['round_id'] . '">'
+                       . '<input type="hidden" name="back" value="' . self::h($here) . '">'
+                       . '<button type="submit" title="Take this time off the board" data-confirm="Take ' . self::h($row['first_name']) . '\'s time of '
+                       . self::timeLabel($row['time_ms']) . ' away for good?">Remove</button></form>';
+            }
+            $html .= '</li>';
+        }
+        return $html . '</ol>';
+    }
+
+    /** "Your best: 23.4 s (4th of 9)" for someone the rows shown do not include; '' otherwise. */
+    private static function ownStandingHtml(array $shownRows, string $setKey, int $viewerId): string {
+        if (in_array($viewerId, array_column($shownRows, 'user_id'), true)) {
+            return '';
+        }
+        $standing = LightningManagement::standingOf($viewerId, $setKey);
+        return $standing['place'] === null ? ''
+            : '<p class="lt-own">Your best: <b>' . self::timeLabel((int)$standing['best_ms']) . '</b> (' . self::ordinal((int)$standing['place']) . ' of ' . (int)$standing['of'] . ')</p>';
+    }
+
+    /**
+     * The lightning leaderboard: the all-skills board, then the top of each
+     * skill's own board. With $setKey, the whole board of that set of skills.
+     * $tabsHtml is the row of leaderboard tabs this page sits in (SiteUI).
+     */
+    public static function leaderboardHtml(string $basePath, string $setKey, int $viewerId, string $tabsHtml = ''): string {
+        $html = '<h1>Lightning leaderboard</h1>' . $tabsHtml . self::notSavedYetHtml();
+        $setKey = LightningSkills::setKey(LightningSkills::selection($setKey));
+        $allKey = LightningSkills::allKey();
+
+        if ($setKey !== '' && $setKey !== $allKey) {
+            $skills = LightningSkills::selection($setKey);
+            $board = LightningManagement::board($setKey, 10);
+            $html .= '<h2>' . self::h(LightningSkills::label($setKey)) . '</h2>';
+            if (count($skills) > 1) {
+                $html .= '<p class="small">' . self::h(implode(' · ', array_map(static fn($k) => LightningSkills::SKILLS[$k]['title'], $skills))) . '</p>';
+            }
+            $html .= $board === [] ? '<p class="empty">Nobody has a time for this yet. Be the first!</p>' : self::boardRowsHtml($board, $basePath, $viewerId, true);
+            $html .= self::ownStandingHtml($board, $setKey, $viewerId)
+                   . '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::lightningUrl($basePath, $skills)) . '">Play this</a>'
+                   . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath)) . '">All the boards</a></p>';
+            return $html;
+        }
+
+        $keys = array_keys(LightningSkills::SKILLS);
+        $boards = LightningManagement::boards(array_merge([$allKey], $keys), 10);
+        $top = $boards[$allKey];
+        $html .= '<h2>Top lightning arithmetic</h2><p class="small">The fastest times with every skill ticked.</p>'
+               . ($top === [] ? '<p class="empty">Nobody has a time with all the skills yet. Be the first!</p>' : self::boardRowsHtml($top, $basePath, $viewerId, true))
+               . self::ownStandingHtml($top, $allKey, $viewerId)
+               . '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Play</a></p>';
+
+        $html .= '<h2>By skill</h2><ul class="lt-skill-boards">';
+        foreach (LightningSkills::SKILLS as $key => $skill) {
+            $rows = array_slice($boards[$key], 0, 3);
+            $html .= '<li><h3><a href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath, $key)) . '">' . self::h($skill['title']) . '</a></h3>'
+                   . ($rows === [] ? '<p class="empty">No times yet.</p>' : self::boardRowsHtml($rows, $basePath, $viewerId, false, 'lt-mini'))
+                   . '<p class="small"><a href="' . self::h(SiteResolver::lightningUrl($basePath, [$key])) . '">Play</a>'
+                   . ' · <a href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath, $key)) . '">Top ten</a></p></li>';
+        }
+        return $html . '</ul><p class="small">A board shows each person\'s best time. Every wrong answer adds '
+             . intdiv(LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds.</p>';
+    }
+
+    // ---- one person's history -------------------------------------------------
+
+    /** @param array $person users row of whose history it is */
+    public static function historyHtml(string $basePath, array $person, int $viewerId): string {
+        $userId = (int)$person['id'];
+        $mine = $userId === $viewerId;
+        $summary = LightningManagement::summaryOf($userId);
+        $html = '<h1>' . ($mine ? 'My lightning history' : self::h($person['first_name']) . '\'s lightning history') . '</h1>'
+              . self::navHtml($basePath, $mine ? 'history' : '') . self::notSavedYetHtml();
+        if ($summary['rounds'] === 0) {
+            return $html . '<p class="empty">' . ($mine ? 'You have not finished a round yet.' : 'No rounds yet.') . '</p>'
+                 . ($mine ? '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Play</a></p>' : '');
+        }
+        $html .= '<p>' . ($summary['rounds'] === 1 ? '1 round' : $summary['rounds'] . ' rounds') . ' finished, '
+               . $summary['clean'] . ' with no wrong answers.</p>';
+
+        $html .= '<h2>Best times</h2><div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Skills</th><th>Rounds</th><th>Best</th><th>Latest</th><th></th></tr></thead><tbody>';
+        foreach ($summary['sets'] as $set) {
+            $skills = LightningSkills::selection($set['skills']);
+            $html .= '<tr><td>' . self::h(LightningSkills::label($set['skills'])) . '</td><td>' . $set['rounds'] . '</td>'
+                   . '<td><b>' . self::timeLabel($set['best_ms']) . '</b></td><td>' . self::timeLabel($set['latest_ms']) . '</td>'
+                   . '<td>' . ($skills !== [] ? '<a href="' . self::h(SiteResolver::lightningUrl($basePath, $set['skills'] === LightningSkills::allKey() ? [] : $skills)) . '">Play</a>' : '') . '</td></tr>';
+        }
+        $html .= '</tbody></table></div>';
+
+        $rounds = LightningManagement::history($userId, 100);
+        $html .= '<h2>' . (count($rounds) < $summary['rounds'] ? 'The last ' . count($rounds) . ' rounds' : 'Every round') . '</h2>'
+               . '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>When</th><th>Skills</th><th>Time</th><th>Wrong</th></tr></thead><tbody>';
+        foreach ($rounds as $round) {
+            $html .= '<tr><td>' . self::h(date('M j, g:i a', (int)strtotime($round['created_at']))) . '</td>'
+                   . '<td>' . self::h(LightningSkills::label($round['skills'])) . '</td>'
+                   . '<td><b>' . self::timeLabel($round['time_ms']) . '</b></td><td>' . $round['wrong_count'] . '</td></tr>';
+        }
+        return $html . '</tbody></table></div>';
+    }
+
+    // ---- learning a skill, and its worksheet ----------------------------------
+
+    private static function noSuchSkillHtml(string $basePath): string {
+        return '<h1>Lightning arithmetic</h1><p class="empty">There is no skill by that name.</p>'
+             . '<p><a href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">See all the skills</a></p>';
+    }
+
+    /** The page that teaches one skill's trick: the trick, worked examples, a speed tip, why it works. */
+    public static function learnHtml(string $basePath, string $skill): string {
+        if (!LightningSkills::isSkill($skill)) {
+            return self::noSuchSkillHtml($basePath);
+        }
+        $about = LightningSkills::SKILLS[$skill];
+        $lesson = LightningLessons::lessonFor($skill);
+        $html = '<h1>' . self::h($about['title']) . '</h1>' . self::navHtml($basePath, '')
+              . '<section class="lt-lesson"><div class="lt-trick"><h2>The trick</h2><p>' . self::h($about['trick']) . '</p></div>';
+        if ($lesson !== null) {
+            foreach ($lesson['examples'] as $n => $example) {
+                $html .= '<h3>Example ' . ($n + 1) . ': ' . self::h($example['question']) . '</h3><div class="lt-example">';
+                foreach ($example['steps'] as $step) {
+                    $html .= '<p>' . self::h($step) . '</p>';
+                }
+                $html .= '<p class="lt-example-answer">' . self::h($example['answer']) . '</p>'
+                       . (isset($example['note']) ? '<p class="small"><em>' . self::h($example['note']) . '</em></p>' : '') . '</div>';
+            }
+            $html .= '<h3>Super speed tip: ' . self::h($lesson['tip']['title']) . '</h3><div class="lt-example lt-tip">';
+            foreach ($lesson['tip']['lines'] as $line) {
+                $html .= '<p>' . self::h($line) . '</p>';
+            }
+            $html .= '</div><div class="lt-why"><h3>Why does it work?</h3><p>' . self::h($lesson['why']) . '</p></div>';
+        }
+        return $html . '</section><p class="lt-start-row">'
+             . '<a class="big-button" href="' . self::h(SiteResolver::lightningUrl($basePath, [$skill])) . '">Practice this</a>'
+             . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningWorksheetUrl($basePath, $skill)) . '">Print a worksheet</a></p>';
+    }
+
+    /** The page before a worksheet: how many problems, and whether to add the answers. */
+    public static function worksheetFormHtml(string $basePath, string $skill): string {
+        if (!LightningSkills::isSkill($skill)) {
+            return self::noSuchSkillHtml($basePath);
+        }
+        $about = LightningSkills::SKILLS[$skill];
+        $unit = $about['type'] === 'pick' ? 'numbers' : 'problems';
+        $html = '<h1>Worksheet: ' . self::h($about['title']) . '</h1>' . self::navHtml($basePath, '')
+              . '<p>A page of practice to print, made new every time.</p>'
+              . '<form class="lt-worksheet-form" method="get" action="/lightning_worksheet_pdf.php" target="_blank">'
+              . '<input type="hidden" name="skill" value="' . self::h($skill) . '">'
+              . '<p><label>How many ' . $unit . '? <select name="count">';
+        $sorted = [];
+        foreach (self::WORKSHEET_COUNTS as $i => $count) {
+            $sorted[$count] = $i === 0;
+        }
+        ksort($sorted);
+        foreach ($sorted as $count => $default) {
+            $html .= '<option value="' . $count . '"' . ($default ? ' selected' : '') . '>' . $count . '</option>';
+        }
+        $html .= '</select></label></p>'
+               . '<p><label><input type="checkbox" name="answers" value="1" checked> Add a page of answers at the end</label></p>'
+               . '<p class="lt-start-row"><button type="submit" class="big-button">Make the PDF</button>'
+               . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $skill)) . '">Learn the trick</a>'
+               . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningUrl($basePath, [$skill])) . '">Practice on screen</a></p>'
+               . '</form>';
+        return $html;
+    }
+}

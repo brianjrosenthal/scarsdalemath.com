@@ -92,7 +92,8 @@ INSERT IGNORE INTO schema_migrations (filename) VALUES
   ('002_puzzle_generations.sql'),
   ('003_answers_trophies_avatars.sql'),
   ('004_teams.sql'),
-  ('005_user_grade.sql');
+  ('005_user_grade.sql'),
+  ('006_lightning_rounds.sql');
 
 -- ===== Sites =====
 -- One public puzzle site per user: its branding and About page, the slug that
@@ -220,4 +221,22 @@ CREATE TABLE team_members (
   KEY idx_tm_team (team_id),
   CONSTRAINT fk_tm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_tm_team FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ===== Lightning rounds =====
+-- Every finished lightning arithmetic round (lib/LightningManagement.php). A
+-- board is each person's best time_ms for one exact set of skills; unfinished
+-- rounds are never written.
+CREATE TABLE lightning_rounds (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  skills VARCHAR(700) CHARACTER SET ascii NOT NULL COMMENT 'The skill keys played, sorted, comma-joined (LightningSkills::setKey)',
+  skill_count SMALLINT NOT NULL,
+  is_all TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = every skill there was at the time',
+  time_ms INT NOT NULL COMMENT 'Server clock from start to finish, plus the penalty for wrong answers',
+  wrong_count SMALLINT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_lr_board (skills, time_ms),
+  KEY idx_lr_user (user_id, skills),
+  CONSTRAINT fk_lr_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

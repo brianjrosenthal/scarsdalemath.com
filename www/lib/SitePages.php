@@ -37,14 +37,14 @@ final class SitePages {
         if ($site === null) {
             if ((string)$resolved['path'] === '') {
                 SiteUI::directoryPage(SiteManagement::listPublicSitesForDirectory());
-            } elseif (in_array(trim((string)$resolved['path'], '/'), ['leaderboard', 'leaderboard/teams'], true)) {
-                // The same boards as on every site; like the sites, for signed-in people only.
+            } elseif (in_array(SiteResolver::parseSitePath((string)$resolved['path'])['page'] ?? '', self::SHARED_PAGES, true)) {
+                // The same boards and lightning pages as on every site; like the sites, for signed-in people only.
                 if (!current_user()) {
                     header('Location: /login.php?next=' . urlencode('/' . trim((string)$resolved['path'], '/') . '/'));
                     return;
                 }
-                $teams = trim((string)$resolved['path'], '/') === 'leaderboard/teams';
-                SiteUI::leaderboardPage($teams ? self::teamBoardHtml('') : SiteUI::leaderboardHtml(LeaderboardManagement::standings(), ''), $teams ? 'Team leaderboard' : 'Leaderboard');
+                $shared = self::sharedPage(SiteResolver::parseSitePath((string)$resolved['path'])['page'], '');
+                SiteUI::leaderboardPage($shared['html'], $shared['title']);
             } else {
                 SiteUI::notFoundPage(null, '', 'There is no page here.');
             }
@@ -105,13 +105,15 @@ final class SitePages {
                 self::feed($view);
                 return;
             case 'leaderboard':
-                self::open($view, 'Leaderboard', '/leaderboard/', []);
-                echo SiteUI::leaderboardHtml(LeaderboardManagement::standings(), $basePath);
-                self::close($view);
-                return;
             case 'team_leaderboard':
-                self::open($view, 'Team leaderboard', '/leaderboard/teams/', []);
-                echo self::teamBoardHtml($basePath);
+            case 'lightning':
+            case 'lightning_leaderboard':
+            case 'lightning_history':
+            case 'lightning_learn':
+            case 'lightning_worksheet':
+                $shared = self::sharedPage($route['page'], $basePath);
+                self::open($view, $shared['title'], $shared['path'], []);
+                echo $shared['html'];
                 self::close($view);
                 return;
             case 'puzzle':
@@ -127,6 +129,45 @@ final class SitePages {
 
     private static function h($s): string {
         return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8');
+    }
+
+    /** Pages that are the same inside every site and on the main host (SiteResolver::parseSitePath names). */
+    private const SHARED_PAGES = [
+        'leaderboard', 'team_leaderboard',
+        'lightning', 'lightning_leaderboard', 'lightning_history', 'lightning_learn', 'lightning_worksheet',
+    ];
+
+    /**
+     * One of the SHARED_PAGES for the signed-in viewer, to be put inside
+     * whichever chrome it is being shown in.
+     * @return array{title:string,path:string,html:string} path = its address within a site
+     */
+    private static function sharedPage(string $page, string $basePath): array {
+        $me = (int)(current_user()['id'] ?? 0);
+        switch ($page) {
+            case 'team_leaderboard':
+                return ['title' => 'Team leaderboard', 'path' => '/leaderboard/teams/', 'html' => self::teamBoardHtml($basePath)];
+            case 'lightning':
+                return ['title' => 'Lightning arithmetic', 'path' => '/lightning/',
+                        'html' => LightningUI::playHtml($basePath, LightningSkills::selection($_GET['skills'] ?? ''), $me)];
+            case 'lightning_leaderboard':
+                return ['title' => 'Lightning leaderboard', 'path' => '/lightning/leaderboard/',
+                        'html' => LightningUI::leaderboardHtml($basePath, is_string($_GET['skills'] ?? null) ? $_GET['skills'] : '', $me,
+                                                               SiteUI::leaderboardTabsHtml($basePath, 'lightning'))];
+            case 'lightning_history':
+                $who = (int)($_GET['who'] ?? 0);
+                $person = $who > 0 && $who !== $me ? UserManagement::findById($who) : null;
+                return ['title' => 'Lightning history', 'path' => '/lightning/history/',
+                        'html' => LightningUI::historyHtml($basePath, $person ?? (array)current_user(), $me)];
+            case 'lightning_learn':
+                return ['title' => 'Learn a lightning trick', 'path' => '/lightning/learn/',
+                        'html' => LightningUI::learnHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '')];
+            case 'lightning_worksheet':
+                return ['title' => 'Lightning worksheet', 'path' => '/lightning/worksheet/',
+                        'html' => LightningUI::worksheetFormHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '')];
+            default:
+                return ['title' => 'Leaderboard', 'path' => '/leaderboard/', 'html' => SiteUI::leaderboardHtml(LeaderboardManagement::standings(), $basePath)];
+        }
     }
 
     private static function open(array $view, string $title, string $pathInSite, array $ownerActions): void {

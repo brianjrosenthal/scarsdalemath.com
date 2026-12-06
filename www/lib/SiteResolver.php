@@ -243,6 +243,33 @@ final class SiteResolver {
         return $basePath . '/leaderboard/teams/';
     }
 
+    // Lightning arithmetic: like the leaderboard, the same pages inside every site.
+
+    /** The page a round is played on; $skills ticks those skills to begin with. */
+    public static function lightningUrl(string $basePath, array $skills = []): string {
+        return $basePath . '/lightning/' . ($skills !== [] ? '?skills=' . rawurlencode(implode(',', $skills)) : '');
+    }
+
+    /** The lightning boards, or with $setKey the board of one set of skills. */
+    public static function lightningLeaderboardUrl(string $basePath, string $setKey = ''): string {
+        return $basePath . '/lightning/leaderboard/' . ($setKey !== '' ? '?skills=' . rawurlencode($setKey) : '');
+    }
+
+    /** A person's lightning rounds: the viewer's own, or with $userId that person's. */
+    public static function lightningHistoryUrl(string $basePath, int $userId = 0): string {
+        return $basePath . '/lightning/history/' . ($userId > 0 ? '?who=' . $userId : '');
+    }
+
+    /** The page that teaches one skill's trick. */
+    public static function lightningLearnUrl(string $basePath, string $skill): string {
+        return $basePath . '/lightning/learn/?skill=' . rawurlencode($skill);
+    }
+
+    /** The page that asks how big a printable worksheet for one skill should be. */
+    public static function lightningWorksheetUrl(string $basePath, string $skill): string {
+        return $basePath . '/lightning/worksheet/?skill=' . rawurlencode($skill);
+    }
+
     public static function feedUrl(string $basePath): string {
         return $basePath . '/rss.xml';
     }
@@ -256,6 +283,9 @@ final class SiteResolver {
      *   'rss.xml'         -> ['page' => 'feed']
      *   'leaderboard'     -> ['page' => 'leaderboard']  (the same board on every site)
      *   'leaderboard/teams' -> ['page' => 'team_leaderboard']
+     *   'lightning'       -> ['page' => 'lightning']  (lightning arithmetic, the same on every site)
+     *   'lightning/leaderboard' | 'lightning/history' | 'lightning/learn' | 'lightning/worksheet'
+     *                     -> ['page' => 'lightning_leaderboard' | 'lightning_history' | 'lightning_learn' | 'lightning_worksheet']
      * Null for anything else, so the router can 404.
      *
      * @return ?array{page:string,slug?:string}
@@ -266,7 +296,7 @@ final class SiteResolver {
             case 0:
                 return ['page' => 'home'];
             case 1:
-                $pages = ['puzzles' => 'archive', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard'];
+                $pages = ['puzzles' => 'archive', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'lightning' => 'lightning'];
                 return isset($pages[$segments[0]]) ? ['page' => $pages[$segments[0]]] : null;
             case 2:
                 if ($segments[0] === 'puzzles' && Slugger::isValid($segments[1])) {
@@ -274,6 +304,9 @@ final class SiteResolver {
                 }
                 if ($segments[0] === 'leaderboard' && $segments[1] === 'teams') {
                     return ['page' => 'team_leaderboard'];
+                }
+                if ($segments[0] === 'lightning' && in_array($segments[1], ['leaderboard', 'history', 'learn', 'worksheet'], true)) {
+                    return ['page' => 'lightning_' . $segments[1]];
                 }
                 return null;
             default:

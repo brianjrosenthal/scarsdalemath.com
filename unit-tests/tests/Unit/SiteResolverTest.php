@@ -162,6 +162,18 @@ final class SiteResolverTest extends TestCase
         $this->assertSame(['page' => 'team_leaderboard'], SiteResolver::parseSitePath('leaderboard/teams/'));
         $this->assertSame('/leaderboard/teams/', SiteResolver::teamLeaderboardUrl(''));
         $this->assertNull(SiteResolver::parseSitePath('leaderboard/other'));
+        $this->assertSame(['page' => 'lightning'], SiteResolver::parseSitePath('lightning/'));
+        foreach (['leaderboard', 'history', 'learn', 'worksheet'] as $sub) {
+            $this->assertSame(['page' => 'lightning_' . $sub], SiteResolver::parseSitePath('lightning/' . $sub . '/'));
+        }
+        $this->assertNull(SiteResolver::parseSitePath('lightning/other'));
+        $this->assertSame('/eve/lightning/', SiteResolver::lightningUrl('/eve'));
+        $this->assertSame('/lightning/?skills=square_5%2Ctimes_11', SiteResolver::lightningUrl('', ['square_5', 'times_11']));
+        $this->assertSame('/eve/lightning/leaderboard/?skills=times_11', SiteResolver::lightningLeaderboardUrl('/eve', 'times_11'));
+        $this->assertSame('/lightning/history/?who=7', SiteResolver::lightningHistoryUrl('', 7));
+        $this->assertSame('/eve/lightning/learn/?skill=times_11', SiteResolver::lightningLearnUrl('/eve', 'times_11'));
+        $this->assertSame('/eve/lightning/worksheet/?skill=times_11', SiteResolver::lightningWorksheetUrl('/eve', 'times_11'));
+        $this->assertTrue(Slugger::isReserved('lightning'));
         $this->assertNull(SiteResolver::parseSitePath('nothing-here'));
         $this->assertNull(SiteResolver::parseSitePath('puzzles/Bad Slug'));
         $this->assertNull(SiteResolver::parseSitePath('puzzles/a/b'));
