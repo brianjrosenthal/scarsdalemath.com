@@ -181,8 +181,12 @@ final class SiteUI {
 
     // ---- trophies ---------------------------------------------------------
 
-    /** One trophy's picture. Not-yet-won trophies are drawn grey by the stylesheet. */
-    public static function trophyIconSvg(string $icon): string {
+    /**
+     * One trophy's picture. Not-yet-won trophies are drawn grey by the
+     * stylesheet. With $number (a counting trophy, TrophyManagement::COUNTED),
+     * the number sits in a circle over the picture's lower right corner.
+     */
+    public static function trophyIconSvg(string $icon, int $number = 0): string {
         $shapes = [
             'star'  => '<path d="M32 6 L39.6 22.6 L57.7 24.7 L44.3 37.1 L47.9 55 L32 46 L16.1 55 L19.7 37.1 L6.3 24.7 L24.4 22.6 Z" class="t-main"/>'
                      . '<path d="M32 17 L36 26.5 L46 27.6 L38.6 34.3 L40.6 44 L32 39 Z" class="t-shine"/>',
@@ -203,8 +207,15 @@ final class SiteUI {
                      . '<path d="M8 48 H56 V56 H8 Z" class="t-main"/>'
                      . '<circle cx="32" cy="38" r="4.5" class="t-shine"/><circle cx="18" cy="40" r="3" class="t-shine"/><circle cx="46" cy="40" r="3" class="t-shine"/>',
         ];
-        return '<svg class="trophy-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">'
-             . ($shapes[$icon] ?? $shapes['star']) . '</svg>';
+        $badge = '';
+        if ($number > 0) {
+            $digits = strlen((string)$number);
+            $badge = '<circle cx="47" cy="47" r="16" class="t-number-ring"/>'
+                   . '<text x="47" y="' . ($digits >= 4 ? 51 : ($digits === 3 ? 52 : 53.5)) . '" text-anchor="middle" class="t-number" font-size="'
+                   . ($digits >= 4 ? 11 : ($digits === 3 ? 14 : 18)) . '">' . $number . '</text>';
+        }
+        return '<svg class="trophy-icon' . ($number > 0 ? ' numbered' : '') . '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">'
+             . ($shapes[$icon] ?? $shapes['star']) . $badge . '</svg>';
     }
 
     /**
@@ -216,9 +227,13 @@ final class SiteUI {
         $won = count(array_filter($shelf, static fn(array $t): bool => $t['won']));
         $html = '<section class="trophies"><h2>' . self::h($heading) . ' <span class="trophy-count">' . $won . ' of ' . count($shelf) . '</span></h2><ul class="trophy-shelf">';
         foreach ($shelf as $t) {
-            $html .= '<li class="trophy' . ($t['won'] ? ' won' : '') . '">' . self::trophyIconSvg($t['icon'])
+            $number = (int)($t['number'] ?? 0);
+            $html .= '<li class="trophy' . ($t['won'] ? ' won' : '') . '">' . self::trophyIconSvg($t['icon'], $number)
                    . '<b>' . self::h($t['title']) . '</b>'
-                   . '<span>' . ($t['won'] ? 'Won!' : self::h($t['how']) . ' <i>(' . (int)$t['progress'] . ' of ' . (int)$t['needs'] . ')</i>') . '</span></li>';
+                   . '<span>' . ($number > 0
+                        // a counting trophy: what it stands at, and how far to the next number
+                        ? self::h($t['how']) . ' <i>(' . (int)$t['progress'] . ' of ' . (int)$t['needs'] . ' to the next)</i>'
+                        : ($t['won'] ? 'Won!' : self::h($t['how']) . ' <i>(' . (int)$t['progress'] . ' of ' . (int)$t['needs'] . ')</i>')) . '</span></li>';
         }
         return $html . '</ul></section>';
     }
@@ -231,7 +246,7 @@ final class SiteUI {
         $html = '<div class="trophy-banner" data-celebrate role="status"><p class="trophy-banner-title">You won '
               . (count($trophies) === 1 ? 'a trophy' : count($trophies) . ' trophies') . '!</p><ul class="trophy-shelf">';
         foreach ($trophies as $t) {
-            $html .= '<li class="trophy won">' . self::trophyIconSvg((string)$t['icon']) . '<b>' . self::h($t['title']) . '</b><span>' . self::h($t['how']) . '</span></li>';
+            $html .= '<li class="trophy won">' . self::trophyIconSvg((string)$t['icon'], (int)($t['number'] ?? 0)) . '<b>' . self::h($t['title']) . '</b><span>' . self::h($t['how']) . '</span></li>';
         }
         return $html . '</ul></div>';
     }

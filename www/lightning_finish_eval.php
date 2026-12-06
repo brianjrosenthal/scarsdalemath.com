@@ -41,7 +41,7 @@ try {
         'is_best' => $result['saved'] && $result['is_best'],
         'result_html' => LightningUI::resultHtml($basePath, $result, $ctx->id),
         'trophies' => array_map(static fn(array $t): array => [
-            'title' => $t['title'], 'how' => $t['how'], 'icon_svg' => SiteUI::trophyIconSvg($t['icon']),
+            'title' => $t['title'], 'how' => $t['how'], 'icon_svg' => SiteUI::trophyIconSvg($t['icon'], (int)($t['number'] ?? 0)),
         ], $result['trophies']),
     ]);
 } catch (InvalidArgumentException $e) {

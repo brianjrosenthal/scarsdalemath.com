@@ -10,7 +10,8 @@ require_once __DIR__ . '/LightningManagement.php';
  * Trophies: small prizes for posting puzzles, for solving them, for
  * solving ones on other people's sites, and for lightning arithmetic. A trophy is
  * won the moment its count is reached and is kept for good (unpublishing a
- * puzzle later does not take it back). All SQL for user_trophies lives here.
+ * puzzle later does not take it back). A few trophies count instead (COUNTED):
+ * one place on the shelf with a number that goes up. All SQL for user_trophies lives here.
  *
  * award() is called wherever a count can go up (a puzzle is published, an
  * answer is right, someone signs in); it gives out whatever has been earned
@@ -48,6 +49,21 @@ final class TrophyManagement {
         'lightning_all_quick'  => ['title' => 'Thunderbolt',    'how' => 'All the lightning skills in under 2 minutes', 'counts' => 'lightning_all_quick', 'needs' => 1, 'icon' => 'crown'],
     ];
 
+    /**
+     * Trophies that count: one place on the shelf, with a number on it that
+     * goes up. key => what it is; 'counts' is the number it watches (as for
+     * TROPHIES) and 'every' is how often it is won again. "Lightning Kid" is
+     * won at 5 lightning rounds with a 5 on it, again at 10 with a 10, and so
+     * on; each new one takes the old one's place. In user_trophies it is one
+     * row, whose trophy_key is the key and the number: "lightning_kid_35".
+     * 'how' is what an unwon one says; 'unit' names what the number counts.
+     * @var array<string,array{title:string,how:string,unit:string,counts:string,every:int,icon:string}>
+     */
+    public const COUNTED = [
+        'lightning_kid' => ['title' => 'Lightning Kid', 'how' => 'Finish 5 lightning rounds', 'unit' => 'lightning rounds',
+                            'counts' => 'lightning_rounds', 'every' => 5, 'icon' => 'bolt'],
+    ];
+
     /** Session key holding trophies won since the last page that showed them. */
     private const FLASH = 'new_trophies';
 
@@ -78,6 +94,22 @@ final class TrophyManagement {
         return array_column($st->fetchAll(), 'awarded_at', 'trophy_key');
     }
 
+    /**
+     * The number on each counting trophy a user holds: COUNTED key => number
+     * (the highest, should two rows ever be there). None held = not in the array.
+     * @param array $won from wonBy()
+     * @return array<string,int>
+     */
+    private static function numbersHeld(array $won): array {
+        $held = [];
+        foreach (array_keys($won) as $key) {
+            if (preg_match('/^(.+)_(\d+)$/', (string)$key, $m) === 1 && isset(self::COUNTED[$m[1]])) {
+                $held[$m[1]] = max($held[$m[1]] ?? 0, (int)$m[2]);
+            }
+        }
+        return $held;
+    }
+
     /** How many trophies each of several users has won: user_id => count. */
     public static function countsWonByUsers(array $userIds): array {
         $userIds = array_values(array_unique(array_map('intval', $userIds)));
@@ -93,7 +125,10 @@ final class TrophyManagement {
 
     /**
      * The whole shelf for one user, won or not, in TROPHIES order.
-     * @return array<int,array{key:string,title:string,how:string,icon:string,won:bool,progress:int,needs:int}>
+     * A counting trophy (COUNTED) is one row: 'number' is what is on it (0
+     * for every other trophy, and for one not won yet), and 'progress' of
+     * 'needs' is how far along the user is to the next number.
+     * @return array<int,array{key:string,title:string,how:string,icon:string,won:bool,progress:int,needs:int,number:int}>
      */
     public static function shelfFor(int $userId): array {
         $won = self::wonBy($userId);
@@ -105,6 +140,20 @@ final class TrophyManagement {
                 'won' => isset($won[$key]),
                 'progress' => min($counts[$t['counts']] ?? 0, $t['needs']),
                 'needs' => $t['needs'],
+                'number' => 0,
+            ];
+        }
+        $held = self::numbersHeld($won);
+        foreach (self::COUNTED as $key => $t) {
+            $count = $counts[$t['counts']] ?? 0;
+            $number = $held[$key] ?? 0;
+            $shelf[] = [
+                'key' => $key, 'title' => $t['title'], 'icon' => $t['icon'],
+                'how' => $number > 0 ? $count . ' ' . $t['unit'] . ' so far' : $t['how'],
+                'won' => $number > 0,
+                'progress' => max(0, min($count - $number, $t['every'])),
+                'needs' => $t['every'],
+                'number' => $number,
             ];
         }
         return $shelf;
@@ -131,12 +180,40 @@ final class TrophyManagement {
             $st = self::pdo()->prepare('INSERT IGNORE INTO user_trophies (user_id, trophy_key) VALUES (?, ?)');
             $st->execute([$userId, $key]);
             if ($st->rowCount() === 1) {       // 0 = another request got there first
-                $new[] = ['key' => $key, 'title' => $t['title'], 'how' => $t['how'], 'icon' => $t['icon']];
+                $new[] = ['key' => $key, 'title' => $t['title'], 'how' => $t['how'], 'icon' => $t['icon'], 'number' => 0];
                 try {
                     ActivityLog::log($ctx, 'trophy.award', ['user_id' => $userId, 'trophy' => $key]);
                 } catch (\Throwable $e) {
                     // Best-effort logging; never disrupt the main flow.
                 }
+            }
+        }
+        // The counting ones: the number the count has reached, if it is higher
+        // than the one held, takes its place. Someone far past several numbers
+        // at once (rounds played before this trophy existed) gets only the top one.
+        $held = self::numbersHeld($won);
+        foreach (self::COUNTED as $key => $t) {
+            $count = $counts[$t['counts']] ?? 0;
+            $number = $count - $count % $t['every'];
+            if ($number <= ($held[$key] ?? 0)) {
+                continue;
+            }
+            $st = self::pdo()->prepare('INSERT IGNORE INTO user_trophies (user_id, trophy_key) VALUES (?, ?)');
+            $st->execute([$userId, $key . '_' . $number]);
+            if ($st->rowCount() !== 1) {
+                continue;
+            }
+            foreach (array_keys($won) as $old) {
+                if (preg_match('/^' . preg_quote($key, '/') . '_\d+$/', (string)$old) === 1) {
+                    $st = self::pdo()->prepare('DELETE FROM user_trophies WHERE user_id = ? AND trophy_key = ?');
+                    $st->execute([$userId, $old]);
+                }
+            }
+            $new[] = ['key' => $key, 'title' => $t['title'], 'how' => $number . ' ' . $t['unit'] . '!', 'icon' => $t['icon'], 'number' => $number];
+            try {
+                ActivityLog::log($ctx, 'trophy.award', ['user_id' => $userId, 'trophy' => $key . '_' . $number]);
+            } catch (\Throwable $e) {
+                // Best-effort logging; never disrupt the main flow.
             }
         }
         return $new;
@@ -160,6 +237,11 @@ final class TrophyManagement {
             foreach (array_keys(self::wonBy((int)$userId)) as $key) {
                 $t = self::TROPHIES[$key] ?? null;
                 if ($t !== null && ($counts[$t['counts']] ?? 0) >= $t['needs']) {
+                    continue;
+                }
+                // A counting trophy stays while the count still reaches its number.
+                if (preg_match('/^(.+)_(\d+)$/', (string)$key, $m) === 1 && isset(self::COUNTED[$m[1]])
+                    && ($counts[self::COUNTED[$m[1]]['counts']] ?? 0) >= (int)$m[2]) {
                     continue;
                 }
                 $st = self::pdo()->prepare('DELETE FROM user_trophies WHERE user_id = ? AND trophy_key = ?');

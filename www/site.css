@@ -229,6 +229,9 @@ summary::marker { color: var(--accent); }
 .big-button:hover { color: var(--paper); filter: brightness(1.08); }
 .big-button.plain { background: transparent; color: var(--ink); border-color: var(--ink); }
 .big-button.plain:hover { color: var(--accent); border-color: var(--accent); filter: none; }
+.trophy-icon.numbered { overflow: visible; }
+.trophy-icon .t-number-ring { fill: var(--paper); stroke: var(--accent); stroke-width: 3.5; }
+.trophy-icon .t-number { fill: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; font-weight: 700; }
 .trophy-icon .t-tick { stroke: #b9b9b0; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .trophy.won .t-tick { stroke: #a66f00; }
 .meta .level { margin-left: .35em; }

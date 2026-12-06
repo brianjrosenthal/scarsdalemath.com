@@ -141,6 +141,8 @@ Given by `TrophyManagement::award()` when a round is finished, from `LightningMa
 
 The time thresholds are constants in `LightningManagement` and are guesses until real times come in.
 
+**Lightning Kid** is a counting trophy (`TrophyManagement::COUNTED`): one place on the shelf with a number in a circle over its picture. It is won at 5 rounds with a 5 on it, again at 10 with a 10, and so on for ever; each new one is celebrated like any trophy and takes the old one's place, so it always counts as one trophy. The number is kept in the row's key (`lightning_kid_35` in `user_trophies`), so no migration was needed. Someone already past several fives when it first reaches them gets only the top number. To make another counting trophy, add an entry to `COUNTED` with the count it watches and how often it is won.
+
 ## Learn pages and worksheets
 
 - `LightningLessons::LESSONS` holds each skill's worked examples, speed tip and "why does it work", taken from the trick pages.

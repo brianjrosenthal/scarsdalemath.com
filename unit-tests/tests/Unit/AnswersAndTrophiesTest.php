@@ -163,7 +163,7 @@ final class AnswersAndTrophiesTest extends TestCase
         PuzzleAnswerManagement::submit($this->dean, $b, '2');
 
         $shelf = array_column(TrophyManagement::shelfFor($this->dean->id), null, 'key');
-        $this->assertCount(count(TrophyManagement::TROPHIES), $shelf);
+        $this->assertCount(count(TrophyManagement::TROPHIES) + count(TrophyManagement::COUNTED), $shelf);
         $this->assertTrue($shelf['solved_1']['won']);
         $this->assertFalse($shelf['solved_5']['won']);
         $this->assertSame(2, $shelf['solved_5']['progress']);

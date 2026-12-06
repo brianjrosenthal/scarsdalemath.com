@@ -289,6 +289,18 @@ If the webhook misbehaves:
   the content type is not `application/json`.
 - **500 Server misconfigured.** `WEBHOOK_SECRET` is empty in the deployed
   config. Set it in the secrets directory and deploy by hand.
+- **500 with Apache's "Internal Server Error" page, in a fraction of a second,
+  and nothing in the deploy log.** DreamHost's firewall (mod_security)
+  refused the webhook before PHP saw it. It does this when the push's body
+  contains the text `config.php` twice, which is what GitHub sends whenever a
+  push changes `www/config.php` (the file is listed under `commits` and again
+  under `head_commit`). Redelivering sends the same body and fails the same
+  way. Deploy by hand
+  (`bash ~/deploy/scarsdalemath.com/deploy/scarsdalemath.com.sh`), or push any later commit that does not touch
+  that file: a deploy always brings the server to the tip of `main`. To check
+  a suspect body: POST it to `/gitwebhook.php` with a wrong signature; `403
+  Invalid signature` means it got through, anything else means the firewall
+  stopped it.
 - **500 Deploy failed.** The response and the log name the line that failed;
   the live site is unchanged unless the last step (the swap) was reached.
 

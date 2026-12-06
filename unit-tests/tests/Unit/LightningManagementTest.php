@@ -273,13 +273,63 @@ final class LightningManagementTest extends TestCase
             LightningManagement::trophyCounts($this->eve->id)
         );
         $won = array_column(TrophyManagement::award($this->eve, $this->eve->id), 'key');
-        $this->assertSame(['lightning_1', 'lightning_10', 'lightning_clean', 'lightning_all_quick'], $won);
+        $this->assertSame(['lightning_1', 'lightning_10', 'lightning_clean', 'lightning_all_quick', 'lightning_kid'], $won);
 
         $shelf = array_column(TrophyManagement::shelfFor($this->eve->id), null, 'key');
         $this->assertTrue($shelf['lightning_10']['won']);
         $this->assertFalse($shelf['lightning_50']['won']);
         $this->assertSame(11, $shelf['lightning_50']['progress']);
         $this->assertSame(0, TrophyManagement::recalculateAll($this->admin), 'nothing won is taken back');
+    }
+
+    public function testLightningKidIsWonAgainEveryFiveRoundsWithItsNumber(): void
+    {
+        $kid = fn(): array => array_column(TrophyManagement::shelfFor($this->eve->id), null, 'key')['lightning_kid'];
+        $newKid = fn(): array => array_values(array_filter(TrophyManagement::award($this->eve, $this->eve->id), static fn(array $t): bool => $t['key'] === 'lightning_kid'));
+        $rounds = function (int $n): void {
+            for ($i = 0; $i < $n; $i++) {
+                $this->recorded($this->eve, 'times_11', 70000, '2026-01-01 10:00:00');
+            }
+        };
+
+        $rounds(4);
+        $this->assertSame([], $newKid());
+        $this->assertSame([false, 0, 4, 5], [$kid()['won'], $kid()['number'], $kid()['progress'], $kid()['needs']]);
+
+        $rounds(1);                                         // the 5th
+        $new = $newKid();
+        $this->assertCount(1, $new);
+        $this->assertSame(['Lightning Kid', 5, '5 lightning rounds!', 'bolt'], [$new[0]['title'], $new[0]['number'], $new[0]['how'], $new[0]['icon']]);
+        $this->assertSame([], $newKid(), 'only once');
+        $this->assertArrayHasKey('lightning_kid_5', TrophyManagement::wonBy($this->eve->id));
+
+        $rounds(4);                                         // 9: still the 5
+        $this->assertSame([], $newKid());
+        $this->assertSame([5, 4, '9 lightning rounds so far'], [$kid()['number'], $kid()['progress'], $kid()['how']]);
+        $before = TrophyManagement::countsWonByUsers([$this->eve->id])[$this->eve->id];
+
+        $rounds(1);                                         // 10: the 10 takes the 5's place
+        $this->assertSame(10, $newKid()[0]['number']);
+        $won = TrophyManagement::wonBy($this->eve->id);
+        $this->assertArrayHasKey('lightning_kid_10', $won);
+        $this->assertArrayNotHasKey('lightning_kid_5', $won);
+        $this->assertSame($before + 1, TrophyManagement::countsWonByUsers([$this->eve->id])[$this->eve->id], 'it is still one trophy (the other new one is Warmed Up)');
+
+        $rounds(13);                                        // 23, all at once: only the top number
+        $new = $newKid();
+        $this->assertSame([20], array_column($new, 'number'));
+        $this->assertSame(['lightning_kid_20'], array_values(array_filter(array_keys(TrophyManagement::wonBy($this->eve->id)), static fn(string $k): bool => str_starts_with($k, 'lightning_kid'))));
+        $this->assertSame(0, TrophyManagement::recalculateAll($this->admin), 'still earned');
+
+        $svg = SiteUI::trophyIconSvg('bolt', 20);
+        $this->assertStringContainsString('>20</text>', $svg);
+        $this->assertStringNotContainsString('<text', SiteUI::trophyIconSvg('bolt'));
+        $this->assertStringContainsString('>20</text>', SiteUI::trophyShelfHtml(TrophyManagement::shelfFor($this->eve->id), 'Trophies'));
+
+        // Rounds taken away: the number no longer reached is taken back by a recalculation.
+        pdo()->exec('DELETE FROM lightning_rounds ORDER BY id DESC LIMIT 10');      // 13 left
+        $this->assertGreaterThanOrEqual(1, TrophyManagement::recalculateAll($this->admin));
+        $this->assertSame(10, $newKid()[0]['number']);
     }
 
     public function testSigningInLandsOnThePageThatWasAskedFor(): void

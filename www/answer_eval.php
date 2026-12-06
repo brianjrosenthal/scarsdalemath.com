@@ -69,7 +69,7 @@ answer_reply($wantsJson, $back, [
     'message' => $result['first_time'] ? 'You got it!' . $earned : 'Right again!',
     'solvers' => SiteUI::solversLabel(PuzzleAnswerManagement::solverCount($puzzleId)),
     'trophies' => array_map(static fn(array $t): array => [
-        'title' => $t['title'], 'how' => $t['how'], 'icon_svg' => SiteUI::trophyIconSvg((string)$t['icon']),
+        'title' => $t['title'], 'how' => $t['how'], 'icon_svg' => SiteUI::trophyIconSvg((string)$t['icon'], (int)($t['number'] ?? 0)),
     ], $result['trophies']),
     // What to do next: ask for another puzzle, right there in the answer box.
     'next_html' => SiteUI::writeMeAPuzzleInlineHtml(),
