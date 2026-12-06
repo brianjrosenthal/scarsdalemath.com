@@ -293,15 +293,35 @@ final class LightningManagementTest extends TestCase
         $this->assertStringContainsString('1 wrong answer', $html);
         $this->assertStringContainsString('/eve/lightning/learn/?skill=times_11', $html);
 
+        $this->assertStringNotContainsString('leaderboard.</p>', $html, 'one skill is practice: it has no board');
+        $this->assertStringContainsString('This one is practice', $html);
+
         $_SESSION['csrf_token'] = 'token';
         $play = LightningUI::playHtml('/eve', ['times_11'], $this->eve->id);
         $this->assertSame(1, substr_count($play, ' checked'));
         $this->assertStringContainsString('Best 28.4 s', $play);
         $this->assertSame(count(LightningSkills::SKILLS), substr_count($play, 'name="skills[]"'));
+        $this->assertSame(count(LightningSkills::groups()), substr_count($play, 'data-lt-group='), 'a button for everything, each level and each category');
+        $this->assertSame(3, substr_count($play, 'data-board='));
+        $this->assertSame(0, substr_count(LightningUI::playHtml('/eve', [], $this->eve->id), ' checked'), 'nothing is chosen to begin with');
 
-        $board = LightningUI::leaderboardHtml('/eve', '', $this->dean->id);
-        $this->assertStringContainsString('Top lightning arithmetic', $board);
-        $this->assertStringContainsString('Eve', $board);
+        // Only all skills, Level 1 and Level 2 have a board.
+        $levelOne = LightningSkills::groups()['level_1'];
+        $onTheBoard = $this->play($this->eve, $levelOne['skills'], 61.0);
+        $this->assertSame($levelOne['key'], $onTheBoard['skills']);
+        $levelHtml = LightningUI::resultHtml('/eve', $onTheBoard, $this->eve->id);
+        $this->assertStringContainsString('<b>1st</b> on the Level 1 leaderboard', $levelHtml);
+        $this->assertStringContainsString('/eve/lightning/?skills=level_1', $levelHtml);
+        $this->recorded($this->dean, 'times_11', 9000, '2026-01-01 10:00:00');
+
+        $board = LightningUI::leaderboardHtml('/eve', $this->dean->id);
+        foreach (['<h2>Overall</h2>', '<h2>Level 1</h2>', '<h2>Level 2</h2>', 'Eve', '1:01.0'] as $shown) {
+            $this->assertStringContainsString($shown, $board);
+        }
+        $this->assertStringNotContainsString('9.0 s', $board, 'a time for one skill is on no board');
+        $this->assertSame(2, substr_count($board, 'Nobody has a time here yet'));
+        $this->assertStringContainsString('All Squaring Tricks', LightningUI::historyHtml('', UserManagement::findById($this->eve->id), $this->eve->id)
+            . LightningSkills::label(LightningSkills::groups()['squaring']['key']));
         $this->assertStringContainsString('Lightning history', LightningUI::historyHtml('', UserManagement::findById($this->eve->id), $this->dean->id) . 'Lightning history');
         foreach (array_keys(LightningSkills::SKILLS) as $key) {
             $this->assertStringContainsString('Why does it work?', LightningUI::learnHtml('', $key));

@@ -80,6 +80,7 @@ final class LightningSkillsTest extends TestCase
             $this->assertNotSame('', $skill['trick']);
             $this->assertContains($skill['type'], ['number', 'pick']);
             $this->assertArrayHasKey($skill['category'], LightningSkills::CATEGORIES, "$key is in no category");
+            $this->assertArrayHasKey($skill['level'], LightningSkills::LEVELS, "$key has no level");
             if ($skill['type'] === 'pick') {
                 $this->assertGreaterThan(1, $skill['divisor']);
             }
@@ -94,6 +95,32 @@ final class LightningSkillsTest extends TestCase
         $this->assertSame(count(LightningSkills::SKILLS), array_sum(array_map('count', $grouped)), 'every skill is listed once');
         $this->assertSame(['divisible_3', 'divisible_9', 'divisible_6', 'divisible_4', 'divisible_8', 'divisible_12', 'divisible_15'], array_keys($grouped['divisibility']));
         $this->assertSame([], array_diff(array_keys(LightningLessons::LESSONS), array_keys(LightningSkills::SKILLS)), 'a lesson for a skill that is not there');
+    }
+
+    public function testSkillsComeInLevelsAndCategoriesThatCanBeChosenWhole(): void
+    {
+        $groups = LightningSkills::groups();
+        $this->assertSame(array_merge(['all', 'level_1', 'level_2'], array_keys(LightningSkills::CATEGORIES)), array_keys($groups));
+        $this->assertSame(['all', 'level_1', 'level_2'], array_keys(array_filter($groups, static fn(array $g): bool => $g['board'])), 'only these have a leaderboard');
+        $this->assertSame(count(LightningSkills::SKILLS), count($groups['level_1']['skills']) + count($groups['level_2']['skills']), 'every skill is in one level');
+        $this->assertSame([], array_intersect($groups['level_1']['skills'], $groups['level_2']['skills']));
+        $this->assertGreaterThanOrEqual(LightningSkills::ROUND_LENGTH, count($groups['level_1']['skills']));
+        $this->assertGreaterThanOrEqual(LightningSkills::ROUND_LENGTH, count($groups['level_2']['skills']));
+        $this->assertSame([], array_intersect(array_keys($groups), array_keys(LightningSkills::SKILLS)), 'a group id is never a skill key');
+        $this->assertSame(LightningSkills::allKey(), $groups['all']['key']);
+
+        $this->assertSame('Level 1', LightningSkills::label($groups['level_1']['key']));
+        $this->assertSame('Level 2', LightningSkills::label($groups['level_2']['key']));
+        $this->assertSame('All Divisibility Rules', LightningSkills::label($groups['divisibility']['key']));
+        $this->assertSame('level_2', LightningSkills::boardOf($groups['level_2']['key']));
+        $this->assertSame('all', LightningSkills::boardOf(LightningSkills::allKey()));
+        $this->assertNull(LightningSkills::boardOf($groups['squaring']['key']), 'a category is practice');
+        $this->assertNull(LightningSkills::boardOf('times_11'));
+        $this->assertSame('squaring', LightningSkills::groupOf($groups['squaring']['key']));
+
+        $this->assertSame(LightningSkills::selection($groups['level_1']['skills']), LightningSkills::chosen('level_1'));
+        $this->assertSame(['square_5', 'times_11'], LightningSkills::chosen('times_11,square_5'));
+        $this->assertSame([], LightningSkills::chosen(null));
     }
 
     public function testEveryProblemMadeHasTheRightAnswer(): void

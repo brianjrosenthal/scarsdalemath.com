@@ -250,9 +250,9 @@ final class SiteResolver {
         return $basePath . '/lightning/' . ($skills !== [] ? '?skills=' . rawurlencode(implode(',', $skills)) : '');
     }
 
-    /** The lightning boards, or with $setKey the board of one set of skills. */
-    public static function lightningLeaderboardUrl(string $basePath, string $setKey = ''): string {
-        return $basePath . '/lightning/leaderboard/' . ($setKey !== '' ? '?skills=' . rawurlencode($setKey) : '');
+    /** The lightning leaderboards (overall, Level 1, Level 2). */
+    public static function lightningLeaderboardUrl(string $basePath): string {
+        return $basePath . '/lightning/leaderboard/';
     }
 
     /** A person's lightning rounds: the viewer's own, or with $userId that person's. */

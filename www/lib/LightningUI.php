@@ -65,17 +65,35 @@ final class LightningUI {
 
     // ---- the page a round is played on ----------------------------------------
 
+    /** Where to play a set of skills again: by its group's id when it is one (a short link), else by its skills. */
+    private static function playUrl(string $basePath, string $setKey): string {
+        $group = LightningSkills::groupOf($setKey);
+        return SiteResolver::lightningUrl($basePath, $group !== null ? [$group] : LightningSkills::selection($setKey));
+    }
+
+    /** One button of the pick page that chooses a whole group of skills: its name, how many, your best. */
+    private static function groupButtonHtml(string $id, array $bests): string {
+        $group = LightningSkills::groups()[$id];
+        $count = count($group['skills']);
+        return '<button type="button" class="lt-group" data-lt-group="' . self::h(implode(',', $group['skills'])) . '"'
+             . ' data-title="' . self::h($group['title']) . '"' . ($group['board'] ? ' data-board="' . self::h(LightningSkills::BOARDS[$id]) . '"' : '')
+             . ' aria-pressed="false"><b>' . self::h($group['title']) . '</b>'
+             . '<small>' . $count . ($count === 1 ? ' skill' : ' skills') . '</small>'
+             . (isset($bests[$group['key']]) ? '<span class="lt-skill-best">Best ' . self::timeLabel($bests[$group['key']]) . '</span>' : '')
+             . '</button>';
+    }
+
     /**
-     * Pick skills and play. lightning.js runs the round inside [data-lightning].
-     * @param string[] $ticked skills ticked to begin with; none = all of them
+     * Choose what to play, and play it. lightning.js runs the round inside
+     * [data-lightning]. The choice is a level, a category, or particular
+     * skills; all of them are ticks in the one list of skills.
+     * @param string[] $ticked skills ticked to begin with; none = nothing chosen yet
      */
     public static function playHtml(string $basePath, array $ticked, int $userId): string {
         $ticked = LightningSkills::selection($ticked);
-        if ($ticked === []) {
-            $ticked = array_keys(LightningSkills::SKILLS);
-        }
         $bests = LightningManagement::personalBests($userId);
         $penalty = intdiv(LightningManagement::WRONG_PENALTY_MS, 1000);
+        $groups = LightningSkills::groups();
 
         $html = '<h1>Lightning arithmetic</h1>' . self::navHtml($basePath, 'play')
               . '<div class="lt" data-lightning data-start-url="/lightning_start_eval.php" data-finish-url="/lightning_finish_eval.php"'
@@ -85,31 +103,38 @@ final class LightningUI {
         // 1. Pick.
         $html .= '<form class="lt-pick" data-lt-pick>'
                . '<p>' . LightningSkills::ROUND_LENGTH . ' problems, as fast as you can. Every wrong answer adds ' . $penalty . ' seconds. '
-               . 'Tick the skills you want, then press Start.</p>'
-               . self::notSavedYetHtml()
-               . '<p class="lt-pick-tools"><button type="button" data-lt-all>Tick all</button><button type="button" data-lt-none>Untick all</button>'
-               . (isset($bests[LightningSkills::allKey()]) ? '<span>Your best with all skills: <b>' . self::timeLabel($bests[LightningSkills::allKey()]) . '</b></span>' : '')
-               . '</p>';
-        foreach (LightningSkills::byCategory() as $category => $skills) {
-          $html .= '<fieldset class="lt-category" data-lt-category><legend>' . self::h(LightningSkills::CATEGORIES[$category]) . '</legend>'
-                 . '<p class="lt-pick-tools"><button type="button" data-lt-only>Only these</button>'
-                 . '<button type="button" data-lt-add>Tick these</button><button type="button" data-lt-remove>Untick these</button></p>'
-                 . '<ul class="lt-skills">';
-          foreach ($skills as $key => $skill) {
-            $html .= '<li data-learn-url="' . self::h(SiteResolver::lightningLearnUrl($basePath, $key)) . '">'
-                   . '<label><input type="checkbox" name="skills[]" value="' . self::h($key) . '"' . (in_array($key, $ticked, true) ? ' checked' : '') . '>'
-                   . '<span class="lt-skill-name">' . self::h($skill['title']) . '</span></label>'
-                   . '<span class="lt-skill-more">'
-                   . (isset($bests[$key]) ? '<span class="lt-skill-best">Best ' . self::timeLabel($bests[$key]) . '</span>' : '')
-                   . '<a href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $key)) . '">Learn it</a>'
-                   . '<a href="' . self::h(SiteResolver::lightningWorksheetUrl($basePath, $key)) . '">Worksheet</a>'
-                   . '</span></li>';
-          }
-          $html .= '</ul></fieldset>';
+               . 'Choose a level, a category, or the skills you want, then press Start.</p>'
+               . self::notSavedYetHtml();
+
+        $html .= '<h2>Play for the leaderboard</h2><div class="lt-groups">';
+        foreach (array_keys(LightningSkills::BOARDS) as $id) {
+            $html .= isset($groups[$id]) ? self::groupButtonHtml($id, $bests) : '';
         }
-        $html .= '<p class="lt-start-row"><button type="submit" class="big-button">Start</button>'
-               . '<a class="big-button plain" data-lt-learn hidden href="#">Learn this trick first</a></p>'
-               . '<p class="lt-error" data-lt-pick-error role="alert"></p></form>';
+        $html .= '</div><h2>Practice a category</h2><div class="lt-groups">';
+        foreach (array_keys(LightningSkills::CATEGORIES) as $id) {
+            $html .= isset($groups[$id]) ? self::groupButtonHtml($id, $bests) : '';
+        }
+        $html .= '</div><h2>Or pick the skills yourself</h2>';
+        foreach (LightningSkills::byCategory() as $category => $skills) {
+            $html .= '<h3 class="lt-category-title">' . self::h(LightningSkills::CATEGORIES[$category]) . '</h3><ul class="lt-skills">';
+            foreach ($skills as $key => $skill) {
+                $html .= '<li data-learn-url="' . self::h(SiteResolver::lightningLearnUrl($basePath, $key)) . '">'
+                       . '<label><input type="checkbox" name="skills[]" value="' . self::h($key) . '"' . (in_array($key, $ticked, true) ? ' checked' : '') . '>'
+                       . '<span class="lt-skill-name">' . self::h($skill['title']) . '</span>'
+                       . '<span class="lt-level lt-level-' . (int)$skill['level'] . '">' . self::h(LightningSkills::LEVELS[$skill['level']]) . '</span></label>'
+                       . '<span class="lt-skill-more">'
+                       . (isset($bests[$key]) ? '<span class="lt-skill-best">Best ' . self::timeLabel($bests[$key]) . '</span>' : '')
+                       . '<a href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $key)) . '">Learn it</a>'
+                       . '<a href="' . self::h(SiteResolver::lightningWorksheetUrl($basePath, $key)) . '">Worksheet</a>'
+                       . '</span></li>';
+            }
+            $html .= '</ul>';
+        }
+        $html .= '<div class="lt-start-bar"><p class="lt-chosen" data-lt-chosen role="status"></p>'
+               . '<p class="lt-start-row"><button type="submit" class="big-button">Start</button>'
+               . '<a class="big-button plain" data-lt-learn hidden href="#">Learn this trick first</a>'
+               . '<button type="button" class="lt-clear" data-lt-clear hidden>Clear</button></p>'
+               . '<p class="lt-error" data-lt-pick-error role="alert"></p></div></form>';
 
         // 2. Play.
         $html .= '<div class="lt-play" data-lt-play hidden>'
@@ -155,15 +180,20 @@ final class LightningUI {
             } else {
                 $html .= '<p>Your best is still ' . self::timeLabel((int)$previous) . '.</p>';
             }
-            $board = LightningManagement::board($setKey, 5);
-            if ($result['place'] !== null) {
-                $html .= '<p>You are <b>' . self::ordinal((int)$result['place']) . '</b> on this board.</p>';
+            $boardId = LightningSkills::boardOf($setKey);
+            if ($boardId !== null) {
+                $name = LightningSkills::BOARDS[$boardId];
+                if ($result['place'] !== null) {
+                    $html .= '<p>You are <b>' . self::ordinal((int)$result['place']) . '</b> on the ' . self::h($name) . ' leaderboard.</p>';
+                }
+                $html .= self::boardRowsHtml(LightningManagement::board($setKey, 5), $basePath, $userId, false)
+                       . '<p class="small"><a href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath)) . '">See the leaderboards</a></p>';
+            } else {
+                $html .= '<p class="small">This one is practice: your best time is kept, and the leaderboards are for all skills, Level 1 and Level 2.</p>';
             }
-            $html .= self::boardRowsHtml($board, $basePath, $userId, false)
-                   . '<p class="small"><a href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath, $setKey === LightningSkills::allKey() ? '' : $setKey)) . '">See the whole board</a></p>';
         }
         $html .= '<p class="lt-start-row"><button type="button" class="big-button" data-lt-again>Go again</button>'
-               . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningUrl($basePath, $setKey === LightningSkills::allKey() ? [] : $skills)) . '">Pick skills</a>'
+               . '<a class="big-button plain" href="' . self::h(self::playUrl($basePath, $setKey)) . '">Choose again</a>'
                . (count($skills) === 1 ? '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $skills[0])) . '">Learn the trick</a>' : '')
                . '</p>';
         return $html;
@@ -217,51 +247,28 @@ final class LightningUI {
     }
 
     /**
-     * The lightning leaderboard: the all-skills board, then the top of each
-     * skill's own board. With $setKey, the whole board of that set of skills.
+     * The lightning leaderboards: overall (every skill), Level 1 and Level 2.
+     * Only those three sets of skills have a board; anything else someone
+     * plays is practice, with their own best kept.
      * $tabsHtml is the row of leaderboard tabs this page sits in (SiteUI).
      */
-    public static function leaderboardHtml(string $basePath, string $setKey, int $viewerId, string $tabsHtml = ''): string {
+    public static function leaderboardHtml(string $basePath, int $viewerId, string $tabsHtml = ''): string {
         $html = '<h1>Lightning leaderboard</h1>' . $tabsHtml . self::notSavedYetHtml();
-        $setKey = LightningSkills::setKey(LightningSkills::selection($setKey));
-        $allKey = LightningSkills::allKey();
-
-        if ($setKey !== '' && $setKey !== $allKey) {
-            $skills = LightningSkills::selection($setKey);
-            $board = LightningManagement::board($setKey, 10);
-            $html .= '<h2>' . self::h(LightningSkills::label($setKey)) . '</h2>';
-            if (count($skills) > 1) {
-                $html .= '<p class="small">' . self::h(implode(' · ', array_map(static fn($k) => LightningSkills::SKILLS[$k]['title'], $skills))) . '</p>';
-            }
-            $html .= $board === [] ? '<p class="empty">Nobody has a time for this yet. Be the first!</p>' : self::boardRowsHtml($board, $basePath, $viewerId, true);
-            $html .= self::ownStandingHtml($board, $setKey, $viewerId)
-                   . '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::lightningUrl($basePath, $skills)) . '">Play this</a>'
-                   . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath)) . '">All the boards</a></p>';
-            return $html;
-        }
-
-        $keys = array_keys(LightningSkills::SKILLS);
-        $boards = LightningManagement::boards(array_merge([$allKey], $keys), 10);
-        $top = $boards[$allKey];
-        $html .= '<h2>Top lightning arithmetic</h2><p class="small">The fastest times with every skill ticked.</p>'
-               . ($top === [] ? '<p class="empty">Nobody has a time with all the skills yet. Be the first!</p>' : self::boardRowsHtml($top, $basePath, $viewerId, true))
-               . self::ownStandingHtml($top, $allKey, $viewerId)
-               . '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Play</a></p>';
-
-        $html .= '<h2>By skill</h2>';
-        foreach (LightningSkills::byCategory() as $category => $skills) {
-          $html .= '<h3 class="lt-category-title">' . self::h(LightningSkills::CATEGORIES[$category]) . '</h3><ul class="lt-skill-boards">';
-          foreach ($skills as $key => $skill) {
-            $rows = array_slice($boards[$key], 0, 3);
-            $html .= '<li><h4><a href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath, $key)) . '">' . self::h($skill['title']) . '</a></h4>'
-                   . ($rows === [] ? '<p class="empty">No times yet.</p>' : self::boardRowsHtml($rows, $basePath, $viewerId, false, 'lt-mini'))
-                   . '<p class="small"><a href="' . self::h(SiteResolver::lightningUrl($basePath, [$key])) . '">Play</a>'
-                   . ' · <a href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath, $key)) . '">Top ten</a></p></li>';
-          }
-          $html .= '</ul>';
+        $groups = LightningSkills::groups();
+        $ids = array_values(array_filter(array_keys(LightningSkills::BOARDS), static fn(string $id): bool => isset($groups[$id])));
+        $boards = LightningManagement::boards(array_map(static fn(string $id): string => $groups[$id]['key'], $ids), 10);
+        foreach ($ids as $id) {
+            $group = $groups[$id];
+            $rows = $boards[$group['key']];
+            $count = count($group['skills']);
+            $html .= '<section class="lt-board-section"><h2>' . self::h(LightningSkills::BOARDS[$id]) . '</h2>'
+                   . '<p class="small">The fastest times with ' . ($id === 'all' ? 'every skill' : 'the ' . $count . ' ' . self::h($group['title']) . ' skills')
+                   . '. <a href="' . self::h(SiteResolver::lightningUrl($basePath, [$id])) . '">Play this</a></p>'
+                   . ($rows === [] ? '<p class="empty">Nobody has a time here yet. Be the first!</p>' : self::boardRowsHtml($rows, $basePath, $viewerId, true))
+                   . self::ownStandingHtml($rows, $group['key'], $viewerId) . '</section>';
         }
         return $html . '<p class="small">A board shows each person\'s best time. Every wrong answer adds '
-             . intdiv(LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds.</p>';
+             . intdiv(LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds. Single skills and categories are practice: your own best is kept on the Play page and in your history.</p>';
     }
 
     // ---- one person's history -------------------------------------------------
@@ -285,7 +292,7 @@ final class LightningUI {
             $skills = LightningSkills::selection($set['skills']);
             $html .= '<tr><td>' . self::h(LightningSkills::label($set['skills'])) . '</td><td>' . $set['rounds'] . '</td>'
                    . '<td><b>' . self::timeLabel($set['best_ms']) . '</b></td><td>' . self::timeLabel($set['latest_ms']) . '</td>'
-                   . '<td>' . ($skills !== [] ? '<a href="' . self::h(SiteResolver::lightningUrl($basePath, $set['skills'] === LightningSkills::allKey() ? [] : $skills)) . '">Play</a>' : '') . '</td></tr>';
+                   . '<td>' . ($skills !== [] ? '<a href="' . self::h(self::playUrl($basePath, $set['skills'])) . '">Play</a>' : '') . '</td></tr>';
         }
         $html .= '</tbody></table></div>';
 

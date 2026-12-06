@@ -1,6 +1,6 @@
 # Lightning arithmetic
 
-A timed drill. A signed-in person picks one skill, several, or all of them, presses Start, and gets ten problems one at a time: read, type the answer, Enter, next. The clock runs from the first problem to the tenth right answer. Best times go on a lightning leaderboard. Each skill also has a page that teaches its trick and a printable PDF worksheet.
+A timed drill. A signed-in person chooses a level, a category or particular skills, presses Start, and gets ten problems one at a time: read, type the answer, Enter, next. The clock runs from the first problem to the tenth right answer. There are three leaderboards (overall, Level 1, Level 2); everything else is practice, with your own best kept. Each skill also has a page that teaches its trick and a printable PDF worksheet.
 
 Problems are made by PHP from patterns. No AI, no stored problem bank. The skills come from `lightning_calculator_tricks.pdf` (12 trick pages) and `Lightning Arithmetic Tricks - Set 2.pdf` (21 trick pages, 23 skills): 35 skills in all.
 
@@ -8,9 +8,9 @@ Problems are made by PHP from patterns. No AI, no stored problem bank. The skill
 
 | URL (after the site's base path) | What |
 |---|---|
-| `/lightning/` | Pick skills, see your own best times, play. The round runs on this page. |
-| `/lightning/?skills=times_11,square_5` | Same page with those skills ticked. |
-| `/lightning/leaderboard/` | The lightning boards. `?skills=…` shows the whole board of one skill or mix. |
+| `/lightning/` | Choose what to play, see your own best times, play. The round runs on this page. Nothing is chosen to begin with. |
+| `/lightning/?skills=times_11,square_5` | Same page with those skills ticked. `?skills=level_1` (or `all`, `level_2`, a category key) ticks that whole group. |
+| `/lightning/leaderboard/` | The three lightning leaderboards. |
 | `/lightning/history/` | Your own rounds. `?who={user id}` shows someone else's (names on a board link there). |
 | `/lightning/learn/?skill=times_11` | The page that teaches one skill's trick. |
 | `/lightning/worksheet/?skill=times_11` | Choose how many problems, then make the PDF. |
@@ -71,13 +71,15 @@ Left out of Set 2: the "Right or wrong?" and "circle the correct answer" exercis
 - No problem twice in a round.
 - Prompts show thousands commas. Answers are accepted with or without them, and `.5`, `0.5` and `0.50` are the same answer (`LightningSkills::normalizeNumber()`, mirrored in `lightning.js`).
 
-### Categories
+### Levels, categories and groups
 
-The pick page and the "By skill" boards list the skills under headings: Divisibility Rules, Multiplication Tricks, Division Tricks, Squaring Tricks, Other (`LightningSkills::CATEGORIES`; each skill names one as its `category`, and `byCategory()` groups them). On the pick page each heading has "Only these", "Tick these" and "Untick these". Categories are for display only: boards are still filed by the exact set of skills.
+- Every skill has a `level`: 1 (easier, 17 skills) or 2 (harder, 18). Which skill is which is a judgment made in `LightningSkills::SKILLS`; change the number there to move one.
+- Every skill has a `category`, for the headings on the pick page: Divisibility Rules, Multiplication Tricks, Division Tricks, Squaring Tricks, Other (`LightningSkills::CATEGORIES`, `byCategory()`).
+- `LightningSkills::groups()` lists the sets that can be chosen whole: `all`, `level_1`, `level_2` and each category. `label()` names a set by its group ("Level 1", "All Squaring Tricks"), and `boardOf()` says which leaderboard it is on, if any.
 
 ### Adding a skill
 
-1. Add an entry to `LightningSkills::SKILLS` (key, category, title, the trick in a line, type).
+1. Add an entry to `LightningSkills::SKILLS` (key, category, level, title, the trick in a line, type).
 2. Add `gen_{key}()` in the same file, returning `numberProblem($prompt, $answer)`. The prompt can be anything (`503 − 198`, `53²`, `8% of 50`, `Digit root of 468`); if it is a new way of writing a problem, teach `assertSumIsRight()` in `LightningSkillsTest` to work it out. A new divisibility skill needs only the entry with its `divisor`.
 3. Add its lesson to `LightningLessons::LESSONS` (a test fails if it is missing).
 
@@ -85,12 +87,12 @@ The pick page, boards, worksheet, lesson page and the generator tests all read t
 
 ## A round
 
-1. **Pick.** Tick boxes with "Tick all" / "Untick all". Each row shows your best, "Learn it" and "Worksheet". With exactly one skill ticked, a "Learn this trick first" button appears beside Start.
+1. **Choose.** Three buttons play for a leaderboard (All skills, Level 1, Level 2), five more practise a whole category, and under them every skill has a tick box, its level, your best, "Learn it" and "Worksheet". A button ticks exactly its skills (pressing it again clears them); ticking by hand works too. The bar above Start, which stays on screen, says what is chosen and whether it counts for a leaderboard. With exactly one skill ticked, a "Learn this trick first" button appears beside Start.
 2. **Play.** One problem in large type, a counter and a running clock. Enter submits and a right answer goes straight to the next problem. A divisibility grid shows six tiles: click, tap or press `1` to `6` to highlight, then Answer or Enter.
 3. **Wrong answers.** The card shakes and you try the same problem again. Each wrong answer adds **5 seconds** (`LightningManagement::WRONG_PENALTY_MS`). A wrong grid does not say which tiles were wrong.
-4. **Finish.** Your time, the penalties in it, whether it is a new best, your place, the top of that board, and "Go again".
+4. **Finish.** Your time, the penalties in it, whether it is a new best, and "Go again". After a leaderboard round, also your place and the top of that board.
 
-Always ten problems, dealt round-robin over the shuffled skills, so with more than ten skills ticked each problem is a different skill. With all 35 ticked, a round is ten skills drawn at random. A divisibility grid counts as one problem.
+Always ten problems, dealt round-robin over the shuffled skills, so with more than ten skills ticked each problem is a different skill. With more than ten skills chosen (all 35, or a level), a round is ten of them drawn at random. A divisibility grid counts as one problem.
 
 The round needs JavaScript.
 
@@ -106,18 +108,19 @@ Someone with browser dev tools could still beat this (the hashes can be brute-fo
 
 Only finished rounds are written to the database.
 
-## Boards
+## Boards and bests
 
-A board is each person's best time for one exact set of skills. The same time is ranked by who set it first.
+There are three leaderboards, at `/lightning/leaderboard/`, each the ten best times with the viewer's own place underneath if they are not in the ten:
 
-`/lightning/leaderboard/` shows:
+1. **Overall**: every skill.
+2. **Level 1**: all the level 1 skills.
+3. **Level 2**: all the level 2 skills.
 
-1. **Top lightning arithmetic**: the ten best times with every skill ticked.
-2. **By skill**: a card per skill with its top three, linking to its top ten.
+A board is each person's best time for that exact set of skills (`LightningSkills::BOARDS`). The same time is ranked by who set it first.
 
-Boards for other mixes are reached from the finish screen ("See the whole board") or `?skills=a,b`. If you are not in the rows shown, your own best and place appear underneath.
+Everything else is practice. A round with one skill, a category, or any mix is still recorded, and the person's best for that exact set is shown to them: beside each skill and on each category button of the pick page, on the finish screen, and in their history ("All Squaring Tricks", "Multiply by 11"). No board is shown for those sets.
 
-**When a skill is added** the "all skills" board is the board of the new full list, so it starts empty. Older all-skills times stay in people's history as an ordinary mix.
+**When a skill is added, or a skill's level is changed**, the sets change: the Overall board and the board of the level touched are the boards of the new lists, so they start empty, and so does the best for "All {category}". Older times stay in people's history as an ordinary mix.
 
 **Zeroing the boards.** Admin → Teams has "Zero out the lightning times" beside the points reset. Nothing is deleted: the moment is remembered (`settings.lightning_reset_at`) and boards and personal bests count only rounds since then. History and trophies keep everything. It is independent of the points reset.
 

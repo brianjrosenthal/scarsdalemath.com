@@ -149,11 +149,10 @@ final class SitePages {
                 return ['title' => 'Team leaderboard', 'path' => '/leaderboard/teams/', 'html' => self::teamBoardHtml($basePath)];
             case 'lightning':
                 return ['title' => 'Lightning arithmetic', 'path' => '/lightning/',
-                        'html' => LightningUI::playHtml($basePath, LightningSkills::selection($_GET['skills'] ?? ''), $me)];
+                        'html' => LightningUI::playHtml($basePath, LightningSkills::chosen($_GET['skills'] ?? ''), $me)];
             case 'lightning_leaderboard':
                 return ['title' => 'Lightning leaderboard', 'path' => '/lightning/leaderboard/',
-                        'html' => LightningUI::leaderboardHtml($basePath, is_string($_GET['skills'] ?? null) ? $_GET['skills'] : '', $me,
-                                                               SiteUI::leaderboardTabsHtml($basePath, 'lightning'))];
+                        'html' => LightningUI::leaderboardHtml($basePath, $me, SiteUI::leaderboardTabsHtml($basePath, 'lightning'))];
             case 'lightning_history':
                 $who = (int)($_GET['who'] ?? 0);
                 $person = $who > 0 && $who !== $me ? UserManagement::findById($who) : null;

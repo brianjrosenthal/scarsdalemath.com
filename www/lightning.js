@@ -139,7 +139,7 @@ function setupLightning(root) {
   function start(skills) {
     pickError.textContent = '';
     if (skills.length === 0) {
-      pickError.textContent = 'Tick at least one skill.';
+      pickError.textContent = 'Choose a level, a category or a skill first.';
       show('pick');
       return;
     }
@@ -287,27 +287,47 @@ function setupLightning(root) {
     e.preventDefault();
     start(tickedSkills());
   });
-  pick.addEventListener('change', updateLearnLink);
-  pick.querySelector('[data-lt-all]').addEventListener('click', function () {
-    boxes().forEach(function (b) { b.checked = true; });
-    updateLearnLink();
-  });
-  pick.querySelector('[data-lt-none]').addEventListener('click', function () {
-    boxes().forEach(function (b) { b.checked = false; });
-    updateLearnLink();
-  });
+  // The choice: a group's button ticks exactly its skills (pressing it again
+  // clears them); ticking skills by hand is a choice too. Whatever is ticked
+  // is what Start plays, and the line above Start says what that is.
+  var groupButtons = Array.prototype.slice.call(pick.querySelectorAll('[data-lt-group]'));
+  var chosenEl = pick.querySelector('[data-lt-chosen]');
+  var clearButton = pick.querySelector('[data-lt-clear]');
 
-  // A category's own buttons: only these, tick these, untick these.
-  pick.addEventListener('click', function (e) {
-    var button = e.target.closest ? e.target.closest('[data-lt-only],[data-lt-add],[data-lt-remove]') : null;
-    if (!button) { return; }
-    var group = button.closest('[data-lt-category]');
-    var only = button.hasAttribute('data-lt-only');
-    var tick = !button.hasAttribute('data-lt-remove');
-    boxes().forEach(function (b) {
-      if (group.contains(b)) { b.checked = tick; } else if (only) { b.checked = false; }
+  function updateChoice() {
+    var tickedBoxes = boxes().filter(function (b) { return b.checked; });
+    var ticked = tickedSkills().sort().join(',');
+    var matched = null;
+    groupButtons.forEach(function (button) {
+      var same = ticked !== '' && button.getAttribute('data-lt-group').split(',').sort().join(',') === ticked;
+      button.setAttribute('aria-pressed', same ? 'true' : 'false');
+      if (same && !matched) matched = button;
     });
+    var practice = 'practice. Your best time is kept.';
+    if (tickedBoxes.length === 0) {
+      chosenEl.textContent = 'Nothing chosen yet.';
+    } else if (matched && matched.hasAttribute('data-board')) {
+      chosenEl.textContent = matched.getAttribute('data-title') + ': counts for the ' + matched.getAttribute('data-board') + ' leaderboard.';
+    } else if (matched) {
+      chosenEl.textContent = matched.getAttribute('data-title') + ': ' + practice;
+    } else if (tickedBoxes.length === 1) {
+      chosenEl.textContent = tickedBoxes[0].closest('li').querySelector('.lt-skill-name').textContent + ': ' + practice;
+    } else {
+      chosenEl.textContent = tickedBoxes.length + ' skills: ' + practice;
+    }
+    clearButton.hidden = tickedBoxes.length === 0;
     updateLearnLink();
+  }
+
+  pick.addEventListener('change', updateChoice);
+  pick.addEventListener('click', function (e) {
+    var button = e.target.closest ? e.target.closest('[data-lt-group],[data-lt-clear]') : null;
+    if (!button) { return; }
+    var wanted = button.hasAttribute('data-lt-group') && button.getAttribute('aria-pressed') !== 'true'
+      ? button.getAttribute('data-lt-group').split(',') : [];
+    boxes().forEach(function (b) { b.checked = wanted.indexOf(b.value) !== -1; });
+    pickError.textContent = '';
+    updateChoice();
   });
 
   card.addEventListener('submit', function (e) {
@@ -336,7 +356,7 @@ function setupLightning(root) {
     if (e.target.closest('[data-lt-again]')) start(lastSkills.length ? lastSkills : tickedSkills());
   });
 
-  updateLearnLink();
+  updateChoice();
   show('pick');
 }
 
