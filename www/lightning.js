@@ -192,7 +192,8 @@ function setupLightning(root) {
       input.hidden = true;
     } else {
       promptEl.textContent = problem.prompt + ' =';
-      promptEl.classList.remove('lt-prompt-words');
+      // "Digit root of 86,420" is too long for the big size
+      promptEl.classList.toggle('lt-prompt-words', problem.prompt.length > 14);
       tilesEl.hidden = true;
       input.hidden = false;
       input.value = '';

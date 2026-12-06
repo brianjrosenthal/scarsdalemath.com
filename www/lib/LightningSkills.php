@@ -16,6 +16,7 @@ declare(strict_types=1);
  *
  * A problem is an array:
  *   number: ['skill', 'type' => 'number', 'prompt' => '47 × 100', 'answer' => '4700']
+ *           (a prompt is whatever is asked: '503 − 198', '53²', '8% of 50', 'Digit root of 468')
  *   pick:   ['skill', 'type' => 'pick', 'prompt' => 'Which of these are divisible by 3?',
  *            'numbers' => [int, ...], 'choices' => ['1,236', ...], 'answer' => '1,4']
  * 'answer' is in the form normalizeAnswer() gives: digits with no commas for
@@ -92,6 +93,123 @@ final class LightningSkills {
         'times_11' => [
             'title' => 'Multiply by 11',
             'trick' => 'Pull the two digits apart and drop their sum in the middle. Carry if the sum is 10 or more.',
+            'type' => 'number',
+        ],
+
+        // ---- Set 2 ----
+        'round_fix' => [
+            'title' => 'Round and Fix',
+            'trick' => 'When a number is almost round, pretend it is round, do the easy problem, then fix the answer.',
+            'type' => 'number',
+        ],
+        'subtract_1000' => [
+            'title' => 'Subtract from 1,000',
+            'trick' => 'Take every digit from 9, but take the last digit from 10. No borrowing!',
+            'type' => 'number',
+        ],
+        'double_halve' => [
+            'title' => 'Double and Halve',
+            'trick' => 'Cut one number in half and double the other. The answer stays the same, but the problem gets easier.',
+            'type' => 'number',
+        ],
+        'times_4_8' => [
+            'title' => '× 4 and × 8 by Doubling',
+            'trick' => '× 4: double, then double again. × 8: double three times. ÷ 4: halve twice. ÷ 8: halve three times.',
+            'type' => 'number',
+        ],
+        'times_9_99' => [
+            'title' => '× 9 and × 99',
+            'trick' => 'Multiply by the round number (10, 100 or 1,000), then subtract the number once.',
+            'type' => 'number',
+        ],
+        'times_25_50' => [
+            'title' => '× 25 and × 50',
+            'trick' => '× 25: divide by 4, then multiply by 100. × 50: divide by 2, then multiply by 100. ÷ 25: multiply by 4, then divide by 100.',
+            'type' => 'number',
+        ],
+        'times_15' => [
+            'title' => '× 15: Ten Times Plus Half',
+            'trick' => 'Multiply by 10, then add half as much again.',
+            'type' => 'number',
+        ],
+        'times_12' => [
+            'title' => '× 12: Ten Times Plus Double',
+            'trick' => 'Multiply by 10, then add double the number.',
+            'type' => 'number',
+        ],
+        'ones_same_tens_10' => [
+            'title' => 'Same ones, tens add to 10',
+            'trick' => 'Front: tens × tens, plus the ones digit. Back: the ones digit squared, written as two digits.',
+            'type' => 'number',
+        ],
+        'middle_number' => [
+            'title' => 'The Middle Number Trick',
+            'trick' => 'Two numbers the same distance above and below a friendly number: square the middle, then subtract the square of the distance.',
+            'type' => 'number',
+        ],
+        'squares_near_50' => [
+            'title' => 'Squares Near 50',
+            'trick' => 'Front: 25 plus how far the number is above 50 (minus, if it is below). Back: the distance squared, written as two digits.',
+            'type' => 'number',
+        ],
+        'squares_near_100' => [
+            'title' => 'Squares Near 100',
+            'trick' => 'Front: move the number the same distance again, away from 100. Back: the distance squared, written as two digits.',
+            'type' => 'number',
+        ],
+        'near_100' => [
+            'title' => 'Two Numbers Near 100',
+            'trick' => 'Front: either number minus how far the other is below 100 (both above 100? add instead). Back: the two distances multiplied, written as two digits.',
+            'type' => 'number',
+        ],
+        'next_square' => [
+            'title' => 'The Next Square',
+            'trick' => 'Start from a square you know. Going up one: add the number and the next number. Going down one: subtract the number and the one below it.',
+            'type' => 'number',
+        ],
+        'teens' => [
+            'title' => 'Teens Times Teens',
+            'trick' => 'Take one number and add the ones digit of the other. Put a zero on the end. Then add ones × ones.',
+            'type' => 'number',
+        ],
+        'times_11_3digit' => [
+            'title' => '× 11 for Three-Digit Numbers',
+            'trick' => 'Keep the two end digits and fill the middle with the sums of neighbors. Work right to left, carrying when a sum is 10 or more.',
+            'type' => 'number',
+        ],
+        'digit_root' => [
+            'title' => 'Casting Out Nines: Digit Roots',
+            'trick' => 'Add the digits, and keep adding until you have one digit. If you get 9, call it 0.',
+            'type' => 'number',
+        ],
+        'last_digit' => [
+            'title' => 'Last-Digit Check',
+            'trick' => 'Multiply (or add) only the ones digits. The answer must end in the same digit.',
+            'type' => 'number',
+        ],
+        'divisible_8' => [
+            'title' => 'Divisible by 8',
+            'trick' => 'Look at only the last three digits. You must be able to cut that number in half three times.',
+            'type' => 'pick', 'divisor' => 8,
+        ],
+        'divisible_12' => [
+            'title' => 'Divisible by 12',
+            'trick' => 'Two checks: it passes the test for 3 (digits add to a multiple of 3) and the test for 4 (last two digits).',
+            'type' => 'pick', 'divisor' => 12,
+        ],
+        'divisible_15' => [
+            'title' => 'Divisible by 15',
+            'trick' => 'Two checks: it passes the test for 3 (digits add to a multiple of 3) and the test for 5 (ends in 0 or 5).',
+            'type' => 'pick', 'divisor' => 15,
+        ],
+        'percent_swap' => [
+            'title' => 'The Percent Swap',
+            'trick' => '8% of 50 is the same as 50% of 8. Swap the two numbers when that makes an easy percent (50, 25, 75 or 20).',
+            'type' => 'number',
+        ],
+        'percent_10' => [
+            'title' => '10% Building Blocks',
+            'trick' => 'Find 10% first (divide by 10). 5% is half of that, 20% is double, 15% is 10% plus 5%, and 1% is dividing by 100.',
             'type' => 'number',
         ],
     ];
@@ -316,7 +434,8 @@ final class LightningSkills {
      * A number of 2 to 5 digits that $divisor does or does not divide. The
      * ones it does not divide are near misses, the kind the trick is for:
      * multiples of 3 that are not multiples of 9, even numbers 4 does not
-     * divide, and for 6 both odd multiples of 3 and even non-multiples.
+     * divide, for 6 both odd multiples of 3 and even non-multiples, and the
+     * like for 8, 12 and 15.
      */
     private static function divisibilityNumber(int $divisor, bool $divisible): int {
         $roll = self::r(1, 20);
@@ -334,6 +453,12 @@ final class LightningSkills {
                 return self::r(1, 2) === 1 ? $n + 3 : $n + 2 * self::r(1, 2);
             case 4:
                 return self::r(1, 4) === 1 ? $n + 1 + 2 * self::r(0, 1) : $n + 2;
+            case 8:         // mostly multiples of 4 that 8 does not divide
+                return self::r(1, 4) === 1 ? $n + 2 + 4 * self::r(0, 1) : $n + 4;
+            case 12:        // passes the test for 3 but not for 4, or the other way round
+                return self::r(1, 2) === 1 ? $n + 3 * self::r(1, 3) : $n + 4 * self::r(1, 2);
+            case 15:        // ends in 0 or 5 but fails the test for 3, or the other way round
+                return self::r(1, 2) === 1 ? $n + 5 * self::r(1, 2) : $n + 3 * self::r(1, 4);
             default:
                 return $n + self::r(1, $divisor - 1);
         }
@@ -483,5 +608,274 @@ final class LightningSkills {
             $n = $threeDigits ? self::r(101, 999) : self::r(12, 99);
         } while ($n % 10 === 0);
         return self::numberProblem($n . ' × 11', $n * 11);
+    }
+
+    // ---- Set 2 ----
+
+    /** 298 + 457, 503 − 198: one number is just under a round one. */
+    private static function gen_round_fix(): array {
+        $roll = self::r(1, 20);
+        if ($roll <= 8) {                       // 39, 48
+            $round = 10 * self::r(2, 9);
+            $other = self::r(21, 160);
+        } elseif ($roll <= 18) {                // 98, 199, 297
+            $round = 100 * self::r(1, 9);
+            $other = self::r(120, 899);
+        } else {                                // 998, 1,998
+            $round = 1000 * self::r(1, 3);
+            $other = self::r(1100, 4999);
+        }
+        $near = $round - (($round >= 100 && self::r(1, 6) === 1) ? self::r(4, 5) : self::r(1, 3));
+        if (self::r(1, 2) === 1) {
+            [$a, $b] = self::r(1, 3) === 1 ? [$near, $other] : [$other, $near];
+            return self::numberProblem(self::formatNumber($a) . ' + ' . self::formatNumber($b), $a + $b);
+        }
+        if ($other <= $near) {
+            $other += $round;
+        }
+        return self::numberProblem(self::formatNumber($other) . ' − ' . self::formatNumber($near), $other - $near);
+    }
+
+    /** 1,000 − 637; sometimes from 100, 10,000 or 100,000, sometimes a number ending in zero. */
+    private static function gen_subtract_1000(): array {
+        $roll = self::r(1, 20);
+        if ($roll <= 11) {
+            [$from, $n] = [1000, self::r(11, 989)];
+        } elseif ($roll <= 13) {
+            [$from, $n] = [100, self::r(11, 89)];
+        } elseif ($roll <= 15) {
+            [$from, $n] = [1000, 10 * self::r(11, 98)];
+        } elseif ($roll <= 19) {
+            [$from, $n] = [10000, self::r(101, 9899)];
+        } else {
+            [$from, $n] = [100000, self::r(10001, 98999)];
+        }
+        return self::numberProblem(self::formatNumber($from) . ' − ' . self::formatNumber($n), $from - $n);
+    }
+
+    /** 16 × 35: an even number times one that ends in 5. */
+    private static function gen_double_halve(): array {
+        $b = [15, 25, 35, 45, 15, 25, 35, 45, 55, 75][self::r(0, 9)];
+        do {
+            $a = 2 * (self::r(1, 4) === 1 ? self::r(15, 24) : self::r(3, 14));
+        } while ($a % 10 === 0);
+        return self::numberProblem($a . ' × ' . $b, $a * $b);
+    }
+
+    /** 37 × 4, 26 × 8, 364 ÷ 4, 600 ÷ 8. */
+    private static function gen_times_4_8(): array {
+        switch (self::r(1, 4)) {
+            case 1:
+                $n = self::r(1, 5) === 1 ? 5 * self::r(21, 50) : self::r(13, 99);
+                return self::numberProblem($n . ' × 4', $n * 4);
+            case 2:
+                $n = self::r(1, 6) === 1 ? 125 : self::r(12, 65);
+                return self::numberProblem($n . ' × 8', $n * 8);
+            case 3:
+                $q = self::r(1, 4) === 1 ? 5 * self::r(21, 70) : self::r(13, 99);
+                return self::numberProblem(self::formatNumber($q * 4) . ' ÷ 4', $q);
+            default:
+                $q = self::r(1, 4) === 1 ? 5 * self::r(11, 60) : self::r(11, 60);
+                return self::numberProblem(self::formatNumber($q * 8) . ' ÷ 8', $q);
+        }
+    }
+
+    /** 9 × 37, 99 × 7, 46 × 99, 999 × 8. */
+    private static function gen_times_9_99(): array {
+        $roll = self::r(1, 10);
+        if ($roll <= 4) {
+            [$nines, $n] = [9, self::r(1, 6) === 1 ? self::r(101, 150) : self::r(12, 99)];
+        } elseif ($roll <= 8) {
+            [$nines, $n] = [99, self::r(1, 3) === 1 ? self::r(3, 9) : self::r(11, 65)];
+        } else {
+            [$nines, $n] = [999, self::r(3, 30)];
+        }
+        $prompt = self::r(1, 3) === 1 ? $n . ' × ' . $nines : $nines . ' × ' . $n;
+        return self::numberProblem($prompt, $nines * $n);
+    }
+
+    /** 36 × 25, 13 × 25 (a leftover), 14 × 50, 300 ÷ 25, 1,200 ÷ 50. */
+    private static function gen_times_25_50(): array {
+        $roll = self::r(1, 20);
+        if ($roll <= 8) {
+            $n = 4 * self::r(2, 22);
+            return self::numberProblem($n . ' × 25', $n * 25);
+        }
+        if ($roll <= 11) {
+            do {
+                $n = self::r(9, 39);
+            } while ($n % 4 === 0);
+            return self::numberProblem($n . ' × 25', $n * 25);
+        }
+        if ($roll <= 15) {
+            $n = self::r(12, 68);
+            return self::numberProblem($n . ' × 50', $n * 50);
+        }
+        $divisor = $roll <= 18 ? 25 : 50;
+        $q = self::r(6, 48);
+        return self::numberProblem(self::formatNumber($q * $divisor) . ' ÷ ' . $divisor, $q);
+    }
+
+    /** 18 × 15; mostly even numbers, now and then an odd or a big one. */
+    private static function gen_times_15(): array {
+        $roll = self::r(1, 12);
+        $n = $roll <= 7 ? 2 * self::r(3, 24) : ($roll <= 10 ? self::r(7, 25) : (self::r(1, 2) === 1 ? 2 * self::r(26, 60) : 10 * self::r(12, 24)));
+        return self::numberProblem($n . ' × 15', $n * 15);
+    }
+
+    /** 12 × 14; now and then 12 × 75, 125 or 250. */
+    private static function gen_times_12(): array {
+        if (self::r(1, 8) === 1) {
+            $n = [75, 125, 250][self::r(0, 2)];
+        } else {
+            do {
+                $n = self::r(13, 65);
+            } while ($n % 10 === 0);
+        }
+        return self::numberProblem('12 × ' . $n, 12 * $n);
+    }
+
+    /** 37 × 77, 82 × 22: the mirror image of tens_same_ones_10. */
+    private static function gen_ones_same_tens_10(): array {
+        $ones = self::r(1, 9);
+        $tens = self::r(1, 9);
+        $a = 10 * $tens + $ones;
+        $b = 10 * (10 - $tens) + $ones;
+        return self::numberProblem($a . ' × ' . $b, $a * $b);
+    }
+
+    /** 19 × 21, 48 × 52, 24 × 26: the same distance either side of a number that is easy to square. */
+    private static function gen_middle_number(): array {
+        $roll = self::r(1, 12);
+        if ($roll <= 2) {                       // around a number that ends in 5
+            $middle = 10 * self::r(1, 4) + 5;
+            $distance = 1;
+        } else {
+            $middle = $roll === 3 ? 200 : 10 * self::r(2, 10);
+            $distance = self::r(1, 4) === 1 ? self::r(4, 5) : self::r(1, 3);
+        }
+        return self::numberProblem(($middle - $distance) . ' × ' . ($middle + $distance), $middle * $middle - $distance * $distance);
+    }
+
+    /** 53², 46²; about one time in five more than 9 away (a carry). */
+    private static function gen_squares_near_50(): array {
+        $distance = self::r(1, 5) === 1 ? self::r(11, 14) : self::r(1, 9);
+        $n = self::r(1, 2) === 1 ? 50 + $distance : 50 - $distance;
+        return self::numberProblem($n . '²', $n * $n);
+    }
+
+    /** 97², 108²; about one time in five more than 9 away (a carry). */
+    private static function gen_squares_near_100(): array {
+        $distance = self::r(1, 5) === 1 ? self::r(11, 13) : self::r(1, 9);
+        $n = self::r(1, 2) === 1 ? 100 + $distance : 100 - $distance;
+        return self::numberProblem($n . '²', $n * $n);
+    }
+
+    /** 96 × 97, 99 × 88; about one time in three both above 100: 103 × 104. */
+    private static function gen_near_100(): array {
+        do {
+            $da = self::r(1, 8) === 1 ? self::r(10, 12) : self::r(1, 9);
+            $db = self::r(1, min(9, intdiv(99, $da)));
+        } while ($da === $db);
+        if (self::r(1, 2) === 1) {
+            [$da, $db] = [$db, $da];
+        }
+        $sign = (self::r(1, 3) === 1 && $da < 10 && $db < 10) ? 1 : -1;
+        $a = 100 + $sign * $da;
+        $b = 100 + $sign * $db;
+        return self::numberProblem($a . ' × ' . $b, $a * $b);
+    }
+
+    /** 31², 29²: one step from a square that ends in 0; about one time in three from one that ends in 5 (26²). */
+    private static function gen_next_square(): array {
+        if (self::r(1, 3) === 1) {
+            $n = 10 * self::r(1, 4) + 5 + (self::r(1, 2) === 1 ? 1 : -1);
+        } else {
+            $n = 10 * self::r(1, 10) + (self::r(1, 2) === 1 ? 1 : -1);
+            if ($n < 11) {
+                $n = 11;
+            }
+        }
+        return self::numberProblem($n . '²', $n * $n);
+    }
+
+    /** 13 × 14, 19 × 19. */
+    private static function gen_teens(): array {
+        $a = self::r(12, 19);
+        $b = self::r(12, 19);
+        return self::numberProblem($a . ' × ' . $b, $a * $b);
+    }
+
+    /** 234 × 11; about half need a carry. */
+    private static function gen_times_11_3digit(): array {
+        $wantCarry = self::r(1, 2) === 1;
+        do {
+            $n = self::r(112, 999);
+            $h = intdiv($n, 100);
+            $t = intdiv($n, 10) % 10;
+            $o = $n % 10;
+            $carries = $h + $t >= 10 || $t + $o >= 10;
+        } while ($carries !== $wantCarry);
+        return self::numberProblem($n . ' × 11', $n * 11);
+    }
+
+    /** "Digit root of 2,574": the answer is one digit, 0 to 8 (a 9 counts as 0). */
+    private static function gen_digit_root(): array {
+        $roll = self::r(1, 20);
+        $digits = $roll <= 5 ? 2 : ($roll <= 12 ? 3 : ($roll <= 17 ? 4 : 5));
+        $n = self::r(10 ** ($digits - 1) + 1, 10 ** $digits - 1);
+        return self::numberProblem('Digit root of ' . self::formatNumber($n), $n % 9);
+    }
+
+    /** "Last digit of 37 × 48"; about one time in five a sum: "Last digit of 219 + 384". */
+    private static function gen_last_digit(): array {
+        if (self::r(1, 5) === 1) {
+            $a = self::r(101, 999);
+            $b = self::r(101, 999);
+            return self::numberProblem('Last digit of ' . $a . ' + ' . $b, ($a + $b) % 10);
+        }
+        do {
+            $a = self::r(1, 6) === 1 ? self::r(101, 250) : self::r(12, 99);
+            $b = self::r(12, 99);
+        } while ($a % 10 === 0 || $b % 10 === 0);
+        return self::numberProblem('Last digit of ' . $a . ' × ' . $b, ($a * $b) % 10);
+    }
+
+    /** 8% of 50, 16% of 25, 12% of 75, 35% of 20: easy once the two numbers are swapped. */
+    private static function gen_percent_swap(): array {
+        $roll = self::r(1, 10);
+        do {
+            if ($roll <= 4) {
+                [$of, $percent] = [50, 2 * self::r(1, 49)];
+            } elseif ($roll <= 7) {
+                [$of, $percent] = [25, 4 * self::r(1, 24)];
+            } elseif ($roll <= 9) {
+                [$of, $percent] = [75, 4 * self::r(1, 11)];
+            } else {
+                [$of, $percent] = [20, 5 * (2 * self::r(1, 9) + 1)];
+            }
+        } while ($percent % 10 === 0);
+        return self::numberProblem($percent . '% of ' . $of, intdiv($percent * $of, 100));
+    }
+
+    /** 10% of 250, 5% of 80, 20% of 35, 15% of 40, 30% of 70, 1% of 700, 11% of 300: always a whole number. */
+    private static function gen_percent_10(): array {
+        $roll = self::r(1, 17);
+        if ($roll <= 3) {
+            [$percent, $of] = [10, self::r(1, 4) === 1 ? 100 * self::r(11, 30) : 10 * self::r(3, 99)];
+        } elseif ($roll <= 6) {
+            [$percent, $of] = [5, 20 * self::r(2, 40)];
+        } elseif ($roll <= 9) {
+            [$percent, $of] = [20, 5 * self::r(5, 40)];
+        } elseif ($roll <= 12) {
+            [$percent, $of] = [15, 20 * self::r(1, 15)];
+        } elseif ($roll <= 15) {
+            [$percent, $of] = [[30, 40, 60, 70][self::r(0, 3)], 10 * self::r(2, 12)];
+        } elseif ($roll === 16) {
+            [$percent, $of] = [1, 100 * self::r(2, 30)];
+        } else {
+            [$percent, $of] = [11, 100 * self::r(2, 9)];
+        }
+        return self::numberProblem($percent . '% of ' . self::formatNumber($of), intdiv($percent * $of, 100));
     }
 }

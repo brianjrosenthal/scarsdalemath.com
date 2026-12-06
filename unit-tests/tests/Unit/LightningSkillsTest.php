@@ -27,23 +27,53 @@ final class LightningSkillsTest extends TestCase
         return [(int)($parts[0] . ($parts[1] ?? '')), strlen($parts[1] ?? '')];
     }
 
-    /** Does left × right (or left ÷ right) really come to answer? Worked out here, not by the generator. */
+    /**
+     * Is $answer really the answer to $prompt? Worked out here, not by the
+     * generator. Knows every way a problem is written: "a × b", "a ÷ b",
+     * "a + b", "a − b", "n²", "p% of n", "Digit root of n", "Last digit of a × b".
+     */
     private function assertSumIsRight(string $prompt, string $answer): void
     {
-        $this->assertSame(1, preg_match('/^([\d,.]+) (×|÷) ([\d,.]+)$/u', $prompt, $m), "'$prompt' is not a sum");
+        if (preg_match('/^(\d+)²$/u', $prompt, $m) === 1) {
+            $this->assertSame((string)((int)$m[1] ** 2), $answer, "$prompt = $answer");
+            return;
+        }
+        if (preg_match('/^(\d+)% of ([\d,]+)$/', $prompt, $m) === 1) {
+            $of = (int)str_replace(',', '', $m[2]);
+            $this->assertSame(0, ((int)$m[1] * $of) % 100, "$prompt is not a whole number");
+            $this->assertSame((int)$m[1] * $of, (int)$answer * 100, "$prompt = $answer");
+            return;
+        }
+        if (preg_match('/^Digit root of ([\d,]+)$/', $prompt, $m) === 1) {
+            $sum = (int)str_replace(',', '', $m[1]);
+            while ($sum > 9) {
+                $sum = array_sum(str_split((string)$sum));
+            }
+            $this->assertSame((string)($sum === 9 ? 0 : $sum), $answer, "$prompt = $answer");
+            return;
+        }
+        if (preg_match('/^Last digit of (\d+) (×|\+) (\d+)$/u', $prompt, $m) === 1) {
+            $whole = (string)($m[2] === '×' ? (int)$m[1] * (int)$m[3] : (int)$m[1] + (int)$m[3]);
+            $this->assertSame(substr($whole, -1), $answer, "$prompt = $answer");
+            return;
+        }
+        $this->assertSame(1, preg_match('/^([\d,.]+) (×|÷|\+|−) ([\d,.]+)$/u', $prompt, $m), "'$prompt' is not a sum");
         [$a, $aPlaces] = $this->scaled($m[1]);
         [$b, $bPlaces] = $this->scaled($m[3]);
         [$c, $cPlaces] = $this->scaled($answer);
         if ($m[2] === '×') {             // a × b = c
             $this->assertSame($a * $b * 10 ** $cPlaces, $c * 10 ** ($aPlaces + $bPlaces), "$prompt = $answer");
-        } else {                         // c × b = a
+        } elseif ($m[2] === '÷') {       // c × b = a
             $this->assertSame($c * $b * 10 ** $aPlaces, $a * 10 ** ($cPlaces + $bPlaces), "$prompt = $answer");
+        } else {                         // whole numbers only
+            $this->assertSame([0, 0, 0], [$aPlaces, $bPlaces, $cPlaces], "$prompt = $answer");
+            $this->assertSame($m[2] === '+' ? $a + $b : $a - $b, $c, "$prompt = $answer");
         }
     }
 
     public function testEverySkillIsDescribedAndHasALesson(): void
     {
-        $this->assertGreaterThanOrEqual(12, count(LightningSkills::SKILLS));
+        $this->assertGreaterThanOrEqual(35, count(LightningSkills::SKILLS));
         foreach (LightningSkills::SKILLS as $key => $skill) {
             $this->assertMatchesRegularExpression('/^[a-z0-9_]+$/', $key);
             $this->assertNotSame('', $skill['title']);
@@ -102,6 +132,17 @@ final class LightningSkillsTest extends TestCase
             'tens_same_ones_10' => static fn(int $a, int $b): bool => intdiv($a, 10) === intdiv($b, 10) && $a % 10 + $b % 10 === 10 && $a < 100,
             'times_11' => static fn(int $a, int $b): bool => $b === 11 && $a >= 12 && $a % 10 !== 0,
             'chunk_division' => static fn(int $a, int $b): bool => $b >= 2 && $b <= 9 && $a % $b === 0 && $a >= 100 && $a <= 999999,
+            // Set 2
+            'double_halve' => static fn(int $a, int $b): bool => $a % 2 === 0 && $b % 10 === 5,
+            'times_9_99' => static fn(int $a, int $b): bool => in_array($a, [9, 99, 999], true) || in_array($b, [9, 99, 999], true),
+            'times_15' => static fn(int $a, int $b): bool => $b === 15,
+            'times_12' => static fn(int $a, int $b): bool => $a === 12,
+            'ones_same_tens_10' => static fn(int $a, int $b): bool => $a % 10 === $b % 10 && intdiv($a, 10) + intdiv($b, 10) === 10 && $a < 100 && $b < 100,
+            'middle_number' => static fn(int $a, int $b): bool => $b > $a && ($b - $a) % 2 === 0 && $b - $a <= 10 && intdiv($a + $b, 2) % 5 === 0,
+            'near_100' => static fn(int $a, int $b): bool => $a !== $b && abs($a - 100) <= 12 && abs($b - 100) <= 12
+                && ($a - 100) * ($b - 100) > 0 && ($a - 100) * ($b - 100) < 100,
+            'teens' => static fn(int $a, int $b): bool => $a >= 12 && $a <= 19 && $b >= 12 && $b <= 19,
+            'times_11_3digit' => static fn(int $a, int $b): bool => $b === 11 && $a >= 100 && $a <= 999,
         ];
         foreach ($shapes as $key => $fits) {
             for ($i = 0; $i < 300; $i++) {
@@ -113,12 +154,37 @@ final class LightningSkillsTest extends TestCase
         for ($i = 0; $i < 300; $i++) {
             $this->assertMatchesRegularExpression('/^[\d,]+\.\d{1,3} × 10{1,3}$/u', LightningSkills::problem('decimal_times_10s')['prompt']);
             $this->assertMatchesRegularExpression('/^[\d,]+(\.\d)? ÷ 10{1,3}$/u', LightningSkills::problem('divide_10s')['prompt']);
+
+            // Set 2: the ones that are not "a × b".
+            $prompt = LightningSkills::problem('round_fix')['prompt'];
+            $this->assertSame(1, preg_match('/^([\d,]+) (\+|−) ([\d,]+)$/u', $prompt, $m), $prompt);
+            $nearRound = static function (string $n): bool {
+                $n = (int)str_replace(',', '', $n);
+                $step = $n < 100 ? 10 : ($n < 1000 ? 100 : 1000);
+                return $n % $step >= $step - 5;
+            };
+            $this->assertTrue($nearRound($m[1]) || $nearRound($m[3]), "round_fix made '$prompt'");
+
+            $this->assertMatchesRegularExpression('/^(100|1,000|10,000|100,000) − [\d,]+$/u', LightningSkills::problem('subtract_1000')['prompt']);
+            $this->assertMatchesRegularExpression('/^[\d,]+ (×|÷) (4|8)$/u', LightningSkills::problem('times_4_8')['prompt']);
+            $this->assertMatchesRegularExpression('/^[\d,]+ (×|÷) (25|50)$/u', LightningSkills::problem('times_25_50')['prompt']);
+            $this->assertMatchesRegularExpression('/^(100|1[01]\d|[3-9]\d)²$/u', LightningSkills::problem('squares_near_100')['prompt']);
+            $this->assertSame(1, preg_match('/^(\d+)²$/u', LightningSkills::problem('squares_near_50')['prompt'], $m));
+            $this->assertTrue((int)$m[1] !== 50 && abs((int)$m[1] - 50) <= 14, $m[0]);
+            $this->assertSame(1, preg_match('/^(\d+)²$/u', LightningSkills::problem('next_square')['prompt'], $m));
+            $this->assertContains((int)$m[1] % 10, [1, 9, 4, 6], $m[0]);
+            $this->assertGreaterThanOrEqual(11, (int)$m[1]);
+            $this->assertMatchesRegularExpression('/^Digit root of [\d,]+$/', LightningSkills::problem('digit_root')['prompt']);
+            $this->assertMatchesRegularExpression('/^Last digit of \d+ (×|\+) \d+$/u', LightningSkills::problem('last_digit')['prompt']);
+            $this->assertMatchesRegularExpression('/^\d+% of (50|25|75|20)$/', LightningSkills::problem('percent_swap')['prompt']);
+            $this->assertMatchesRegularExpression('/^(1|5|10|11|15|20|30|40|60|70)% of [\d,]+$/', LightningSkills::problem('percent_10')['prompt']);
         }
     }
 
     public function testTheWrongNumbersInAGridAreNearMisses(): void
     {
         $evenButNotBy4 = $by3NotBy9 = $oddBy3 = $evenNotBy3 = 0;
+        $by4NotBy8 = $by3NotBy12 = $by4NotBy12 = $by5NotBy15 = $by3NotBy15 = 0;
         for ($i = 0; $i < 300; $i++) {
             foreach (LightningSkills::problem('divisible_4')['numbers'] as $n) {
                 $evenButNotBy4 += (int)($n % 2 === 0 && $n % 4 !== 0);
@@ -130,8 +196,19 @@ final class LightningSkillsTest extends TestCase
                 $oddBy3 += (int)($n % 3 === 0 && $n % 2 === 1);
                 $evenNotBy3 += (int)($n % 2 === 0 && $n % 3 !== 0);
             }
+            foreach (LightningSkills::problem('divisible_8')['numbers'] as $n) {
+                $by4NotBy8 += (int)($n % 4 === 0 && $n % 8 !== 0);
+            }
+            foreach (LightningSkills::problem('divisible_12')['numbers'] as $n) {
+                $by3NotBy12 += (int)($n % 3 === 0 && $n % 12 !== 0);
+                $by4NotBy12 += (int)($n % 4 === 0 && $n % 12 !== 0);
+            }
+            foreach (LightningSkills::problem('divisible_15')['numbers'] as $n) {
+                $by5NotBy15 += (int)($n % 5 === 0 && $n % 15 !== 0);
+                $by3NotBy15 += (int)($n % 3 === 0 && $n % 15 !== 0);
+            }
         }
-        foreach ([$evenButNotBy4, $by3NotBy9, $oddBy3, $evenNotBy3] as $count) {
+        foreach ([$evenButNotBy4, $by3NotBy9, $oddBy3, $evenNotBy3, $by4NotBy8, $by3NotBy12, $by4NotBy12, $by5NotBy15, $by3NotBy15] as $count) {
             $this->assertGreaterThan(200, $count);
         }
     }

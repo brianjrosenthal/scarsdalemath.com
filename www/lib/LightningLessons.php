@@ -162,6 +162,290 @@ final class LightningLessons {
             ]],
             'why' => 'Multiplying by 11 is × 10 plus one more copy: 43 × 11 = 430 + 43. Stack them up: the 4 keeps its spot, the last 3 keeps its spot, and the middle column adds 3 + 4. The digits meet in the middle.',
         ],
+
+        // ---- Set 2 ----
+        'round_fix' => [
+            'examples' => [
+                ['question' => 'What is 298 + 457?', 'steps' => ['298 is just 2 less than 300.', '300 + 457 = 757', 'We added 2 too many, so take 2 back.'], 'answer' => '298 + 457 = 755'],
+                ['question' => 'What is 503 − 198?', 'steps' => ['198 is just 2 less than 200.', '503 − 200 = 303', 'We took away 2 too many, so give 2 back.'], 'answer' => '503 − 198 = 305'],
+                ['question' => 'What is 81 − 47?', 'steps' => ['47 is 3 less than 50.', '81 − 50 = 31', 'Give 3 back.'], 'answer' => '81 − 47 = 34'],
+            ],
+            'tip' => ['title' => 'Too big or too small?', 'lines' => [
+                'When you add too much, take the extra back.',
+                'When you subtract too much, give the extra back.',
+                'Ask yourself: is my answer too big or too small?',
+            ]],
+            'why' => '300 is 2 more than 298, so 300 + 457 comes out 2 too big. Subtracting 2 fixes it. In 503 − 200 you took away 2 more than you were supposed to, so the answer is 2 too small. Adding 2 fixes it.',
+        ],
+        'subtract_1000' => [
+            'examples' => [
+                ['question' => 'What is 1,000 − 637?', 'steps' => ['9 − 6 = 3', '9 − 3 = 6', '10 − 7 = 3'], 'answer' => '1,000 − 637 = 363'],
+                ['question' => 'What is 1,000 − 85?', 'steps' => ['Think of 85 as 085.', '9 − 0 = 9', '9 − 8 = 1', '10 − 5 = 5'], 'answer' => '1,000 − 85 = 915'],
+                ['question' => 'What is 10,000 − 2,746?', 'steps' => ['9 − 2 = 7', '9 − 7 = 2', '9 − 4 = 5', '10 − 6 = 4'], 'answer' => '10,000 − 2,746 = 7,254'],
+            ],
+            'tip' => ['title' => 'Ends in zero?', 'lines' => [
+                'Zeros at the end stay zeros. Use 10 for the last digit that is not zero.',
+                'For 1,000 − 460: 9 − 4 = 5, then 10 − 6 = 4, then 0.',
+                'The answer is 540.',
+            ]],
+            'why' => '1,000 is 999 + 1. Subtracting from 999 is easy because you never have to borrow: 999 − 637 = 362. Then add the 1 back to get 363. Taking the last digit from 10 instead of 9 is how that extra 1 sneaks in.',
+        ],
+        'double_halve' => [
+            'examples' => [
+                ['question' => 'What is 16 × 35?', 'steps' => ['Half of 16 is 8. Double 35 is 70.', '8 × 70 = 560'], 'answer' => '16 × 35 = 560'],
+                ['question' => 'What is 32 × 25?', 'steps' => ['Halve and double: 16 × 50', 'Do it again: 8 × 100 = 800'], 'answer' => '32 × 25 = 800'],
+            ],
+            'tip' => ['title' => 'Look for a 5 and an even number!', 'lines' => [
+                'It works best when one number ends in 5 and the other is even.',
+                'Doubling a number that ends in 5 gives a number that ends in 0, and those are easy.',
+                'Still hard? Halve and double again.',
+            ]],
+            'why' => 'Halving one number makes the answer half as big. Doubling the other makes it twice as big again, so the two changes cancel out. Picture 16 rows of 35 chairs. Push the rows together in pairs and you get 8 rows of 70 chairs. Same chairs!',
+        ],
+        'times_4_8' => [
+            'examples' => [
+                ['question' => 'What is 37 × 4?', 'steps' => ['Double 37 is 74.', 'Double 74 is 148.'], 'answer' => '37 × 4 = 148'],
+                ['question' => 'What is 26 × 8?', 'steps' => ['Double: 52', 'Double: 104', 'Double: 208'], 'answer' => '26 × 8 = 208'],
+                ['question' => 'What is 364 ÷ 4?', 'steps' => ['Half of 364 is 182.', 'Half of 182 is 91.'], 'answer' => '364 ÷ 4 = 91'],
+                ['question' => 'What is 600 ÷ 8?', 'steps' => ['Half: 300', 'Half: 150', 'Half: 75'], 'answer' => '600 ÷ 8 = 75'],
+            ],
+            'tip' => ['title' => 'Double from the left!', 'lines' => [
+                'Double big numbers from the left.',
+                'To double 37: double 30 is 60, double 7 is 14, and 60 + 14 = 74.',
+            ]],
+            'why' => '4 is 2 × 2, and 8 is 2 × 2 × 2. Multiplying by 2 twice is the same as multiplying by 4. Dividing by 2 three times is the same as dividing by 8.',
+        ],
+        'times_9_99' => [
+            'examples' => [
+                ['question' => 'What is 9 × 37?', 'steps' => ['37 × 10 = 370', '370 − 37 = 333'], 'answer' => '9 × 37 = 333'],
+                ['question' => 'What is 46 × 99?', 'steps' => ['46 × 100 = 4,600', '4,600 − 46 = 4,554'], 'answer' => '46 × 99 = 4,554'],
+                ['question' => 'What is 999 × 8?', 'steps' => ['8 × 1,000 = 8,000', '8,000 − 8 = 7,992'], 'answer' => '999 × 8 = 7,992'],
+            ],
+            'tip' => ['title' => 'Team it up with Round and Fix!', 'lines' => [
+                'Use Round and Fix for the subtraction.',
+                'For 4,600 − 46: take away 50 to get 4,550, then give 4 back to get 4,554.',
+            ]],
+            'why' => 'Nine 37s is ten 37s with one 37 taken away. In the same way, ninety-nine 46s is a hundred 46s with one 46 taken away.',
+        ],
+        'times_25_50' => [
+            'examples' => [
+                ['question' => 'What is 36 × 25?', 'steps' => ['36 ÷ 4 = 9', '9 × 100 = 900'], 'answer' => '36 × 25 = 900'],
+                ['question' => 'What is 14 × 50?', 'steps' => ['14 ÷ 2 = 7', '7 × 100 = 700'], 'answer' => '14 × 50 = 700'],
+                ['question' => 'What is 13 × 25?', 'steps' => ['13 ÷ 4 is 3 with 1 left over.', '3 hundreds, plus one more 25.', '300 + 25 = 325'], 'answer' => '13 × 25 = 325'],
+                ['question' => 'What is 300 ÷ 25?', 'steps' => ['300 × 4 = 1,200', '1,200 ÷ 100 = 12'], 'answer' => '300 ÷ 25 = 12'],
+            ],
+            'tip' => ['title' => 'What about leftovers?', 'lines' => [
+                'After dividing by 4, a remainder of 1 adds 25,',
+                'a remainder of 2 adds 50,',
+                'and a remainder of 3 adds 75.',
+            ]],
+            'why' => 'Think of quarters. A quarter is 25¢, and four quarters make a dollar (100¢). So every group of four 25s makes 100. If you have 36 quarters, you have 9 dollars, which is 900 cents.',
+        ],
+        'times_15' => [
+            'examples' => [
+                ['question' => 'What is 18 × 15?', 'steps' => ['18 × 10 = 180', 'Half of 180 is 90.', '180 + 90 = 270'], 'answer' => '18 × 15 = 270'],
+                ['question' => 'What is 7 × 15?', 'steps' => ['7 × 10 = 70', 'Half of 70 is 35.', '70 + 35 = 105'], 'answer' => '7 × 15 = 105'],
+            ],
+            'tip' => ['title' => '15s are all over the clock!', 'lines' => [
+                '15 minutes is a quarter of an hour, so 15s are all over the clock.',
+                'How many minutes are in 8 quarter-hours? 80 + 40 = 120.',
+            ]],
+            'why' => '15 is 10 + 5, and 5 is half of 10. So fifteen 18s is ten 18s plus five 18s, and five 18s is exactly half of ten 18s.',
+        ],
+        'times_12' => [
+            'examples' => [
+                ['question' => 'What is 12 × 14?', 'steps' => ['14 × 10 = 140', 'Double 14 is 28.', '140 + 28 = 168'], 'answer' => '12 × 14 = 168'],
+                ['question' => 'What is 12 × 35?', 'steps' => ['35 × 10 = 350', 'Double 35 is 70.', '350 + 70 = 420'], 'answer' => '12 × 35 = 420'],
+            ],
+            'tip' => ['title' => 'Twelves are everywhere!', 'lines' => [
+                'A dozen is 12, a foot is 12 inches, and a year is 12 months.',
+                'Twelves come up all the time.',
+            ]],
+            'why' => '12 is 10 + 2. So twelve 14s is ten 14s plus two 14s.',
+        ],
+        'ones_same_tens_10' => [
+            'examples' => [
+                ['question' => 'What is 37 × 77? (Same ones: 7. Tens: 3 + 7 = 10.)', 'steps' => ['3 × 7 = 21', '21 + 7 = 28. That is the front.', '7 × 7 = 49. That is the back.'], 'answer' => '37 × 77 = 2,849'],
+                ['question' => 'What is 82 × 22?', 'steps' => ['8 × 2 = 16', '16 + 2 = 18', '2 × 2 = 4, so write 04'], 'answer' => '82 × 22 = 1,804'],
+            ],
+            'tip' => ['title' => 'Check the pattern first!', 'lines' => [
+                'The ones digits must match, and the tens digits must add to 10.',
+                'If not, this trick does not apply.',
+                'It is the mirror image of the trick for the same tens with ones that add to 10 (like 43 × 47).',
+            ]],
+            'why' => 'Break 37 × 77 into pieces. First, 30 × 70 = 2,100. Next, 30 sevens and 70 sevens together make 100 sevens, which is 700. Last, 7 × 7 = 49. Add them: 2,100 + 700 + 49 = 2,849. That 700 is why you add the ones digit to the front.',
+        ],
+        'middle_number' => [
+            'examples' => [
+                ['question' => 'What is 19 × 21?', 'steps' => ['Middle is 20. Distance is 1.', '20 × 20 = 400', '1 × 1 = 1', '400 − 1 = 399'], 'answer' => '19 × 21 = 399'],
+                ['question' => 'What is 48 × 52?', 'steps' => ['Middle is 50. Distance is 2.', '50 × 50 = 2,500', '2 × 2 = 4', '2,500 − 4 = 2,496'], 'answer' => '48 × 52 = 2,496'],
+                ['question' => 'What is 95 × 105?', 'steps' => ['Middle is 100. Distance is 5.', '10,000 − 25 = 9,975'], 'answer' => '95 × 105 = 9,975'],
+            ],
+            'tip' => ['title' => 'Use the squares you know!', 'lines' => [
+                'The middle of 24 and 26 is 25, and 25 × 25 = 625 from your ends-in-5 trick.',
+                'So 24 × 26 = 625 − 1 = 624.',
+            ]],
+            'why' => 'Start with 20 × 20 = 400. Change one 20 into a 19, and you have 19 × 20 = 380, which is 20 less. Now change the other 20 into a 21, and you gain one more 19. You lost 20 and gained 19, so you end up 1 below 400.',
+        ],
+        'squares_near_50' => [
+            'examples' => [
+                ['question' => 'What is 53²?', 'steps' => ['53 is 3 above 50.', '25 + 3 = 28', '3 × 3 = 9, so write 09'], 'answer' => '53² = 2,809'],
+                ['question' => 'What is 46²?', 'steps' => ['46 is 4 below 50.', '25 − 4 = 21', '4 × 4 = 16'], 'answer' => '46² = 2,116'],
+            ],
+            'tip' => ['title' => 'More than 9 away? Carry!', 'lines' => [
+                'Then the distance squared has three digits, so carry.',
+                'For 62²: 25 + 12 = 37, and 12 × 12 = 144.',
+                'That is 3,700 + 144 = 3,844.',
+            ]],
+            'why' => 'It is the Middle Number Trick run backwards. 53 × 53 has the same middle as 50 × 56, and the distance is 3. So 53 × 53 = 50 × 56 + 3 × 3. Now 50 × 56 is half of 56 hundreds, which is 28 hundreds. Add 9 and you get 2,809.',
+        ],
+        'squares_near_100' => [
+            'examples' => [
+                ['question' => 'What is 97²?', 'steps' => ['97 is 3 below 100.', '97 − 3 = 94', '3 × 3 = 9, so write 09'], 'answer' => '97² = 9,409'],
+                ['question' => 'What is 108²?', 'steps' => ['108 is 8 above 100.', '108 + 8 = 116', '8 × 8 = 64'], 'answer' => '108² = 11,664'],
+            ],
+            'tip' => ['title' => 'More than 9 away? Carry!', 'lines' => [
+                'Carry, just like near 50.',
+                'For 88²: 88 − 12 = 76, and 12 × 12 = 144.',
+                'That is 7,600 + 144 = 7,744.',
+            ]],
+            'why' => 'It is the Middle Number Trick run backwards again. 97 × 97 has the same middle as 94 × 100, and the distance is 3. So 97 × 97 = 94 × 100 + 3 × 3, which is 9,400 + 9.',
+        ],
+        'near_100' => [
+            'examples' => [
+                ['question' => 'What is 96 × 97?', 'steps' => ['96 is 4 below. 97 is 3 below.', '96 − 3 = 93 (and 97 − 4 = 93 too)', '4 × 3 = 12'], 'answer' => '96 × 97 = 9,312'],
+                ['question' => 'What is 99 × 95?', 'steps' => ['99 is 1 below. 95 is 5 below.', '99 − 5 = 94', '1 × 5 = 5, so write 05'], 'answer' => '99 × 95 = 9,405'],
+                ['question' => 'What is 103 × 104?', 'steps' => ['Both above 100? Add instead.', '103 + 4 = 107', '3 × 4 = 12'], 'answer' => '103 × 104 = 10,712'],
+            ],
+            'tip' => ['title' => 'Look familiar?', 'lines' => [
+                'Squares Near 100 is this same trick with both numbers equal.',
+                'For 97 × 97: 97 − 3 = 94, and 3 × 3 = 9, so 9,409.',
+            ]],
+            'why' => '96 × 97 is (100 − 4) × (100 − 3). Multiplied out, that is four pieces: 10,000 − 400 − 300 + 12. The first three pieces make 9,300, which is 93 hundreds. The last piece is 4 × 3 = 12.',
+        ],
+        'next_square' => [
+            'examples' => [
+                ['question' => 'What is 31²?', 'steps' => ['30² = 900', '900 + 30 + 31 = 961'], 'answer' => '31² = 961'],
+                ['question' => 'What is 29²?', 'steps' => ['30² = 900', '900 − 30 − 29 = 841'], 'answer' => '29² = 841'],
+                ['question' => 'What is 26²?', 'steps' => ['25² = 625, from your ends-in-5 trick', '625 + 25 + 26 = 676'], 'answer' => '26² = 676'],
+            ],
+            'tip' => ['title' => 'Two steps work too!', 'lines' => [
+                'For 32²: start at 900,',
+                'add 30 + 31 to reach 961,',
+                'then add 31 + 32 to reach 1,024.',
+            ]],
+            'why' => 'Picture a 30 × 30 square of tiles. To grow it into a 31 × 31 square, add a strip of 30 down the side, a strip of 30 along the bottom, and 1 corner tile. That is 30 + 30 + 1, which is the same as 30 + 31.',
+        ],
+        'teens' => [
+            'examples' => [
+                ['question' => 'What is 13 × 14?', 'steps' => ['13 + 4 = 17, so 170', '3 × 4 = 12', '170 + 12 = 182'], 'answer' => '13 × 14 = 182'],
+                ['question' => 'What is 16 × 17?', 'steps' => ['16 + 7 = 23, so 230', '6 × 7 = 42', '230 + 42 = 272'], 'answer' => '16 × 17 = 272'],
+            ],
+            'tip' => ['title' => 'Start with either number!', 'lines' => [
+                'It does not matter which number you start with.',
+                '13 + 4 and 14 + 3 are both 17.',
+            ]],
+            'why' => '13 × 14 is (10 + 3) × (10 + 4). The four pieces are 100, 40, 30 and 12. The first three add up to 170, which is ten 17s. And 17 is just 13 + 4.',
+        ],
+        'times_11_3digit' => [
+            'examples' => [
+                ['question' => 'What is 234 × 11?', 'steps' => ['Ends: 2 and 4', 'Neighbors: 2 + 3 = 5 and 3 + 4 = 7'], 'answer' => '234 × 11 = 2,574'],
+                ['question' => 'What is 478 × 11? (with carrying)', 'steps' => ['Last digit: 8', '7 + 8 = 15. Write 5, carry 1.', '4 + 7 = 11, plus the carried 1 is 12. Write 2, carry 1.', 'First digit: 4, plus the carried 1 is 5.'], 'answer' => '478 × 11 = 5,258'],
+            ],
+            'tip' => ['title' => 'Work right to left!', 'lines' => [
+                'Always work from the right so the carries are ready when you need them.',
+            ]],
+            'why' => '× 11 is × 10 plus × 1. Line the two up and add: 2,340 + 234 = 2,574. Each column adds a digit to its neighbor.',
+        ],
+        'digit_root' => [
+            'examples' => [
+                ['question' => 'What is the digit root of 47?', 'steps' => ['4 + 7 = 11', 'Still two digits, so add again: 1 + 1 = 2'], 'answer' => 'The digit root of 47 is 2.'],
+                ['question' => 'What is the digit root of 468?', 'steps' => ['4 + 6 + 8 = 18', '1 + 8 = 9, so call it 0.'], 'answer' => 'The digit root of 468 is 0.'],
+                ['question' => 'Use it to check: is 47 × 23 = 1,081?', 'steps' => ['47 has digit root 2. 23 has digit root 5.', '2 × 5 = 10, then 1 + 0 = 1', '1,081: 1 + 0 + 8 + 1 = 10, then 1'], 'answer' => 'Match! 1,081 is probably right.',
+                 'note' => 'Is 64 × 27 = 1,718? The digit roots are 1 and 0, and 1 × 0 = 0. But 1,718 has digit root 8. No match, so there is a mistake (the real answer is 1,728).'],
+            ],
+            'tip' => ['title' => 'A match means PROBABLY right!', 'lines' => [
+                'A match means probably right, not definitely right.',
+                'The check cannot catch swapped digits (1,081 and 1,810 have the same digit root)',
+                'or an answer that is off by exactly 9.',
+            ]],
+            'why' => 'A number\'s digit root is its remainder when you divide by 9. (That is why your divisibility rule for 9 works.) When you add or multiply numbers, their remainders add or multiply in the same way.',
+        ],
+        'last_digit' => [
+            'examples' => [
+                ['question' => 'Is 47 × 23 = 1,081?', 'steps' => ['Last digit: 7 × 3 = 21, so it should end in 1. Yes.', 'Size: 50 × 20 = 1,000. That is close to 1,081.'], 'answer' => 'Looks right!'],
+                ['question' => 'Is 38 × 62 = 2,354?', 'steps' => ['Last digit: 8 × 2 = 16, so it should end in 6.', 'But it ends in 4.'], 'answer' => 'Wrong! (It is 2,356.)'],
+                ['question' => 'Is 52 × 79 = 41,080?', 'steps' => ['Last digit: 2 × 9 = 18, so it should end in 8. It ends in 0.', 'Size: 50 × 80 = 4,000. This answer is ten times too big!'], 'answer' => 'Wrong! (The real answer is 4,108.)'],
+            ],
+            'tip' => ['title' => 'Use all three checks together!', 'lines' => [
+                'Size check: round each number to something easy and do the easy problem. Your answer should be close.',
+                'Use the last-digit check, the size check and casting out nines together.',
+                'An answer that passes all three is almost certainly right.',
+            ]],
+            'why' => 'The tens, hundreds and thousands can only make numbers that end in 0, so they never change the last digit. Only the ones digits can.',
+        ],
+        'divisible_8' => [
+            'examples' => [
+                ['question' => 'Is 5,136 divisible by 8?', 'steps' => ['Last three digits: 136', 'Halve: 68, then 34, then 17.', 'Three halvings worked.'], 'answer' => 'Yes! 5,136 IS divisible by 8.'],
+                ['question' => 'Is 2,348 divisible by 8?', 'steps' => ['Last three digits: 348', 'Halve: 174, then 87.', '87 is odd, so we are stuck.'], 'answer' => 'No! 2,348 is NOT divisible by 8.'],
+            ],
+            'tip' => ['title' => 'Only the last three digits!', 'lines' => [
+                'However long the number is, ignore everything in front of the last three digits.',
+                'Is 12,480 divisible by 8? Just check 480: 240, 120, 60. Yes!',
+                'And 10 is the easiest rule of all: the number ends in 0.',
+            ]],
+            'why' => '1,000 is 8 × 125, so every thousand is divisible by 8 and only the last three digits matter. Cutting in half three times is dividing by 2 × 2 × 2, which is 8.',
+        ],
+        'divisible_12' => [
+            'examples' => [
+                ['question' => 'Is 432 divisible by 12?', 'steps' => ['By 3? 4 + 3 + 2 = 9. Yes.', 'By 4? The last two digits are 32. Yes.'], 'answer' => 'Yes! 432 IS divisible by 12.'],
+                ['question' => 'Is 318 divisible by 12?', 'steps' => ['By 3? 3 + 1 + 8 = 12. Yes.', 'By 4? The last two digits are 18. No.'], 'answer' => 'No! 318 is NOT divisible by 12. You need BOTH checks.'],
+            ],
+            'tip' => ['title' => '12 is NOT "2 and 6"!', 'lines' => [
+                'The number 18 passes the tests for 2 and for 6, but it is not divisible by 12.',
+                'Always use 3 and 4.',
+            ]],
+            'why' => 'A number divisible by both 3 and 4 must be divisible by 3 × 4. That works because 3 and 4 share no factors; 2 and 6 share a 2, so they do not prove a 12 is hiding inside.',
+        ],
+        'divisible_15' => [
+            'examples' => [
+                ['question' => 'Is 345 divisible by 15?', 'steps' => ['By 3? 3 + 4 + 5 = 12. Yes.', 'By 5? It ends in 5. Yes.'], 'answer' => 'Yes! 345 IS divisible by 15.'],
+                ['question' => 'Is 250 divisible by 15?', 'steps' => ['By 5? It ends in 0. Yes.', 'By 3? 2 + 5 + 0 = 7. No.'], 'answer' => 'No! 250 is NOT divisible by 15. You need BOTH checks.'],
+            ],
+            'tip' => ['title' => 'Do the easy check first!', 'lines' => [
+                'Glance at the last digit before any adding.',
+                'If it is not 0 or 5, the answer is no, and you are done.',
+                'Only then add the digits to test for 3.',
+            ]],
+            'why' => 'A number divisible by both 3 and 5 must be divisible by 3 × 5, because 3 and 5 share no factors.',
+        ],
+        'percent_swap' => [
+            'examples' => [
+                ['question' => 'What is 8% of 50?', 'steps' => ['Swap: 50% of 8', 'Half of 8 is 4.'], 'answer' => '8% of 50 = 4'],
+                ['question' => 'What is 16% of 25?', 'steps' => ['Swap: 25% of 16', 'A quarter of 16 is 4.'], 'answer' => '16% of 25 = 4'],
+                ['question' => 'What is 12% of 75?', 'steps' => ['Swap: 75% of 12', 'A quarter of 12 is 3, so three quarters is 9.'], 'answer' => '12% of 75 = 9'],
+                ['question' => 'What is 35% of 20?', 'steps' => ['Swap: 20% of 35', 'A fifth of 35 is 7.'], 'answer' => '35% of 20 = 7'],
+            ],
+            'tip' => ['title' => 'Know when to swap!', 'lines' => [
+                'Percent means "out of 100". So 50% is half, 25% is a quarter, 75% is three quarters, and 20% is a fifth.',
+                'The swap only helps when one of the numbers makes an easy percent.',
+                'Look for 50, 25, 75, 20 and 10.',
+            ]],
+            'why' => '8% of 50 means 8 × 50 ÷ 100. And 50% of 8 means 50 × 8 ÷ 100. Since 8 × 50 and 50 × 8 are the same, both answers are the same.',
+        ],
+        'percent_10' => [
+            'examples' => [
+                ['question' => 'What is 15% of 60?', 'steps' => ['10% is 6.', '5% is 3.', '6 + 3 = 9'], 'answer' => '15% of 60 = 9'],
+                ['question' => 'What is a 20% tip on $40?', 'steps' => ['10% of $40 is $4.', 'Double it.'], 'answer' => 'A 20% tip on $40 = $8'],
+                ['question' => 'What is 30% of 90?', 'steps' => ['10% is 9.', '3 × 9 = 27'], 'answer' => '30% of 90 = 27'],
+            ],
+            'tip' => ['title' => 'Use it for sale prices!', 'lines' => [
+                'Find the discount, then subtract.',
+                'For 20% off a $45 game: 10% is $4.50, so 20% is $9.',
+                'You pay $36.',
+            ]],
+            'why' => 'Percent means "out of 100", so 10% is 10 out of 100, which is one tenth. Once you have a tenth, halving, doubling and adding get you everywhere else.',
+        ],
     ];
 
     /** The lesson for a skill, or null when nobody has written one yet. */

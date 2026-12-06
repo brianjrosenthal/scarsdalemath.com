@@ -2,7 +2,7 @@
 
 A timed drill. A signed-in person picks one skill, several, or all of them, presses Start, and gets ten problems one at a time: read, type the answer, Enter, next. The clock runs from the first problem to the tenth right answer. Best times go on a lightning leaderboard. Each skill also has a page that teaches its trick and a printable PDF worksheet.
 
-Problems are made by PHP from patterns. No AI, no stored problem bank. The skills come from `lightning_calculator_tricks.pdf` (12 trick pages).
+Problems are made by PHP from patterns. No AI, no stored problem bank. The skills come from `lightning_calculator_tricks.pdf` (12 trick pages) and `Lightning Arithmetic Tricks - Set 2.pdf` (21 trick pages, 23 skills): 35 skills in all.
 
 ## Pages and links
 
@@ -38,6 +38,34 @@ One per trick page. All of them live in `www/lib/LightningSkills.php`.
 | `chunk_division` | Chunk division | `2,412 ÷ 4`, built from chunks that each divide evenly, zero-padded cases included | number |
 | `times_11` | Multiply by 11 | `43 × 11`, with and without a carry; about 1 in 5 are three digits | number |
 
+Set 2:
+
+| Key | Title | Problems made | Answer |
+|---|---|---|---|
+| `round_fix` | Round and Fix | `298 + 457`, `503 − 198`: one number just under a round one | number |
+| `subtract_1000` | Subtract from 1,000 | `1,000 − 637`; sometimes from 100, 10,000 or 100,000, or a number ending in zero | number |
+| `double_halve` | Double and Halve | `16 × 35`: even × a number ending in 5 | number |
+| `times_4_8` | × 4 and × 8 by Doubling | `37 × 4`, `26 × 8`, `364 ÷ 4`, `600 ÷ 8` | number |
+| `times_9_99` | × 9 and × 99 | `9 × 37`, `46 × 99`, `999 × 8` | number |
+| `times_25_50` | × 25 and × 50 | `36 × 25`, `13 × 25` (a leftover), `14 × 50`, `300 ÷ 25`, `1,200 ÷ 50` | number |
+| `times_15` | × 15: Ten Times Plus Half | `18 × 15` | number |
+| `times_12` | × 12: Ten Times Plus Double | `12 × 14` | number |
+| `ones_same_tens_10` | Same ones, tens add to 10 | `37 × 77`, `82 × 22` | number |
+| `middle_number` | The Middle Number Trick | `19 × 21`, `48 × 52`, `24 × 26` | number |
+| `squares_near_50` | Squares Near 50 | `53²`, `46²`; about 1 in 5 more than 9 away | number |
+| `squares_near_100` | Squares Near 100 | `97²`, `108²`; about 1 in 5 more than 9 away | number |
+| `near_100` | Two Numbers Near 100 | `96 × 97`; about 1 in 3 both above 100 (`103 × 104`) | number |
+| `next_square` | The Next Square | `31²`, `29²`; about 1 in 3 beside a square ending in 5 (`26²`) | number |
+| `teens` | Teens Times Teens | `13 × 14`, from 12 to 19 | number |
+| `times_11_3digit` | × 11 for Three-Digit Numbers | `234 × 11`; about half need a carry | number |
+| `digit_root` | Casting Out Nines: Digit Roots | `Digit root of 2,574` | one digit, 0 to 8 (a 9 counts as 0) |
+| `last_digit` | Last-Digit Check | `Last digit of 37 × 48`; about 1 in 5 a sum | one digit |
+| `divisible_8`, `divisible_12`, `divisible_15` | Divisible by 8 / 12 / 15 | six numbers, with near misses (multiples of 4 that 8 does not divide; numbers passing only one of the two tests) | pick from six |
+| `percent_swap` | The Percent Swap | `8% of 50`, `16% of 25`, `12% of 75`, `35% of 20` | number |
+| `percent_10` | 10% Building Blocks | `15% of 60`, `5% of 240`, `30% of 70`, `1% of 700`; always a whole number | number |
+
+Left out of Set 2: the "Right or wrong?" and "circle the correct answer" exercises of the two checking pages (they need a choose-one kind of problem, which does not exist yet), and divisibility by 10.
+
 - Generators make what a trick's practice grid holds. The page's "super speed tip" variant is a minority; "lightning challenge" items are left out.
 - A divisibility problem is a grid of six different numbers, of which two, three or four are divisible. The rest are near misses.
 - No problem twice in a round.
@@ -46,7 +74,7 @@ One per trick page. All of them live in `www/lib/LightningSkills.php`.
 ### Adding a skill
 
 1. Add an entry to `LightningSkills::SKILLS` (key, title, the trick in a line, type).
-2. Add `gen_{key}()` in the same file, returning `numberProblem($prompt, $answer)`. A new divisibility skill needs only the entry with its `divisor`.
+2. Add `gen_{key}()` in the same file, returning `numberProblem($prompt, $answer)`. The prompt can be anything (`503 − 198`, `53²`, `8% of 50`, `Digit root of 468`); if it is a new way of writing a problem, teach `assertSumIsRight()` in `LightningSkillsTest` to work it out. A new divisibility skill needs only the entry with its `divisor`.
 3. Add its lesson to `LightningLessons::LESSONS` (a test fails if it is missing).
 
 The pick page, boards, worksheet, lesson page and the generator tests all read the list. Never rename or reuse a key: recorded times are filed under it.
@@ -58,7 +86,7 @@ The pick page, boards, worksheet, lesson page and the generator tests all read t
 3. **Wrong answers.** The card shakes and you try the same problem again. Each wrong answer adds **5 seconds** (`LightningManagement::WRONG_PENALTY_MS`). A wrong grid does not say which tiles were wrong.
 4. **Finish.** Your time, the penalties in it, whether it is a new best, your place, the top of that board, and "Go again".
 
-Always ten problems, dealt round-robin over the shuffled skills, so with more than ten skills ticked each problem is a different skill. A divisibility grid counts as one problem.
+Always ten problems, dealt round-robin over the shuffled skills, so with more than ten skills ticked each problem is a different skill. With all 35 ticked, a round is ten skills drawn at random. A divisibility grid counts as one problem.
 
 The round needs JavaScript.
 

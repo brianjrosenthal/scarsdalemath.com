@@ -33,6 +33,7 @@ final class LightningWorksheet {
 
     /** Text for FPDF's built-in fonts, which are Windows-1252 (it has × and ÷). */
     private static function t(string $utf8): string {
+        $utf8 = str_replace('−', '–', $utf8);       // no minus sign in Windows-1252; an en dash is the same width
         $converted = @iconv('UTF-8', 'windows-1252//TRANSLIT', $utf8);
         return $converted === false ? (string)preg_replace('/[^\x20-\x7E]/', '?', $utf8) : $converted;
     }
@@ -157,7 +158,12 @@ final class LightningWorksheet {
             $pdf->SetTextColor(...self::GREY);
             $pdf->SetXY($x + 1.5, $y + 1);
             $pdf->Cell(8, 3, (string)($i + 1));
-            $pdf->SetFont('Helvetica', 'B', 14);
+            $size = 14.0;
+            $pdf->SetFont('Helvetica', 'B', $size);
+            while ($size > 8 && $pdf->GetStringWidth(self::t($text)) > $boxWidth - 4) {     // "Last digit of 219 + 384 ="
+                $size -= 0.5;
+                $pdf->SetFont('Helvetica', 'B', $size);
+            }
             $pdf->SetTextColor(...self::NAVY);
             $pdf->SetXY($x, $y + ($answerLine ? 3.5 : ($boxHeight - 7) / 2));
             $pdf->Cell($boxWidth, 7, self::t($text), 0, 0, 'C');
