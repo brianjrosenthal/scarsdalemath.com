@@ -9,7 +9,8 @@ declare(strict_types=1);
  * LightningManagement); it only makes problems and says what a typed answer
  * means.
  *
- * TO ADD A SKILL: add an entry to SKILLS and a private static method named
+ * TO ADD A SKILL: add an entry to SKILLS (with its 'category', one of
+ * CATEGORIES) and a private static method named
  * gen_{key}() that returns one problem (see numberProblem()). Nothing else
  * needs to change: the pick page, the boards, the worksheet and the tests all
  * read SKILLS. Never rename or reuse a key: recorded times are filed under it.
@@ -29,68 +30,89 @@ final class LightningSkills {
     /** Numbers shown in one divisibility problem. */
     public const GRID_SIZE = 6;
 
+    /** The headings the skills are listed under, in the order they are shown. Every skill names one as its 'category'. */
+    public const CATEGORIES = [
+        'divisibility' => 'Divisibility Rules',
+        'multiplication' => 'Multiplication Tricks',
+        'division' => 'Division Tricks',
+        'squaring' => 'Squaring Tricks',
+        'other' => 'Other',
+    ];
+
     /**
-     * key => what it is, in the order they are listed on the page. 'type' is
+     * key => what it is, in the order they are listed (within its category) on the page. 'type' is
      * 'number' (type the answer) or 'pick' (tick the numbers 'divisor' divides).
-     * @var array<string,array{title:string,trick:string,type:string,divisor?:int}>
+     * @var array<string,array{category:string,title:string,trick:string,type:string,divisor?:int}>
      */
     public const SKILLS = [
         'times_10s' => [
+            'category' => 'multiplication',
             'title' => 'Multiply by 10, 100 or 1000',
             'trick' => 'Count the zeros, then attach them to the end. Zeros on both sides? Multiply the front numbers, then attach every zero.',
             'type' => 'number',
         ],
         'decimal_times_10s' => [
+            'category' => 'multiplication',
             'title' => 'Decimals × 10, 100 or 1000',
             'trick' => 'Count the zeros, then hop the decimal point that many places to the right.',
             'type' => 'number',
         ],
         'divide_10s' => [
+            'category' => 'division',
             'title' => 'Divide by 10, 100 or 1000',
             'trick' => 'Count the zeros, then hop the decimal point that many places to the left. Zeros fill in at the front.',
             'type' => 'number',
         ],
         'divisible_3' => [
+            'category' => 'divisibility',
             'title' => 'Divisible by 3',
             'trick' => 'Add up the digits. If the sum is divisible by 3, so is the number.',
             'type' => 'pick', 'divisor' => 3,
         ],
         'divisible_9' => [
+            'category' => 'divisibility',
             'title' => 'Divisible by 9',
             'trick' => 'Add up the digits. If the sum is divisible by 9, so is the number.',
             'type' => 'pick', 'divisor' => 9,
         ],
         'divisible_6' => [
+            'category' => 'divisibility',
             'title' => 'Divisible by 6',
             'trick' => 'Two checks: it is even, and its digits add to a multiple of 3.',
             'type' => 'pick', 'divisor' => 6,
         ],
         'divisible_4' => [
+            'category' => 'divisibility',
             'title' => 'Divisible by 4',
             'trick' => 'Look at only the last two digits. If they make a number divisible by 4, so is the whole number.',
             'type' => 'pick', 'divisor' => 4,
         ],
         'square_5' => [
+            'category' => 'squaring',
             'title' => 'Squaring numbers that end in 5',
             'trick' => 'Multiply the tens digit by the next number up, then write 25 at the end.',
             'type' => 'number',
         ],
         'even_times_5' => [
+            'category' => 'multiplication',
             'title' => 'Even number × 5',
             'trick' => 'Cut the number in half, then attach a zero.',
             'type' => 'number',
         ],
         'tens_same_ones_10' => [
+            'category' => 'multiplication',
             'title' => 'Same tens, ones add to 10',
             'trick' => 'Front: tens × the next number up. Back: ones × ones, written as two digits.',
             'type' => 'number',
         ],
         'chunk_division' => [
+            'category' => 'division',
             'title' => 'Chunk division',
             'trick' => 'Split the number into chunks that each divide evenly. After the first chunk, each answer is as wide as its chunk.',
             'type' => 'number',
         ],
         'times_11' => [
+            'category' => 'multiplication',
             'title' => 'Multiply by 11',
             'trick' => 'Pull the two digits apart and drop their sum in the middle. Carry if the sum is 10 or more.',
             'type' => 'number',
@@ -98,116 +120,139 @@ final class LightningSkills {
 
         // ---- Set 2 ----
         'round_fix' => [
+            'category' => 'other',
             'title' => 'Round and Fix',
             'trick' => 'When a number is almost round, pretend it is round, do the easy problem, then fix the answer.',
             'type' => 'number',
         ],
         'subtract_1000' => [
+            'category' => 'other',
             'title' => 'Subtract from 1,000',
             'trick' => 'Take every digit from 9, but take the last digit from 10. No borrowing!',
             'type' => 'number',
         ],
         'double_halve' => [
+            'category' => 'multiplication',
             'title' => 'Double and Halve',
             'trick' => 'Cut one number in half and double the other. The answer stays the same, but the problem gets easier.',
             'type' => 'number',
         ],
         'times_4_8' => [
+            'category' => 'multiplication',
             'title' => '× 4 and × 8 by Doubling',
             'trick' => '× 4: double, then double again. × 8: double three times. ÷ 4: halve twice. ÷ 8: halve three times.',
             'type' => 'number',
         ],
         'times_9_99' => [
+            'category' => 'multiplication',
             'title' => '× 9 and × 99',
             'trick' => 'Multiply by the round number (10, 100 or 1,000), then subtract the number once.',
             'type' => 'number',
         ],
         'times_25_50' => [
+            'category' => 'multiplication',
             'title' => '× 25 and × 50',
             'trick' => '× 25: divide by 4, then multiply by 100. × 50: divide by 2, then multiply by 100. ÷ 25: multiply by 4, then divide by 100.',
             'type' => 'number',
         ],
         'times_15' => [
+            'category' => 'multiplication',
             'title' => '× 15: Ten Times Plus Half',
             'trick' => 'Multiply by 10, then add half as much again.',
             'type' => 'number',
         ],
         'times_12' => [
+            'category' => 'multiplication',
             'title' => '× 12: Ten Times Plus Double',
             'trick' => 'Multiply by 10, then add double the number.',
             'type' => 'number',
         ],
         'ones_same_tens_10' => [
+            'category' => 'multiplication',
             'title' => 'Same ones, tens add to 10',
             'trick' => 'Front: tens × tens, plus the ones digit. Back: the ones digit squared, written as two digits.',
             'type' => 'number',
         ],
         'middle_number' => [
+            'category' => 'multiplication',
             'title' => 'The Middle Number Trick',
             'trick' => 'Two numbers the same distance above and below a friendly number: square the middle, then subtract the square of the distance.',
             'type' => 'number',
         ],
         'squares_near_50' => [
+            'category' => 'squaring',
             'title' => 'Squares Near 50',
             'trick' => 'Front: 25 plus how far the number is above 50 (minus, if it is below). Back: the distance squared, written as two digits.',
             'type' => 'number',
         ],
         'squares_near_100' => [
+            'category' => 'squaring',
             'title' => 'Squares Near 100',
             'trick' => 'Front: move the number the same distance again, away from 100. Back: the distance squared, written as two digits.',
             'type' => 'number',
         ],
         'near_100' => [
+            'category' => 'multiplication',
             'title' => 'Two Numbers Near 100',
             'trick' => 'Front: either number minus how far the other is below 100 (both above 100? add instead). Back: the two distances multiplied, written as two digits.',
             'type' => 'number',
         ],
         'next_square' => [
+            'category' => 'squaring',
             'title' => 'The Next Square',
             'trick' => 'Start from a square you know. Going up one: add the number and the next number. Going down one: subtract the number and the one below it.',
             'type' => 'number',
         ],
         'teens' => [
+            'category' => 'multiplication',
             'title' => 'Teens Times Teens',
             'trick' => 'Take one number and add the ones digit of the other. Put a zero on the end. Then add ones × ones.',
             'type' => 'number',
         ],
         'times_11_3digit' => [
+            'category' => 'multiplication',
             'title' => '× 11 for Three-Digit Numbers',
             'trick' => 'Keep the two end digits and fill the middle with the sums of neighbors. Work right to left, carrying when a sum is 10 or more.',
             'type' => 'number',
         ],
         'digit_root' => [
+            'category' => 'other',
             'title' => 'Casting Out Nines: Digit Roots',
             'trick' => 'Add the digits, and keep adding until you have one digit. If you get 9, call it 0.',
             'type' => 'number',
         ],
         'last_digit' => [
+            'category' => 'other',
             'title' => 'Last-Digit Check',
             'trick' => 'Multiply (or add) only the ones digits. The answer must end in the same digit.',
             'type' => 'number',
         ],
         'divisible_8' => [
+            'category' => 'divisibility',
             'title' => 'Divisible by 8',
             'trick' => 'Look at only the last three digits. You must be able to cut that number in half three times.',
             'type' => 'pick', 'divisor' => 8,
         ],
         'divisible_12' => [
+            'category' => 'divisibility',
             'title' => 'Divisible by 12',
             'trick' => 'Two checks: it passes the test for 3 (digits add to a multiple of 3) and the test for 4 (last two digits).',
             'type' => 'pick', 'divisor' => 12,
         ],
         'divisible_15' => [
+            'category' => 'divisibility',
             'title' => 'Divisible by 15',
             'trick' => 'Two checks: it passes the test for 3 (digits add to a multiple of 3) and the test for 5 (ends in 0 or 5).',
             'type' => 'pick', 'divisor' => 15,
         ],
         'percent_swap' => [
+            'category' => 'other',
             'title' => 'The Percent Swap',
             'trick' => '8% of 50 is the same as 50% of 8. Swap the two numbers when that makes an easy percent (50, 25, 75 or 20).',
             'type' => 'number',
         ],
         'percent_10' => [
+            'category' => 'other',
             'title' => '10% Building Blocks',
             'trick' => 'Find 10% first (divide by 10). 5% is half of that, 20% is double, 15% is 10% plus 5%, and 1% is dividing by 100.',
             'type' => 'number',
@@ -236,6 +281,19 @@ final class LightningSkills {
     }
 
     // ---- which skills ---------------------------------------------------------
+
+    /**
+     * The skills under their headings: category key => [skill key => skill],
+     * in the order of CATEGORIES. A category with no skills is left out.
+     * @return array<string,array<string,array>>
+     */
+    public static function byCategory(): array {
+        $groups = array_fill_keys(array_keys(self::CATEGORIES), []);
+        foreach (self::SKILLS as $key => $skill) {
+            $groups[isset($groups[$skill['category']]) ? $skill['category'] : 'other'][$key] = $skill;
+        }
+        return array_filter($groups);
+    }
 
     public static function isSkill(string $key): bool {
         return isset(self::SKILLS[$key]);

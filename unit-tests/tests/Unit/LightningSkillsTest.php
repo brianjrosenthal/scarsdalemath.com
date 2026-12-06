@@ -79,6 +79,7 @@ final class LightningSkillsTest extends TestCase
             $this->assertNotSame('', $skill['title']);
             $this->assertNotSame('', $skill['trick']);
             $this->assertContains($skill['type'], ['number', 'pick']);
+            $this->assertArrayHasKey($skill['category'], LightningSkills::CATEGORIES, "$key is in no category");
             if ($skill['type'] === 'pick') {
                 $this->assertGreaterThan(1, $skill['divisor']);
             }
@@ -88,6 +89,10 @@ final class LightningSkillsTest extends TestCase
             $this->assertNotSame([], $lesson['tip']['lines']);
             $this->assertNotSame('', $lesson['why']);
         }
+        $grouped = LightningSkills::byCategory();
+        $this->assertSame(array_keys(LightningSkills::CATEGORIES), array_keys($grouped));
+        $this->assertSame(count(LightningSkills::SKILLS), array_sum(array_map('count', $grouped)), 'every skill is listed once');
+        $this->assertSame(['divisible_3', 'divisible_9', 'divisible_6', 'divisible_4', 'divisible_8', 'divisible_12', 'divisible_15'], array_keys($grouped['divisibility']));
         $this->assertSame([], array_diff(array_keys(LightningLessons::LESSONS), array_keys(LightningSkills::SKILLS)), 'a lesson for a skill that is not there');
     }
 

@@ -71,9 +71,13 @@ Left out of Set 2: the "Right or wrong?" and "circle the correct answer" exercis
 - No problem twice in a round.
 - Prompts show thousands commas. Answers are accepted with or without them, and `.5`, `0.5` and `0.50` are the same answer (`LightningSkills::normalizeNumber()`, mirrored in `lightning.js`).
 
+### Categories
+
+The pick page and the "By skill" boards list the skills under headings: Divisibility Rules, Multiplication Tricks, Division Tricks, Squaring Tricks, Other (`LightningSkills::CATEGORIES`; each skill names one as its `category`, and `byCategory()` groups them). On the pick page each heading has "Only these", "Tick these" and "Untick these". Categories are for display only: boards are still filed by the exact set of skills.
+
 ### Adding a skill
 
-1. Add an entry to `LightningSkills::SKILLS` (key, title, the trick in a line, type).
+1. Add an entry to `LightningSkills::SKILLS` (key, category, title, the trick in a line, type).
 2. Add `gen_{key}()` in the same file, returning `numberProblem($prompt, $answer)`. The prompt can be anything (`503 − 198`, `53²`, `8% of 50`, `Digit root of 468`); if it is a new way of writing a problem, teach `assertSumIsRight()` in `LightningSkillsTest` to work it out. A new divisibility skill needs only the entry with its `divisor`.
 3. Add its lesson to `LightningLessons::LESSONS` (a test fails if it is missing).
 

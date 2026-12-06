@@ -297,6 +297,19 @@ function setupLightning(root) {
     updateLearnLink();
   });
 
+  // A category's own buttons: only these, tick these, untick these.
+  pick.addEventListener('click', function (e) {
+    var button = e.target.closest ? e.target.closest('[data-lt-only],[data-lt-add],[data-lt-remove]') : null;
+    if (!button) { return; }
+    var group = button.closest('[data-lt-category]');
+    var only = button.hasAttribute('data-lt-only');
+    var tick = !button.hasAttribute('data-lt-remove');
+    boxes().forEach(function (b) {
+      if (group.contains(b)) { b.checked = tick; } else if (only) { b.checked = false; }
+    });
+    updateLearnLink();
+  });
+
   card.addEventListener('submit', function (e) {
     e.preventDefault();
     answer();
