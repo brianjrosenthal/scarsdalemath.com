@@ -411,6 +411,48 @@ final class LightningUI {
              . intdiv(LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds. Single skills and categories are practice: your own best is kept on the Play page and in your history.</p>';
     }
 
+    /**
+     * "Lightning Levels": the fastest times for each level of the game (a
+     * level is one skill, so these are the times for rounds of just that
+     * skill, wherever they were played). Every level with its top three, under
+     * its difficulty; with $level, that level's top ten.
+     * $tabsHtml is the row of leaderboard tabs this page sits in (SiteUI).
+     */
+    public static function levelsBoardHtml(string $basePath, int $viewerId, string $tabsHtml = '', int $level = 0): string {
+        $levels = LightningSkills::gameLevels();
+        $html = '<h1>Lightning Levels</h1>' . $tabsHtml . self::notSavedYetHtml();
+        $mayPlay = LightningManagement::gameProgress($viewerId)['current'];
+
+        if ($level >= 1 && $level <= count($levels)) {
+            $key = $levels[$level - 1];
+            $rows = LightningManagement::board($key, 10);
+            return $html . '<h2>Level ' . $level . ': ' . self::h(LightningSkills::SKILLS[$key]['title']) . '</h2>'
+                 . ($rows === [] ? '<p class="empty">Nobody has a time for this level yet. Be the first!</p>' : self::boardRowsHtml($rows, $basePath, $viewerId, true))
+                 . self::ownStandingHtml($rows, $key, $viewerId)
+                 . '<p class="lt-start-row">'
+                 . ($level <= $mayPlay ? '<a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $level)) . '">Play this level</a>' : '')
+                 . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLevelsUrl($basePath)) . '">All the levels</a></p>';
+        }
+
+        $boards = LightningManagement::boards($levels, 3);
+        $html .= '<p class="small">The fastest times for each level of the <a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills Game</a>.</p>';
+        $difficulty = null;
+        foreach ($levels as $i => $key) {
+            $skill = LightningSkills::SKILLS[$key];
+            if ($skill['level'] !== $difficulty) {
+                $html .= ($difficulty !== null ? '</ul>' : '') . '<h2>' . self::h(LightningSkills::LEVELS[$skill['level']]) . '</h2><ul class="lt-skill-boards">';
+                $difficulty = $skill['level'];
+            }
+            $url = SiteResolver::lightningLevelsUrl($basePath, $i + 1);
+            $html .= '<li><h3><a href="' . self::h($url) . '"><small>Level ' . ($i + 1) . '</small> ' . self::h($skill['title']) . '</a></h3>'
+                   . ($boards[$key] === [] ? '<p class="empty">No times yet.</p>'
+                        : self::boardRowsHtml($boards[$key], $basePath, $viewerId, false, 'lt-mini') . '<p class="small"><a href="' . self::h($url) . '">Top ten</a></p>')
+                   . '</li>';
+        }
+        return $html . ($difficulty !== null ? '</ul>' : '') . '<p class="small">A board shows each person\'s best time. Every wrong answer adds '
+             . intdiv(LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds.</p>';
+    }
+
     // ---- one person's history -------------------------------------------------
 
     /** @param array $person users row of whose history it is */

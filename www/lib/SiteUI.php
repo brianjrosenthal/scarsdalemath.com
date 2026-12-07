@@ -478,8 +478,8 @@ final class SiteUI {
     }
 
     /**
-     * "Team Puzzles | Individual Puzzles | Individual Lightning": the boards, with the one being shown
-     * ($current: 'everyone', 'teams' or 'lightning') marked. Teams is there
+     * "Team Puzzles | Individual Puzzles | Individual Lightning | Lightning Levels": the boards, with the one being shown
+     * ($current: 'everyone', 'teams', 'lightning' or 'levels') marked. Teams is there
      * only once there is a team to have a board for.
      */
     public static function leaderboardTabsHtml(string $basePath, string $current): string {
@@ -489,6 +489,7 @@ final class SiteUI {
         }
         $tabs['everyone'] = ['Individual Puzzles', SiteResolver::leaderboardUrl($basePath)];
         $tabs['lightning'] = ['Individual Lightning', SiteResolver::lightningLeaderboardUrl($basePath)];
+        $tabs['levels'] = ['Lightning Levels', SiteResolver::lightningLevelsUrl($basePath)];
         $html = '<nav class="lb-tabs" aria-label="Leaderboards">';
         foreach ($tabs as $key => [$label, $url]) {
             $html .= '<a href="' . self::h($url) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>' . $label . '</a>';

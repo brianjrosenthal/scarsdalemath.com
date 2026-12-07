@@ -382,6 +382,20 @@ final class LightningManagementTest extends TestCase
         $this->assertStringContainsString('href="/eve/lightning/game/?level=1">Play again', $map);
         $this->assertStringContainsString('Play level 2', $map);
 
+        // "Lightning Levels": each level's fastest times, and one level's whole board.
+        $this->recorded($this->dean, $levels[0], 21000, '2026-01-01 10:00:00');
+        $board = LightningUI::levelsBoardHtml('/eve', $this->eve->id);
+        $this->assertSame($total, substr_count($board, '<small>Level '));
+        foreach (['<h2>Beginning</h2>', '<h2>Medium</h2>', '<h2>Hard</h2>', 'Dean', '21.0 s', '30.0 s', '/eve/lightning/levels/?level=1'] as $shown) {
+            $this->assertStringContainsString($shown, $board);
+        }
+        $this->assertLessThan(strpos($board, '30.0 s'), strpos($board, '21.0 s'), 'fastest first');
+        $one = LightningUI::levelsBoardHtml('/eve', $this->eve->id, '', 1);
+        $this->assertStringContainsString('<h2>Level 1: Addition facts to 12</h2>', $one);
+        $this->assertStringContainsString('Play this level', $one);
+        $this->assertStringNotContainsString('Play this level', LightningUI::levelsBoardHtml('/eve', $this->eve->id, '', 9), 'not a level she has reached');
+        $this->assertStringContainsString('Lightning Levels', SiteUI::leaderboardTabsHtml('/eve', 'levels'));
+
         // Emptying the boards does not send anyone back a level.
         pdo()->exec("UPDATE lightning_rounds SET created_at = '2020-01-01 10:00:00'");      // played before the reset
         LightningManagement::resetTimes($this->admin);

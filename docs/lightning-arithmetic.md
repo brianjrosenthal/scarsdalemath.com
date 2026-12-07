@@ -12,13 +12,14 @@ Problems are made by PHP from patterns. No AI, no stored problem bank. The skill
 | `/lightning/` | Lightning Skills Practice. Choose what to play, see your own best times, play. The round runs on this page. Nothing is chosen to begin with. |
 | `/lightning/?skills=times_11,square_5` | Same page with those skills ticked. `?skills=level_1` (or `all`, `level_2`, a category key) ticks that whole group. |
 | `/lightning/leaderboard/` | The four lightning leaderboards. |
+| `/lightning/levels/` | "Lightning Levels": the top three times for every level of the game, under its difficulty. `?level=7` is that level's top ten. |
 | `/lightning/history/` | Your own rounds. `?who={user id}` shows someone else's (names on a board link there). |
 | `/lightning/learn/?skill=times_11` | The page that teaches one skill's trick. |
 | `/lightning/worksheet/?skill=times_11` | Choose how many problems, then make the PDF. |
 
 - These are "shared pages", like `/leaderboard/`: the same at `/{slug}/lightning/`, on `{slug}.scarsdalemath.com`, on a custom domain, and at `/lightning/` on the main host. `SiteResolver::parseSitePath()` names them, `SitePages::sharedPage()` builds them, and `SiteResolver::lightning*Url($basePath, …)` builds links.
 - The main host's front page (`/`) is just three big buttons: Puzzles (the list of everyone's sites, now at `/puzzles/`), Lightning Skills Game, Lightning Skills Practice (`SiteUI::frontPage()`).
-- Header, on every site and on the main host (but not on that front page): **Puzzles** (the homepage) · **Lightning Skills Game** · **Lightning Skills Practice** · **Leaderboard** (and About on a child's site; "All puzzles" is linked from the homepage). The leaderboard tabs are **Team Puzzles · Individual Puzzles · Individual Lightning** (the first only once there are teams). Lightning has no team board and no points: its boards are times.
+- Header, on every site and on the main host (but not on that front page): **Puzzles** (the homepage) · **Lightning Skills Game** · **Lightning Skills Practice** · **Leaderboard** (and About on a child's site; "All puzzles" is linked from the homepage). The leaderboard tabs are **Team Puzzles · Individual Puzzles · Individual Lightning · Lightning Levels** (the first only once there are teams). Lightning has no team board and no points: its boards are times.
 - Signed-in people only, like every other site page. `lightning` is a reserved slug.
 
 ## The skills
@@ -155,7 +156,9 @@ There are four leaderboards, at `/lightning/leaderboard/`, each the ten best tim
 
 A board is each person's best time for that exact set of skills (`LightningSkills::BOARDS`). The same time is ranked by who set it first.
 
-Everything else is practice. A round with one skill, a category, or any mix is still recorded, and the person's best for that exact set is shown to them: beside each skill and on each category button of the pick page, on the finish screen, and in their history ("All Squaring Tricks", "Multiply by 11"). No board is shown for those sets.
+**Lightning Levels** (`/lightning/levels/`, `LightningUI::levelsBoardHtml()`) is a fifth view: for each level of the game, the best times for rounds of just that level's skill. It is the board of that one-skill set, so a single skill played in practice is on it too.
+
+Everything else is practice. A round with a category or any mix is still recorded, and the person's best for that exact set (and for each single skill) is shown to them: beside each skill and on each category button of the pick page, on the finish screen, and in their history ("All Squaring Tricks", "Multiply by 11"). No board is shown for those sets.
 
 **When a skill is added, or a skill's level is changed**, the sets change: the Overall board and the board of the difficulty touched are the boards of the new lists, so they start empty, and so does the best for "All {category}". Older times stay in people's history as an ordinary mix.
 
