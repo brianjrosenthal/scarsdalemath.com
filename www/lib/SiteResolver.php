@@ -250,7 +250,12 @@ final class SiteResolver {
         return $basePath . '/lightning/' . ($skills !== [] ? '?skills=' . rawurlencode(implode(',', $skills)) : '');
     }
 
-    /** The lightning leaderboards (overall, and one for each level). */
+    /** The Lightning Skills Game: its page of levels, or with $level that level, ready to play. */
+    public static function lightningGameUrl(string $basePath, int $level = 0): string {
+        return $basePath . '/lightning/game/' . ($level > 0 ? '?level=' . $level : '');
+    }
+
+    /** The lightning leaderboards (overall, and one for each difficulty). */
     public static function lightningLeaderboardUrl(string $basePath): string {
         return $basePath . '/lightning/leaderboard/';
     }
@@ -284,8 +289,8 @@ final class SiteResolver {
      *   'leaderboard'     -> ['page' => 'leaderboard']  (the same board on every site)
      *   'leaderboard/teams' -> ['page' => 'team_leaderboard']
      *   'lightning'       -> ['page' => 'lightning']  (lightning arithmetic, the same on every site)
-     *   'lightning/leaderboard' | 'lightning/history' | 'lightning/learn' | 'lightning/worksheet'
-     *                     -> ['page' => 'lightning_leaderboard' | 'lightning_history' | 'lightning_learn' | 'lightning_worksheet']
+     *   'lightning/game' | 'lightning/leaderboard' | 'lightning/history' | 'lightning/learn' | 'lightning/worksheet'
+     *                     -> ['page' => 'lightning_game' | 'lightning_leaderboard' | 'lightning_history' | 'lightning_learn' | 'lightning_worksheet']
      * Null for anything else, so the router can 404.
      *
      * @return ?array{page:string,slug?:string}
@@ -305,7 +310,7 @@ final class SiteResolver {
                 if ($segments[0] === 'leaderboard' && $segments[1] === 'teams') {
                     return ['page' => 'team_leaderboard'];
                 }
-                if ($segments[0] === 'lightning' && in_array($segments[1], ['leaderboard', 'history', 'learn', 'worksheet'], true)) {
+                if ($segments[0] === 'lightning' && in_array($segments[1], ['game', 'leaderboard', 'history', 'learn', 'worksheet'], true)) {
                     return ['page' => 'lightning_' . $segments[1]];
                 }
                 return null;

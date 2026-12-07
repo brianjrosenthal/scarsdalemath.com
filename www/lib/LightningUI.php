@@ -44,10 +44,11 @@ final class LightningUI {
         return $wrong === 0 ? 'no wrong answers' : ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers');
     }
 
-    /** "Play | Leaderboard | My history", under the heading of every lightning page. */
+    /** "Game | Practice | Leaderboard | My history", under the heading of every lightning page. */
     private static function navHtml(string $basePath, string $current): string {
         $links = [
-            'play' => ['Play', SiteResolver::lightningUrl($basePath)],
+            'game' => ['Game', SiteResolver::lightningGameUrl($basePath)],
+            'play' => ['Practice', SiteResolver::lightningUrl($basePath)],
             'leaderboard' => ['Leaderboard', SiteResolver::lightningLeaderboardUrl($basePath)],
             'history' => ['My history', SiteResolver::lightningHistoryUrl($basePath)],
         ];
@@ -95,15 +96,12 @@ final class LightningUI {
         $penalty = intdiv(LightningManagement::WRONG_PENALTY_MS, 1000);
         $groups = LightningSkills::groups();
 
-        $html = '<h1>Lightning arithmetic</h1>' . self::navHtml($basePath, 'play')
-              . '<div class="lt" data-lightning data-start-url="/lightning_start_eval.php" data-finish-url="/lightning_finish_eval.php"'
-              . ' data-csrf="' . self::h(csrf_token()) . '" data-base="' . self::h($basePath) . '" data-penalty="' . $penalty . '">'
-              . '<noscript><p class="notice">Lightning arithmetic needs JavaScript to be turned on.</p></noscript>';
+        $html = '<h1>Lightning Skills Practice</h1>' . self::navHtml($basePath, 'play') . self::roundOpenHtml($basePath, '');
 
         // 1. Pick.
         $html .= '<form class="lt-pick" data-lt-pick>'
                . '<p>' . LightningSkills::ROUND_LENGTH . ' problems, as fast as you can. Every wrong answer adds ' . $penalty . ' seconds. '
-               . 'Choose a level, a category, or the skills you want, then press Start.</p>'
+               . 'Choose Beginning, Medium or Hard, a category, or the skills you want, then press Start.</p>'
                . self::notSavedYetHtml();
 
         $html .= '<h2>Play for the leaderboard</h2><div class="lt-groups">';
@@ -112,7 +110,7 @@ final class LightningUI {
         }
         $html .= '</div><h2>Practice a category</h2><div class="lt-groups">';
         foreach (array_keys(LightningSkills::CATEGORIES) as $id) {
-            // not a category that is exactly a level (the basic facts are Level 0): that has its button above
+            // not a category that is exactly a difficulty (the basic facts are Beginning): that has its button above
             $html .= isset($groups[$id]) && LightningSkills::groupOf($groups[$id]['key']) === $id ? self::groupButtonHtml($id, $bests) : '';
         }
         $html .= '</div><h2>Or pick the skills yourself</h2>';
@@ -138,23 +136,163 @@ final class LightningUI {
                . '<button type="button" class="lt-clear" data-lt-clear hidden>Clear</button></p>'
                . '<p class="lt-error" data-lt-pick-error role="alert"></p></div></form>';
 
-        // 2. Play.
-        $html .= '<div class="lt-play" data-lt-play hidden>'
-               . '<p class="lt-status"><span data-lt-count></span><span class="lt-clock" data-lt-clock>0.0 s</span></p>'
-               . '<form class="lt-card" data-lt-card autocomplete="off">'
-               . '<p class="lt-prompt" data-lt-prompt></p>'
-               . '<div class="lt-tiles" data-lt-tiles hidden></div>'
-               . '<p class="lt-answer-row"><input type="text" data-lt-input inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">'
-               . '<button type="submit">Answer</button></p>'
-               . '<p class="lt-feedback" data-lt-feedback role="status"></p>'
-               . '</form>'
-               . '<p class="lt-quit"><button type="button" data-lt-quit>Stop this round</button></p>'
-               . '</div>';
+        return $html . self::roundCloseHtml();
+    }
 
-        // 3. Result (resultHtml(), sent by lightning_finish_eval.php).
-        $html .= '<div class="lt-result" data-lt-result hidden></div>';
+    /** Opens the box lightning.js runs a round in. $mode is '' (practice) or 'game'. Then comes the form [data-lt-pick]. */
+    private static function roundOpenHtml(string $basePath, string $mode): string {
+        return '<div class="lt" data-lightning data-start-url="/lightning_start_eval.php" data-finish-url="/lightning_finish_eval.php"'
+             . ' data-csrf="' . self::h(csrf_token()) . '" data-base="' . self::h($basePath) . '" data-mode="' . self::h($mode) . '"'
+             . ' data-penalty="' . intdiv(LightningManagement::WRONG_PENALTY_MS, 1000) . '">'
+             . '<noscript><p class="notice">Lightning arithmetic needs JavaScript to be turned on.</p></noscript>';
+    }
 
-        return $html . '</div>' . ApplicationUI::jsScript('/lightning.js');
+    /** The rest of that box: where the problems are shown, and where the result goes. */
+    private static function roundCloseHtml(): string {
+        return '<div class="lt-play" data-lt-play hidden>'
+             . '<p class="lt-status"><span data-lt-count></span><span class="lt-clock" data-lt-clock>0.0 s</span></p>'
+             . '<form class="lt-card" data-lt-card autocomplete="off">'
+             . '<p class="lt-prompt" data-lt-prompt></p>'
+             . '<div class="lt-tiles" data-lt-tiles hidden></div>'
+             . '<p class="lt-answer-row"><input type="text" data-lt-input inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">'
+             . '<button type="submit">Answer</button></p>'
+             . '<p class="lt-feedback" data-lt-feedback role="status"></p>'
+             . '</form>'
+             . '<p class="lt-quit"><button type="button" data-lt-quit>Stop this round</button></p>'
+             . '</div>'
+             // the result: resultHtml() or gameResultHtml(), sent by lightning_finish_eval.php
+             . '<div class="lt-result" data-lt-result hidden></div>'
+             . '</div>' . ApplicationUI::jsScript('/lightning.js');
+    }
+
+    // ---- the game: a level per skill ---------------------------------------------
+
+    /**
+     * The Lightning Skills Game. Without $level: where the person is, their
+     * times for the levels they have done ("My lightning times", each with a
+     * way back in), and what is still to come. With $level: that level, ready
+     * to play, if they have reached it.
+     */
+    public static function gameHtml(string $basePath, int $userId, int $level = 0): string {
+        $progress = LightningManagement::gameProgress($userId);
+        $levels = $progress['levels'];
+        $total = count($levels);
+        $notice = '';
+        if ($level > 0) {
+            if ($level <= $total && $level <= $progress['current']) {
+                return self::gameLevelHtml($basePath, $levels[$level - 1], $total);
+            }
+            $notice = $level > $total ? '<p class="notice">There is no level ' . $level . '.</p>'
+                : '<p class="notice">Level ' . $level . ' opens when you have finished level ' . ($level - 1) . '.</p>';
+        }
+
+        $html = '<h1>Lightning Skills Game</h1>' . self::navHtml($basePath, 'game') . self::notSavedYetHtml() . $notice
+              . '<p>One level for each skill. Finish a level\'s ' . LightningSkills::ROUND_LENGTH . ' problems to open the next one.</p>';
+        if ($progress['current'] > $total) {
+            $html .= '<div class="lt-level-card"><p class="lt-level-number">All ' . $total . ' levels done!</p>'
+                   . '<h2>You finished the game.</h2><p>Go back to any level below to beat your time.</p></div>';
+        } else {
+            $now = $levels[$progress['current'] - 1];
+            $skill = LightningSkills::SKILLS[$now['skill']];
+            $html .= '<div class="lt-level-card"><p class="lt-level-number">Level ' . $now['level'] . ' of ' . $total . '</p>'
+                   . '<h2>' . self::h($skill['title']) . '</h2>'
+                   . '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $now['level'])) . '">'
+                   . ($progress['done'] === 0 ? 'Start the game' : 'Play level ' . $now['level']) . '</a></p></div>';
+        }
+
+        $html .= '<h2 id="my-times">My lightning times</h2>';
+        $done = array_values(array_filter($levels, static fn(array $l): bool => $l['done'] && $l['level'] < $progress['current']));
+        if ($done === []) {
+            $html .= '<p class="empty">No levels finished yet. Your time for each level will be here, with a way to play it again.</p>';
+        } else {
+            $html .= '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Level</th><th>Skill</th><th>Best time</th><th>Rounds</th><th></th></tr></thead><tbody>';
+            foreach ($done as $l) {
+                $html .= '<tr><td>' . $l['level'] . '</td><td>' . self::h(LightningSkills::SKILLS[$l['skill']]['title']) . '</td>'
+                       . '<td>' . ($l['best_ms'] !== null ? '<b>' . self::timeLabel($l['best_ms']) . '</b>' : '<span class="small">none since the boards were emptied</span>') . '</td>'
+                       . '<td>' . $l['rounds'] . '</td>'
+                       . '<td><a href="' . self::h(SiteResolver::lightningGameUrl($basePath, $l['level'])) . '">Play again</a></td></tr>';
+            }
+            $html .= '</tbody></table></div>';
+        }
+
+        $ahead = array_values(array_filter($levels, static fn(array $l): bool => $l['level'] > $progress['current']));
+        if ($ahead !== []) {
+            $html .= '<h2>Still to come</h2><ol class="lt-levels-ahead" start="' . $ahead[0]['level'] . '">';
+            foreach ($ahead as $l) {
+                $html .= '<li>' . self::h(LightningSkills::SKILLS[$l['skill']]['title']) . '</li>';
+            }
+            $html .= '</ol>';
+        }
+        return $html;
+    }
+
+    /** One level of the game, ready to play: its trick, and Start. $level is a row of gameProgress()['levels']. */
+    private static function gameLevelHtml(string $basePath, array $level, int $total): string {
+        $key = $level['skill'];
+        $skill = LightningSkills::SKILLS[$key];
+        $learn = LightningLessons::hasLesson($key) ? SiteResolver::lightningLearnUrl($basePath, $key) : '';
+        $penalty = intdiv(LightningManagement::WRONG_PENALTY_MS, 1000);
+        return '<h1>Level ' . $level['level'] . ': ' . self::h($skill['title']) . '</h1>' . self::navHtml($basePath, 'game')
+             . self::roundOpenHtml($basePath, 'game')
+             . '<form class="lt-pick" data-lt-pick>' . self::notSavedYetHtml()
+             . '<p class="lt-level-number">Level ' . $level['level'] . ' of ' . $total
+             . ($level['best_ms'] !== null ? ' · Your best: <b>' . self::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
+             . '<div class="lt-trick"><h2>' . ($learn !== '' ? 'The trick' : 'What to know') . '</h2><p>' . self::h($skill['trick']) . '</p></div>'
+             . '<p>' . LightningSkills::ROUND_LENGTH . ' problems, as fast as you can. Every wrong answer adds ' . $penalty . ' seconds.'
+             . ($level['done'] ? '' : ' Finish them all to open the next level.') . '</p>'
+             // What lightning.js reads on the practice page, here fixed to this level's one skill.
+             . '<div hidden><ul><li><input type="checkbox" name="skills[]" value="' . self::h($key) . '" checked>'
+             . '<span class="lt-skill-name">' . self::h($skill['title']) . '</span></li></ul>'
+             . '<p data-lt-chosen></p><a data-lt-learn hidden href="#"></a><button type="button" data-lt-clear hidden></button></div>'
+             . '<p class="lt-start-row"><button type="submit" class="big-button">Start</button>'
+             . ($learn !== '' ? '<a class="big-button plain" href="' . self::h($learn) . '">Learn this trick first</a>' : '')
+             . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">All levels</a></p>'
+             . '<p class="lt-error" data-lt-pick-error role="alert"></p></form>'
+             . self::roundCloseHtml();
+    }
+
+    /**
+     * What a finished level of the game came to, with "Repeat level" and
+     * "Next level: ...". Put into the page by lightning.js, in place of
+     * resultHtml(). A round that was not one skill is shown as practice.
+     * @param array $result from LightningManagement::finishRound()
+     */
+    public static function gameResultHtml(string $basePath, array $result, int $userId): string {
+        $skills = LightningSkills::selection((string)$result['skills']);
+        $number = count($skills) === 1 ? LightningSkills::gameLevelOf($skills[0]) : 0;
+        if ($number === 0) {
+            return self::resultHtml($basePath, $result, $userId);
+        }
+        $levels = LightningSkills::gameLevels();
+        $wrong = (int)$result['wrong'];
+        $html = '<p class="lt-result-label">Level ' . $number . ': ' . self::h(LightningSkills::SKILLS[$skills[0]]['title']) . '</p>'
+              . '<p class="lt-result-time">' . self::timeLabel((int)$result['time_ms']) . '</p>'
+              . '<p>' . ($wrong === 0
+                    ? 'No wrong answers!'
+                    : 'That includes ' . self::wrongLabel($wrong) . ': +' . intdiv($wrong * LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds.') . '</p>';
+        $next = '';
+        if (empty($result['saved'])) {
+            $html .= self::notSavedYetHtml();
+        } else {
+            $previous = $result['previous_best_ms'];
+            if ($previous === null) {
+                $html .= '<p class="lt-best">Level ' . $number . ' complete!</p>';
+            } elseif (!empty($result['is_best'])) {
+                $html .= '<p class="lt-best">A new best! Your old best was ' . self::timeLabel((int)$previous) . '.</p>';
+            } else {
+                $html .= '<p>Your best is still ' . self::timeLabel((int)$previous) . '.</p>';
+            }
+            // The next level is open only if every level up to this one is done (this one now is).
+            if ($number < count($levels) && LightningManagement::gameProgress($userId)['current'] > $number) {
+                $next = '<a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $number + 1)) . '">Next level: '
+                      . self::h(LightningSkills::SKILLS[$levels[$number]]['title']) . '</a>';
+            } elseif ($number === count($levels)) {
+                $html .= '<p class="lt-best">That was the last level. You finished the game!</p>';
+            }
+        }
+        return $html . '<p class="lt-start-row">' . $next
+             . '<button type="button" class="big-button' . ($next !== '' ? ' plain' : '') . '" data-lt-again>Repeat level</button>'
+             . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningGameUrl($basePath) . '#my-times') . '">My lightning times</a></p>';
     }
 
     /**
@@ -191,7 +329,7 @@ final class LightningUI {
                 $html .= self::boardRowsHtml(LightningManagement::board($setKey, 5), $basePath, $userId, false)
                        . '<p class="small"><a href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath)) . '">See the leaderboards</a></p>';
             } else {
-                $html .= '<p class="small">This one is practice: your best time is kept, and the leaderboards are for all skills and for each level.</p>';
+                $html .= '<p class="small">This one is practice: your best time is kept, and the leaderboards are for all skills, Beginning, Medium and Hard.</p>';
             }
         }
         $html .= '<p class="lt-start-row"><button type="button" class="big-button" data-lt-again>Go again</button>'

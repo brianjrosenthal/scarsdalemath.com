@@ -76,10 +76,10 @@ final class SiteUI {
            . '<span>' . self::h($siteTitle)
            . '<small class="brand-grade">' . self::h(UserManagement::gradeLabel(UserManagement::gradeOf($owner))) . '</small></span></a>';
         echo '<nav class="site-nav">'
-           . '<a href="' . self::h(SiteResolver::archiveUrl($basePath)) . '">All puzzles</a>'
-           . '<a href="' . self::h(SiteResolver::aboutUrl($basePath)) . '">About</a>'
+           . '<a href="' . self::h(SiteResolver::homeUrl($basePath)) . '">Puzzles</a>'
+           . self::lightningNavHtml($basePath)
            . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Leaderboard</a>'
-           . '<a href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Lightning</a>'
+           . '<a href="' . self::h(SiteResolver::aboutUrl($basePath)) . '">About</a>'
            . self::writeMeAPuzzleLinkHtml()
            . self::viewerChipHtml($site)
            . '</nav>';
@@ -572,6 +572,12 @@ final class SiteUI {
         return $html . '</ol><p class="small">A team\'s points are its members\' points added together.</p>' . self::pointsRulesHtml();
     }
 
+    /** The two lightning links every header has: the game (a level per skill) and free practice. */
+    private static function lightningNavHtml(string $basePath): string {
+        return '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills Game</a>'
+             . '<a href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Lightning Skills Practice</a>';
+    }
+
     /**
      * A page that is the same on every site (a leaderboard, lightning
      * arithmetic), shown on the main site outside any child's site.
@@ -581,7 +587,7 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav"><a href="/">All the sites</a><a href="/leaderboard/">Leaderboard</a><a href="/lightning/">Lightning</a>'
+           . '<nav class="site-nav"><a href="/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>'
            . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links"><a href="/logout.php">Log out</a></span></footer>';
@@ -596,7 +602,7 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav"><a href="/leaderboard/">Leaderboard</a><a href="/lightning/">Lightning</a>' . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
+           . '<nav class="site-nav"><a href="/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>' . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
         echo '<main class="site-main">';
         echo '<h1>' . self::h($appTitle) . '</h1>';
         echo '<p>Puzzles written by kids, for anyone who enjoys figuring things out. Pick a site, grab a pencil and some scrap paper, and try one.</p>';

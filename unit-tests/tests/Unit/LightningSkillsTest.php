@@ -124,7 +124,7 @@ final class LightningSkillsTest extends TestCase
         $this->assertSame(['all', 'level_0', 'level_1', 'level_2'], array_keys(array_filter($groups, static fn(array $g): bool => $g['board'])), 'only these have a leaderboard');
         $this->assertSame(count(LightningSkills::SKILLS), count($groups['level_0']['skills']) + count($groups['level_1']['skills']) + count($groups['level_2']['skills']), 'every skill is in one level');
         $this->assertSame(['add_facts', 'subtract_facts', 'times_tables', 'divide_facts', 'squares_12'], $groups['level_0']['skills']);
-        $this->assertSame('Level 0', LightningSkills::label($groups['facts']['key']), 'the basic facts are Level 0, and that is the name they go by');
+        $this->assertSame('Beginning', LightningSkills::label($groups['facts']['key']), 'the basic facts are Beginning, and that is the name they go by');
         $this->assertSame('level_0', LightningSkills::boardOf($groups['facts']['key']));
         $this->assertSame([], array_intersect($groups['level_1']['skills'], $groups['level_2']['skills']));
         $this->assertGreaterThanOrEqual(LightningSkills::ROUND_LENGTH, count($groups['level_1']['skills']));
@@ -132,8 +132,16 @@ final class LightningSkillsTest extends TestCase
         $this->assertSame([], array_intersect(array_keys($groups), array_keys(LightningSkills::SKILLS)), 'a group id is never a skill key');
         $this->assertSame(LightningSkills::allKey(), $groups['all']['key']);
 
-        $this->assertSame('Level 1', LightningSkills::label($groups['level_1']['key']));
-        $this->assertSame('Level 2', LightningSkills::label($groups['level_2']['key']));
+        $this->assertSame('Medium', LightningSkills::label($groups['level_1']['key']));
+        $this->assertSame('Hard', LightningSkills::label($groups['level_2']['key']));
+
+        // The game: every skill is a level, Beginning first, then Medium, then Hard.
+        $game = LightningSkills::gameLevels();
+        $this->assertCount(count(LightningSkills::SKILLS), $game);
+        $this->assertSame(array_merge($groups['level_0']['skills'], $groups['level_1']['skills'], $groups['level_2']['skills']), $game);
+        $this->assertSame(1, LightningSkills::gameLevelOf('add_facts'));
+        $this->assertSame(count($game), LightningSkills::gameLevelOf($game[count($game) - 1]));
+        $this->assertSame(0, LightningSkills::gameLevelOf('bogus'));
         $this->assertSame('All Divisibility Rules', LightningSkills::label($groups['divisibility']['key']));
         $this->assertSame('level_2', LightningSkills::boardOf($groups['level_2']['key']));
         $this->assertSame('all', LightningSkills::boardOf(LightningSkills::allKey()));

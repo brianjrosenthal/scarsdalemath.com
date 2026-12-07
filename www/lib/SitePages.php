@@ -107,6 +107,7 @@ final class SitePages {
             case 'leaderboard':
             case 'team_leaderboard':
             case 'lightning':
+            case 'lightning_game':
             case 'lightning_leaderboard':
             case 'lightning_history':
             case 'lightning_learn':
@@ -134,7 +135,7 @@ final class SitePages {
     /** Pages that are the same inside every site and on the main host (SiteResolver::parseSitePath names). */
     private const SHARED_PAGES = [
         'leaderboard', 'team_leaderboard',
-        'lightning', 'lightning_leaderboard', 'lightning_history', 'lightning_learn', 'lightning_worksheet',
+        'lightning', 'lightning_game', 'lightning_leaderboard', 'lightning_history', 'lightning_learn', 'lightning_worksheet',
     ];
 
     /**
@@ -148,8 +149,11 @@ final class SitePages {
             case 'team_leaderboard':
                 return ['title' => 'Team leaderboard', 'path' => '/leaderboard/teams/', 'html' => self::teamBoardHtml($basePath)];
             case 'lightning':
-                return ['title' => 'Lightning arithmetic', 'path' => '/lightning/',
+                return ['title' => 'Lightning Skills Practice', 'path' => '/lightning/',
                         'html' => LightningUI::playHtml($basePath, LightningSkills::chosen($_GET['skills'] ?? ''), $me)];
+            case 'lightning_game':
+                return ['title' => 'Lightning Skills Game', 'path' => '/lightning/game/',
+                        'html' => LightningUI::gameHtml($basePath, $me, (int)($_GET['level'] ?? 0))];
             case 'lightning_leaderboard':
                 return ['title' => 'Lightning leaderboard', 'path' => '/lightning/leaderboard/',
                         'html' => LightningUI::leaderboardHtml($basePath, $me, SiteUI::leaderboardTabsHtml($basePath, 'lightning'))];

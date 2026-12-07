@@ -170,6 +170,9 @@ final class SiteResolverTest extends TestCase
         $this->assertSame('/eve/lightning/', SiteResolver::lightningUrl('/eve'));
         $this->assertSame('/lightning/?skills=square_5%2Ctimes_11', SiteResolver::lightningUrl('', ['square_5', 'times_11']));
         $this->assertSame('/eve/lightning/leaderboard/', SiteResolver::lightningLeaderboardUrl('/eve'));
+        $this->assertSame('/eve/lightning/game/', SiteResolver::lightningGameUrl('/eve'));
+        $this->assertSame('/lightning/game/?level=7', SiteResolver::lightningGameUrl('', 7));
+        $this->assertSame(['page' => 'lightning_game'], SiteResolver::parseSitePath('lightning/game/'));
         $this->assertSame('/eve/lightning/?skills=level_1', SiteResolver::lightningUrl('/eve', ['level_1']));
         $this->assertSame('/lightning/history/?who=7', SiteResolver::lightningHistoryUrl('', 7));
         $this->assertSame('/eve/lightning/learn/?skill=times_11', SiteResolver::lightningLearnUrl('/eve', 'times_11'));

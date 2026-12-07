@@ -43,7 +43,7 @@ header_html('Reset points and leaderboards');
     <li>Nothing is deleted. Each person's lightning history and their trophies stay.</li>
     <li>From then on, the boards and "your best" show only rounds played after this moment.</li>
     <li>It is separate from the points above: zeroing one leaves the other alone.</li>
-    <li>It empties all four boards (Overall, Level 0, Level 1, Level 2) and everyone's bests for single skills and categories.</li>
+    <li>It empties all four boards (Overall, Beginning, Medium, Hard) and everyone's bests for single skills and categories.</li>
     <li>It cannot be undone from here.</li>
   </ul>
   <?php $lightningResetAt = LightningManagement::timesResetAt(); ?>

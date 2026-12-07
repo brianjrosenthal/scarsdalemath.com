@@ -332,6 +332,78 @@ final class LightningManagementTest extends TestCase
         $this->assertSame(10, $newKid()[0]['number']);
     }
 
+    public function testTheGameIsALevelPerSkillOpenedInOrder(): void
+    {
+        $_SESSION['csrf_token'] = 'token';
+        $levels = LightningSkills::gameLevels();
+        $total = count($levels);
+        $progress = LightningManagement::gameProgress($this->eve->id);
+        $this->assertSame([1, 0, $total], [$progress['current'], $progress['done'], count($progress['levels'])]);
+
+        $map = LightningUI::gameHtml('/eve', $this->eve->id);
+        $this->assertStringContainsString('Level 1 of ' . $total, $map);
+        $this->assertStringContainsString('/eve/lightning/game/?level=1', $map);
+        $this->assertStringContainsString('No levels finished yet', $map);
+        $this->assertStringContainsString('Still to come', $map);
+
+        // Level 1 can be played; level 2 not yet.
+        $one = LightningUI::gameHtml('/eve', $this->eve->id, 1);
+        $this->assertStringContainsString('<h1>Level 1: Addition facts to 12</h1>', $one);
+        $this->assertStringContainsString('data-mode="game"', $one);
+        $this->assertStringContainsString('name="skills[]" value="add_facts" checked', $one);
+        $this->assertSame(1, substr_count($one, 'name="skills[]"'));
+        $this->assertStringNotContainsString('lightning/learn/', $one, 'plain facts have no lesson to link to');
+        $locked = LightningUI::gameHtml('/eve', $this->eve->id, 2);
+        $this->assertStringContainsString('Level 2 opens when you have finished level 1', $locked);
+        $this->assertStringNotContainsString('data-lightning', $locked);
+        $this->assertStringContainsString('There is no level ' . ($total + 5), LightningUI::gameHtml('/eve', $this->eve->id, $total + 5));
+
+        // Finishing level 1 opens level 2, and the result offers both ways on.
+        $result = $this->play($this->eve, [$levels[0]], 40.0, 1);
+        $html = LightningUI::gameResultHtml('/eve', $result, $this->eve->id);
+        $this->assertStringContainsString('Level 1 complete!', $html);
+        $this->assertStringContainsString('Repeat level', $html);
+        $this->assertStringContainsString('href="/eve/lightning/game/?level=2">Next level: ' . LightningSkills::SKILLS[$levels[1]]['title'], $html);
+        $this->assertSame(2, LightningManagement::gameProgress($this->eve->id)['current']);
+        $this->assertStringContainsString('data-lightning', LightningUI::gameHtml('/eve', $this->eve->id, 2));
+
+        // A later level done in practice does not open the ones before it, and offers no way past them.
+        $ahead = $this->play($this->eve, [$levels[4]], 30.0);
+        $this->assertSame(2, LightningManagement::gameProgress($this->eve->id)['current']);
+        $this->assertStringNotContainsString('Next level', LightningUI::gameResultHtml('/eve', $ahead, $this->eve->id));
+
+        // Going back: an old level can be repeated, and its best time improves.
+        $again = LightningUI::gameResultHtml('/eve', $this->play($this->eve, [$levels[0]], 30.0), $this->eve->id);
+        $this->assertStringContainsString('A new best! Your old best was 45.0 s', $again);
+        $this->assertStringContainsString('Next level', $again);
+        $map = LightningUI::gameHtml('/eve', $this->eve->id);
+        $this->assertStringContainsString('My lightning times', $map);
+        $this->assertStringContainsString('<td>1</td><td>Addition facts to 12</td><td><b>30.0 s</b></td><td>2</td>', $map);
+        $this->assertStringContainsString('href="/eve/lightning/game/?level=1">Play again', $map);
+        $this->assertStringContainsString('Play level 2', $map);
+
+        // Emptying the boards does not send anyone back a level.
+        pdo()->exec("UPDATE lightning_rounds SET created_at = '2020-01-01 10:00:00'");      // played before the reset
+        LightningManagement::resetTimes($this->admin);
+        $after = LightningManagement::gameProgress($this->eve->id);
+        $this->assertSame(2, $after['current']);
+        $this->assertNull($after['levels'][0]['best_ms']);
+        $this->assertTrue($after['levels'][0]['done']);
+
+        // The last level: nothing comes after it. With every level done, the game says so.
+        foreach ($levels as $skill) {
+            $this->recorded($this->dean, $skill, 50000, '2026-01-01 10:00:00');
+        }
+        $this->assertSame($total + 1, LightningManagement::gameProgress($this->dean->id)['current']);
+        $this->assertStringContainsString('You finished the game', LightningUI::gameHtml('', $this->dean->id));
+        $last = LightningUI::gameResultHtml('', $this->play($this->dean, [$levels[$total - 1]], 20.0), $this->dean->id);
+        $this->assertStringNotContainsString('Next level', $last);
+
+        // A round that is not one skill is shown the ordinary way.
+        $mix = $this->play($this->eve, [$levels[0], $levels[1]], 30.0);
+        $this->assertStringContainsString('Go again', LightningUI::gameResultHtml('/eve', $mix, $this->eve->id));
+    }
+
     public function testSigningInLandsOnThePageThatWasAskedFor(): void
     {
         $eve = UserManagement::findById($this->eve->id);
@@ -376,12 +448,12 @@ final class LightningManagementTest extends TestCase
         $onTheBoard = $this->play($this->eve, $levelOne['skills'], 61.0);
         $this->assertSame($levelOne['key'], $onTheBoard['skills']);
         $levelHtml = LightningUI::resultHtml('/eve', $onTheBoard, $this->eve->id);
-        $this->assertStringContainsString('<b>1st</b> on the Level 1 leaderboard', $levelHtml);
+        $this->assertStringContainsString('<b>1st</b> on the Medium leaderboard', $levelHtml);
         $this->assertStringContainsString('/eve/lightning/?skills=level_1', $levelHtml);
         $this->recorded($this->dean, 'times_11', 9000, '2026-01-01 10:00:00');
 
         $board = LightningUI::leaderboardHtml('/eve', $this->dean->id);
-        foreach (['<h2>Overall</h2>', '<h2>Level 0</h2>', '<h2>Level 1</h2>', '<h2>Level 2</h2>', 'Eve', '1:01.0'] as $shown) {
+        foreach (['<h2>Overall</h2>', '<h2>Beginning</h2>', '<h2>Medium</h2>', '<h2>Hard</h2>', 'Eve', '1:01.0'] as $shown) {
             $this->assertStringContainsString($shown, $board);
         }
         $this->assertStringNotContainsString('9.0 s', $board, 'a time for one skill is on no board');

@@ -1,6 +1,6 @@
 # Lightning arithmetic
 
-A timed drill. A signed-in person chooses a level, a category or particular skills, presses Start, and gets ten problems one at a time: read, type the answer, Enter, next. The clock runs from the first problem to the tenth right answer. There are four leaderboards (overall, Level 0, Level 1, Level 2); everything else is practice, with your own best kept. Each skill has a printable PDF worksheet, and each skill with a trick has a page that teaches it.
+A timed drill. A signed-in person chooses a level, a category or particular skills, presses Start, and gets ten problems one at a time: read, type the answer, Enter, next. The clock runs from the first problem to the tenth right answer. There are four leaderboards (Overall, Beginning, Medium, Hard); everything else is practice, with your own best kept. Each skill has a printable PDF worksheet, and each skill with a trick has a page that teaches it.
 
 Problems are made by PHP from patterns. No AI, no stored problem bank. The skills come from `lightning_calculator_tricks.pdf` (12 trick pages) and `Lightning Arithmetic Tricks - Set 2.pdf` (21 trick pages, 23 skills), plus six plain-facts skills and two fraction and decimal skills that come from neither: 43 skills in all.
 
@@ -8,7 +8,8 @@ Problems are made by PHP from patterns. No AI, no stored problem bank. The skill
 
 | URL (after the site's base path) | What |
 |---|---|
-| `/lightning/` | Choose what to play, see your own best times, play. The round runs on this page. Nothing is chosen to begin with. |
+| `/lightning/game/` | The Lightning Skills Game: where you are, "My lightning times", what is still to come. `?level=7` is that level, ready to play. |
+| `/lightning/` | Lightning Skills Practice. Choose what to play, see your own best times, play. The round runs on this page. Nothing is chosen to begin with. |
 | `/lightning/?skills=times_11,square_5` | Same page with those skills ticked. `?skills=level_1` (or `all`, `level_2`, a category key) ticks that whole group. |
 | `/lightning/leaderboard/` | The four lightning leaderboards. |
 | `/lightning/history/` | Your own rounds. `?who={user id}` shows someone else's (names on a board link there). |
@@ -16,7 +17,7 @@ Problems are made by PHP from patterns. No AI, no stored problem bank. The skill
 | `/lightning/worksheet/?skill=times_11` | Choose how many problems, then make the PDF. |
 
 - These are "shared pages", like `/leaderboard/`: the same at `/{slug}/lightning/`, on `{slug}.scarsdalemath.com`, on a custom domain, and at `/lightning/` on the main host. `SiteResolver::parseSitePath()` names them, `SitePages::sharedPage()` builds them, and `SiteResolver::lightning*Url($basePath, …)` builds links.
-- Header: **Lightning** comes straight after **Leaderboard** on every site and on the main host. The leaderboard tabs are **Team Puzzles · Individual Puzzles · Individual Lightning** (the first only once there are teams). Lightning has no team board and no points: its boards are times.
+- Header, on every site and on the main host: **Puzzles** (the homepage) · **Lightning Skills Game** · **Lightning Skills Practice** · **Leaderboard** (and About on a child's site; "All puzzles" is linked from the homepage). The leaderboard tabs are **Team Puzzles · Individual Puzzles · Individual Lightning** (the first only once there are teams). Lightning has no team board and no points: its boards are times.
 - Signed-in people only, like every other site page. `lightning` is a reserved slug.
 
 ## The skills
@@ -49,7 +50,7 @@ Plain facts, to know by heart (`'lesson' => false`: no lesson and no "Learn it" 
 | `squares_12` | Squares to 12 | `7²` | 0 |
 | `squares_20` | Squares to 20 | `14²`, from 2² to 20², two in three of them 11² and up | 1 |
 
-Fractions and decimals (Level 1, under Other, each with a lesson):
+Fractions and decimals (Medium, under Other, each with a lesson):
 
 | Key | Title | Problems made | Answer |
 |---|---|---|---|
@@ -58,7 +59,7 @@ Fractions and decimals (Level 1, under Other, each with a lesson):
 
 An answer that is a fraction is kept as `3/4` by `normalizeNumber()` (spaces and leading zeros forgiven, never reduced), and its problem carries `input: fraction` so the page gives a keyboard with a `/`. A prompt that ends in words gets no `=` after it.
 
-In the Level 0 facts a 1 turns up only about one time in twelve per number, since anything with a 1 is no work.
+In the Beginning facts a 1 turns up only about one time in twelve per number, since anything with a 1 is no work.
 
 Set 2:
 
@@ -97,7 +98,7 @@ Left out of Set 2: the "Right or wrong?" and "circle the correct answer" exercis
 
 - Every skill has a `level`: 0 (the basic facts to 12, 5 skills), 1 (easier tricks, 20 skills) or 2 (harder, 18). Which skill is which is a judgment made in `LightningSkills::SKILLS`; change the number there to move one.
 - Every skill has a `category`, for the headings on the pick page: Basic Facts, Divisibility Rules, Multiplication Tricks, Division Tricks, Squaring Tricks, Other (`LightningSkills::CATEGORIES`, `byCategory()`).
-- `LightningSkills::groups()` lists the sets that can be chosen whole: `all`, `level_0`, `level_1`, `level_2` and each category. (Basic Facts is exactly Level 0, so it goes by that name and has one button, not two.) `label()` names a set by its group ("Level 1", "All Squaring Tricks"), and `boardOf()` says which leaderboard it is on, if any.
+- `LightningSkills::groups()` lists the sets that can be chosen whole: `all`, `level_0`, `level_1`, `level_2` and each category. (Basic Facts is exactly Beginning, so it goes by that name and has one button, not two.) `label()` names a set by its group ("Medium", "All Squaring Tricks"), and `boardOf()` says which leaderboard it is on, if any.
 
 ### Adding a skill
 
@@ -107,14 +108,26 @@ Left out of Set 2: the "Right or wrong?" and "circle the correct answer" exercis
 
 The pick page, boards, worksheet, lesson page and the generator tests all read the list. Never rename or reuse a key: recorded times are filed under it.
 
+## The game
+
+The Lightning Skills Game is one level per skill, in the order of `LightningSkills::gameLevels()`: the Beginning skills, then Medium, then Hard (43 levels today).
+
+- A level is a round of ten problems of its one skill. Finishing it opens the next level; the finish screen offers **Next level: {title}**, **Repeat level** and **My lightning times**.
+- Nothing about the game is stored. A level is done once the person has ever finished a round of just that skill (`LightningManagement::gameProgress()`), so a single skill finished in practice counts too. They may play any level up to the first one not done; a later level done early in practice does not open the ones before it.
+- **My lightning times**, on the game page, lists every level done with its best time, the rounds played, and "Play again". Emptying the boards clears the best times shown there but sends nobody back a level.
+- A game round is an ordinary round: the same endpoints, history, trophies and personal best. The page only says `mode=game` when it finishes, which changes the buttons that come back (`LightningUI::gameResultHtml()`).
+- A skill added later becomes a level wherever its difficulty puts it, so people already past that point find it as their next level.
+
+On a page, "level" means a level of the game. The three difficulties, `level` 0, 1 and 2 in the code, are called **Beginning**, **Medium** and **Hard** (`LightningSkills::LEVELS`); their group ids are still `level_0`, `level_1`, `level_2`.
+
 ## A round
 
-1. **Choose.** Four buttons play for a leaderboard (All skills, Level 0, Level 1, Level 2), five more practise a whole category, and under them every skill has a tick box, its level, your best, "Learn it" (if it has a lesson) and "Worksheet". A button ticks exactly its skills (pressing it again clears them); ticking by hand works too. The bar above Start, which stays on screen, says what is chosen and whether it counts for a leaderboard. With exactly one skill ticked, a "Learn this trick first" button appears beside Start.
+1. **Choose.** Four buttons play for a leaderboard (All skills, Beginning, Medium, Hard), five more practise a whole category, and under them every skill has a tick box, its level, your best, "Learn it" (if it has a lesson) and "Worksheet". A button ticks exactly its skills (pressing it again clears them); ticking by hand works too. The bar above Start, which stays on screen, says what is chosen and whether it counts for a leaderboard. With exactly one skill ticked, a "Learn this trick first" button appears beside Start.
 2. **Play.** One problem in large type, a counter and a running clock. Enter submits and a right answer goes straight to the next problem. A divisibility grid shows six tiles: click, tap or press `1` to `6` to highlight, then Answer or Enter.
 3. **Wrong answers.** The card shakes and you try the same problem again. Each wrong answer adds **5 seconds** (`LightningManagement::WRONG_PENALTY_MS`). A wrong grid does not say which tiles were wrong.
 4. **Finish.** Your time, the penalties in it, whether it is a new best, and "Go again". After a leaderboard round, also your place and the top of that board.
 
-Always ten problems, dealt round-robin over the shuffled skills, so with more than ten skills ticked each problem is a different skill. With more than ten skills chosen (all of them, or Level 1 or 2), a round is ten of them drawn at random. A divisibility grid counts as one problem.
+Always ten problems, dealt round-robin over the shuffled skills, so with more than ten skills ticked each problem is a different skill. With more than ten skills chosen (all of them, or Medium or Hard), a round is ten of them drawn at random. A divisibility grid counts as one problem.
 
 The round needs JavaScript.
 
@@ -135,15 +148,15 @@ Only finished rounds are written to the database.
 There are four leaderboards, at `/lightning/leaderboard/`, each the ten best times with the viewer's own place underneath if they are not in the ten:
 
 1. **Overall**: every skill.
-2. **Level 0**: the five basic-facts skills, two problems of each.
-3. **Level 1**: all the level 1 skills.
-4. **Level 2**: all the level 2 skills.
+2. **Beginning**: the five basic-facts skills, two problems of each.
+3. **Medium**: all the level 1 skills.
+4. **Hard**: all the level 2 skills.
 
 A board is each person's best time for that exact set of skills (`LightningSkills::BOARDS`). The same time is ranked by who set it first.
 
 Everything else is practice. A round with one skill, a category, or any mix is still recorded, and the person's best for that exact set is shown to them: beside each skill and on each category button of the pick page, on the finish screen, and in their history ("All Squaring Tricks", "Multiply by 11"). No board is shown for those sets.
 
-**When a skill is added, or a skill's level is changed**, the sets change: the Overall board and the board of the level touched are the boards of the new lists, so they start empty, and so does the best for "All {category}". Older times stay in people's history as an ordinary mix.
+**When a skill is added, or a skill's level is changed**, the sets change: the Overall board and the board of the difficulty touched are the boards of the new lists, so they start empty, and so does the best for "All {category}". Older times stay in people's history as an ordinary mix.
 
 **Zeroing the boards.** Admin → Reset points and leaderboards (`admin/reset.php`) has "Zero out the lightning times" beside the points reset. Nothing is deleted: the moment is remembered (`settings.lightning_reset_at`) and boards and personal bests count only rounds since then. History and trophies keep everything. It is independent of the points reset.
 

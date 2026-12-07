@@ -315,6 +315,42 @@ final class LightningManagement {
         return array_map('intval', array_column($st->fetchAll(), 'best', 'skills'));
     }
 
+    // ---- the game -------------------------------------------------------------
+
+    /**
+     * How far a person is in the Lightning Skills Game. A level is done once
+     * they have ever finished a round of just its skill (in the game or in
+     * practice: it is the same round); a reset of the boards does not undo it.
+     * 'current' is the first level not done, from 1, which is as far as they
+     * may play (one past the last when every level is done).
+     * 'levels' has one entry per level, in order: its skill, whether it is
+     * done, how many rounds of it they have finished, and their best time
+     * since the last reset (null if none since then).
+     * @return array{current:int,done:int,levels:array<int,array{level:int,skill:string,done:bool,rounds:int,best_ms:?int}>}
+     */
+    public static function gameProgress(int $userId): array {
+        $rounds = [];
+        if (self::isAvailable()) {
+            $st = self::pdo()->prepare('SELECT skills, COUNT(*) AS n FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 GROUP BY skills');
+            $st->execute([$userId]);
+            $rounds = array_map('intval', array_column($st->fetchAll(), 'n', 'skills'));
+        }
+        $bests = self::personalBests($userId);
+        $progress = ['current' => 0, 'done' => 0, 'levels' => []];
+        foreach (LightningSkills::gameLevels() as $i => $skill) {
+            $done = ($rounds[$skill] ?? 0) > 0;
+            $progress['levels'][] = ['level' => $i + 1, 'skill' => $skill, 'done' => $done, 'rounds' => $rounds[$skill] ?? 0, 'best_ms' => $bests[$skill] ?? null];
+            $progress['done'] += (int)$done;
+            if (!$done && $progress['current'] === 0) {
+                $progress['current'] = $i + 1;
+            }
+        }
+        if ($progress['current'] === 0) {
+            $progress['current'] = count($progress['levels']) + 1;
+        }
+        return $progress;
+    }
+
     // ---- one person's history -------------------------------------------------
 
     /**

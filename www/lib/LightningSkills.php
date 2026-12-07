@@ -41,11 +41,15 @@ final class LightningSkills {
         'other' => 'Other',
     ];
 
-    /** Every skill has a 'level': 0 (the basic facts to 12), 1 (the easier tricks) or 2 (the harder ones). */
-    public const LEVELS = [0 => 'Level 0', 1 => 'Level 1', 2 => 'Level 2'];
+    /**
+     * Every skill has a 'level', its difficulty: 0 (the basic facts to 12),
+     * 1 (the easier tricks) or 2 (the harder ones). People see the names;
+     * "level" by itself, on a page, means a level of the game (gameLevels()).
+     */
+    public const LEVELS = [0 => 'Beginning', 1 => 'Medium', 2 => 'Hard'];
 
     /** The sets of skills that have a leaderboard: group id (see groups()) => the board's name. */
-    public const BOARDS = ['all' => 'Overall', 'level_0' => 'Level 0', 'level_1' => 'Level 1', 'level_2' => 'Level 2'];
+    public const BOARDS = ['all' => 'Overall', 'level_0' => 'Beginning', 'level_1' => 'Medium', 'level_2' => 'Hard'];
 
     /**
      * key => what it is, in the order they are listed (within its category) on the page. 'type' is
@@ -463,6 +467,30 @@ final class LightningSkills {
             }
         }
         return $groups;
+    }
+
+    /**
+     * The Lightning Skills Game: one level per skill, played in this order,
+     * the Beginning skills first, then Medium, then Hard (each in the order
+     * of SKILLS). Level 1 is $levels[0].
+     * @return string[] skill keys
+     */
+    public static function gameLevels(): array {
+        $keys = [];
+        foreach (array_keys(self::LEVELS) as $level) {
+            foreach (self::SKILLS as $key => $skill) {
+                if ($skill['level'] === $level) {
+                    $keys[] = $key;
+                }
+            }
+        }
+        return $keys;
+    }
+
+    /** Which level of the game a skill is, from 1; 0 if it is not a skill. */
+    public static function gameLevelOf(string $skill): int {
+        $at = array_search($skill, self::gameLevels(), true);
+        return $at === false ? 0 : $at + 1;
     }
 
     /** The id of the group that is exactly this set of skills, or null. (Two groups the same, as Level 0 and the basic facts are? The first: all, levels, categories.) */

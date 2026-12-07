@@ -163,7 +163,7 @@ function setupLightning(root) {
   function start(skills) {
     pickError.textContent = '';
     if (skills.length === 0) {
-      pickError.textContent = 'Choose a level, a category or a skill first.';
+      pickError.textContent = 'Choose Beginning, Medium, Hard, a category or a skill first.';
       show('pick');
       return;
     }
@@ -288,7 +288,8 @@ function setupLightning(root) {
     post(root.getAttribute('data-finish-url'), {
       token: finished.token,
       attempts: JSON.stringify(finished.attempts),
-      base: root.getAttribute('data-base') || ''
+      base: root.getAttribute('data-base') || '',
+      mode: root.getAttribute('data-mode') || ''      // 'game' on a level of the game: other buttons in the result
     }).then(function (reply) {
       if (!reply.ok) throw new Error(reply.message || 'This round could not be saved.');
       resultBox.innerHTML = reply.result_html;
