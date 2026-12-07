@@ -44,7 +44,13 @@ final class SitePages {
             } elseif (in_array(SiteResolver::parseSitePath((string)$resolved['path'])['page'] ?? '', self::SHARED_PAGES, true)) {
                 // The same boards and lightning pages as on every site; like the sites, for signed-in people only,
                 // except the Lightning Skills Game, which a guest may play (every level open, no time saved).
-                if (!current_user() && SiteResolver::parseSitePath((string)$resolved['path'])['page'] !== 'lightning_game') {
+                $sharedPage = SiteResolver::parseSitePath((string)$resolved['path'])['page'];
+                if (!current_user() && $sharedPage === 'lightning') {
+                    // Practice needs an account; signed out, /lightning/ goes to the game instead of the login form.
+                    header('Location: ' . SiteResolver::lightningGameUrl(''));
+                    return;
+                }
+                if (!current_user() && $sharedPage !== 'lightning_game') {
                     header('Location: /login.php?next=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? '/' . trim((string)$resolved['path'], '/') . '/')));
                     return;
                 }
