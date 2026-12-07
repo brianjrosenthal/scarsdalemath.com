@@ -328,12 +328,38 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 .leaderboard.lt-mini li { padding: .3rem .1rem; gap: .5rem; font-size: 1rem; }
 .leaderboard.lt-mini .lb-rank { width: 1.6rem; height: 1.6rem; line-height: 1.6rem; font-size: 1rem; }
 .leaderboard.lt-mini .lb-points b { font-size: 1.1rem; }
-.front-buttons { display: grid; gap: 1.1rem; margin: 2rem 0 3rem; }
-.front-buttons a { display: flex; flex-direction: column; gap: .3rem; text-decoration: none; text-align: center; padding: 1.6rem 1.2rem; border-radius: 1.1rem; background: var(--accent); color: var(--paper); border: 2px solid var(--accent); }
-.front-buttons a:hover { filter: brightness(1.08); color: var(--paper); }
-.front-buttons b { font-family: 'DM Serif Text', Georgia, serif; font-weight: 400; font-size: clamp(1.7rem, 6vw, 2.4rem); line-height: 1.15; }
-.front-buttons span { font-size: 1.05rem; opacity: .92; }
-.site-main.front h1 { text-align: center; }
+/* The front page: a storm (dragon, unicorn, a bolt of lightning) behind the title, then three big buttons.
+   It keeps its own night-sky colours in light and dark mode alike. */
+.front-hero { position: relative; overflow: hidden; margin: 1.2rem 0 0; padding: clamp(7.5rem, 30vw, 12rem) 1.2rem 2.2rem; border-radius: 1.6rem; text-align: center; color: #fff;
+  background: radial-gradient(120% 90% at 50% 0%, #6a3fd0 0%, #33206f 45%, #120b33 100%); box-shadow: 0 .6rem 1.6rem rgba(18, 11, 51, .35); }
+.front-sky { position: absolute; inset: 0; pointer-events: none; }
+.front-bolt { position: absolute; top: -.6rem; left: 50%; height: clamp(8.5rem, 34vw, 13.5rem); transform: translateX(-50%); fill: #ffd83a; filter: drop-shadow(0 0 1.1rem rgba(255, 216, 58, .85)); animation: front-flash 4.5s infinite; }
+.front-dragon, .front-unicorn { position: absolute; top: clamp(.6rem, 3vw, 1.6rem); font-size: clamp(4.2rem, 21vw, 9rem); line-height: 1; filter: drop-shadow(0 .4rem .8rem rgba(0, 0, 0, .45)); animation: front-float 5s ease-in-out infinite; }
+.front-dragon { left: clamp(.4rem, 5vw, 3rem); }
+.front-unicorn { right: clamp(.4rem, 5vw, 3rem); animation-delay: -2.5s; }
+.front-sky i { position: absolute; width: .32rem; height: .32rem; border-radius: 50%; background: #fff; opacity: .8; animation: front-twinkle 3s ease-in-out infinite; }
+.front-sky i:nth-of-type(1) { top: 12%; left: 34%; } .front-sky i:nth-of-type(2) { top: 30%; left: 8%; animation-delay: -1s; }
+.front-sky i:nth-of-type(3) { top: 22%; left: 68%; animation-delay: -2s; } .front-sky i:nth-of-type(4) { top: 55%; left: 92%; animation-delay: -.5s; }
+.front-sky i:nth-of-type(5) { top: 70%; left: 5%; animation-delay: -1.5s; } .front-sky i:nth-of-type(6) { top: 8%; left: 88%; animation-delay: -2.5s; }
+.site-main.front .front-hero h1 { position: relative; margin: 0; text-align: center; color: #fff; font-size: clamp(2.6rem, 11vw, 4.6rem); line-height: 1.05; text-shadow: 0 0 1.4rem rgba(255, 216, 58, .55), 0 .15rem 0 #120b33; }
+.front-tagline { position: relative; margin: .7rem 0 0; font-weight: 700; font-size: clamp(1.1rem, 4.2vw, 1.5rem); color: #ffd83a; }
+@keyframes front-float { 50% { transform: translateY(-.7rem) rotate(-3deg); } }
+@keyframes front-flash { 0%, 86%, 100% { opacity: 1; } 88% { opacity: .25; } 90% { opacity: 1; } 92% { opacity: .4; } 94% { opacity: 1; } }
+@keyframes front-twinkle { 50% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .front-bolt, .front-dragon, .front-unicorn, .front-sky i { animation: none; } }
+
+.front-buttons { display: grid; gap: 1.1rem; margin: 1.4rem 0 3rem; }
+@media (min-width: 46rem) { .front-buttons { grid-template-columns: repeat(3, 1fr); } }
+.front-buttons a { display: flex; flex-direction: column; align-items: center; gap: .3rem; text-decoration: none; text-align: center; padding: 1.4rem 1.1rem 1.6rem; border-radius: 1.3rem; color: #fff; box-shadow: 0 .35rem 0 rgba(0, 0, 0, .28); transition: transform .12s, box-shadow .12s; }
+.front-buttons a:hover, .front-buttons a:focus-visible { color: #fff; transform: translateY(-.25rem); box-shadow: 0 .6rem 0 rgba(0, 0, 0, .28); }
+.front-buttons a:active { transform: translateY(.15rem); box-shadow: 0 .15rem 0 rgba(0, 0, 0, .28); }
+.front-buttons .front-puzzles { background: linear-gradient(160deg, #1f8a5b, #14613f); }
+.front-buttons .front-game { background: linear-gradient(160deg, #6a3fd0, #3f2496); }
+.front-buttons .front-practice { background: linear-gradient(160deg, #c2410c, #96300a); }
+.front-buttons em { font-style: normal; font-size: 2.8rem; line-height: 1.1; }
+.front-buttons b { font-family: 'DM Serif Text', Georgia, serif; font-weight: 400; font-size: clamp(1.6rem, 5vw, 2rem); line-height: 1.15; }
+.front-buttons span { font-size: 1.02rem; opacity: .95; }
+@media (prefers-reduced-motion: reduce) { .front-buttons a { transition: none; } }
 .lt-level-card { border: 2px solid var(--ink); border-radius: 1rem; padding: 1.1rem 1.4rem 1.2rem; background: var(--soft); margin: 1rem 0 2rem; }
 .lt-level-card h2 { margin: 0 0 .8rem; }
 .lt-level-number { margin: 0 0 .3rem; color: var(--muted); font-weight: 700; }

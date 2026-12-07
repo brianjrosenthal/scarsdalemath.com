@@ -589,11 +589,11 @@ final class SiteUI {
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
            . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>'
-           . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
+           . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         // Signed out here only on the Lightning Skills Game, which a guest may play.
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">'
-           . (current_user() ? '<a href="/logout.php">Log out</a>' : '<a href="/login.php">Log in</a>') . '</span></footer>';
+           . (current_user() ? '<a href="/manage/">Manage</a><a href="/logout.php">Log out</a>' : '<a href="/login.php">Log in</a>') . '</span></footer>';
         echo ApplicationUI::jsScript('/main.js') . '</body></html>';
     }
 
@@ -607,11 +607,17 @@ final class SiteUI {
         echo self::headHtml($appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a></header>';
         echo '<main class="site-main front">' . self::newTrophiesHtml(TrophyManagement::takeFlash());
-        echo '<h1>' . self::h($appTitle) . '</h1>';
+        // The storm: a dragon, a unicorn and a bolt of lightning behind the title. Decoration only.
+        echo '<div class="front-hero"><div class="front-sky" aria-hidden="true">'
+           . '<svg class="front-bolt" viewBox="0 0 120 260"><path d="M78 0 18 138h38L30 260l76-156H66L96 0z"/></svg>'
+           . '<span class="front-dragon">🐉</span><span class="front-unicorn">🦄</span>'
+           . '<i></i><i></i><i></i><i></i><i></i><i></i></div>'
+           . '<h1>' . self::h($appTitle) . '</h1>'
+           . '<p class="front-tagline">Tame the puzzles. Ride the lightning.</p></div>';
         echo '<nav class="front-buttons" aria-label="Where to go">'
-           . '<a href="/puzzles/"><b>Puzzles</b><span>Solve puzzles written for kids, and get your own.</span></a>'
-           . '<a href="' . self::h(SiteResolver::lightningGameUrl('')) . '"><b>Lightning Skills Game</b><span>Learn the tricks one level at a time.</span></a>'
-           . '<a href="' . self::h(SiteResolver::lightningUrl('')) . '"><b>Lightning Skills Practice</b><span>Pick any skills and race the clock.</span></a>'
+           . '<a class="front-puzzles" href="/puzzles/"><em aria-hidden="true">🧩</em><b>Puzzles</b><span>Solve puzzles written for kids, and get your own.</span></a>'
+           . '<a class="front-game" href="' . self::h(SiteResolver::lightningGameUrl('')) . '"><em aria-hidden="true">⚡</em><b>Lightning Skills Game</b><span>Learn the tricks one level at a time.</span></a>'
+           . '<a class="front-practice" href="' . self::h(SiteResolver::lightningUrl('')) . '"><em aria-hidden="true">⏱️</em><b>Lightning Skills Practice</b><span>Pick any skills and race the clock.</span></a>'
            . '</nav>';
         echo '</main>';
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">';
@@ -631,7 +637,7 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>' . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
+           . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>' . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
         echo '<main class="site-main">';
         echo '<h1>' . self::h($appTitle) . '</h1>';
         echo '<p>Puzzles written by kids, for anyone who enjoys figuring things out. Pick a site, grab a pencil and some scrap paper, and try one.</p>';
