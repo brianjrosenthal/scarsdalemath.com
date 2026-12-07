@@ -37,8 +37,9 @@ require_once __DIR__ . '/Slugger.php';
  */
 final class SiteResolver {
 
+    /** The main host for this request: MAIN_HOST, or the one of MAIN_HOST_ALIASES the visitor is on (main_host() in config.php). */
     public static function mainHost(): string {
-        return defined('MAIN_HOST') ? strtolower(trim((string)MAIN_HOST)) : '';
+        return function_exists('main_host') ? main_host() : (defined('MAIN_HOST') ? strtolower(trim((string)MAIN_HOST)) : '');
     }
 
     /** True when {slug}.$mainHost can exist at all: a real main host is configured. */

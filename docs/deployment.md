@@ -154,6 +154,30 @@ A sign-in on `scarsdalemath.com` is shared with every subdomain (the session
 cookie's Domain is the main host), so a child who logs in on the main site
 sees the owner bar on their own subdomain.
 
+## 5a. A second name for the whole site (e.g. icecreammath.com)
+
+The site can answer under another domain as well, with nothing added at
+DreamHost: the Worker carries the bare domain and its subdomains to the
+main host just as it carries `*.scarsdalemath.com`.
+
+1. Register the domain at Cloudflare (or add it as a zone there).
+2. **DNS** for it: two proxied records, `AAAA` `@` → `100::` and `AAAA` `*` →
+   `100::`. (`100::` is a placeholder that goes nowhere; the Worker answers.)
+3. **Worker → Settings → Domains & Routes**: add the routes
+   `icecreammath.com/*` and `*.icecreammath.com/*`, zone `icecreammath.com`.
+   Leave `ORIGIN_HOST` as `scarsdalemath.com`.
+4. Paste the current `deploy/cloudflare-worker/worker.js` into the Worker and
+   deploy it (it sends `www.` of any name to the bare name).
+5. In the secrets directory's `config.local.php` add
+   `define('MAIN_HOST_ALIASES', 'icecreammath.com');` and deploy.
+
+A visitor on `icecreammath.com` or `eve.icecreammath.com` then stays on that
+name: links, children's subdomains and canonical addresses use it
+(`main_host()` in `config.php`). A sign-in is per name: someone signed in on
+`scarsdalemath.com` signs in again on `icecreammath.com`. Without step 5 the
+new name still loads, but as though it were `scarsdalemath.com`: its links to
+children's sites lead there.
+
 ## 6. The puzzle writer ("Write me a puzzle")
 
 The button starts `lib/puzzlegen/generate_puzzle.py` in the background. It

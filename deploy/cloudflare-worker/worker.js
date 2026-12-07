@@ -1,5 +1,8 @@
 // Cloudflare Worker that serves every {slug}.scarsdalemath.com from the
-// DreamHost server, which only knows the main hostname.
+// DreamHost server, which only knows the main hostname. It also serves the
+// site's other names (MAIN_HOST_ALIASES in config.local.php, e.g.
+// icecreammath.com): bind it to that domain's routes too, both
+// icecreammath.com/* and *.icecreammath.com/*, and it carries them the same way.
 //
 // DreamHost's managed hosting cannot host a wildcard domain, so Cloudflare
 // terminates TLS for *.scarsdalemath.com (Universal SSL) and this Worker,
@@ -24,9 +27,10 @@ export default {
     if (!originHost) {
       return new Response('Worker is missing the ORIGIN_HOST variable.', { status: 500 });
     }
-    // www is the main site, not a child's subdomain.
-    if (host === 'www.' + originHost) {
-      return Response.redirect('https://' + originHost + url.pathname + url.search, 301);
+    // www is the main site, not a child's subdomain: www.scarsdalemath.com
+    // goes to scarsdalemath.com, www.icecreammath.com to icecreammath.com.
+    if (host.startsWith('www.')) {
+      return Response.redirect('https://' + host.slice(4) + url.pathname + url.search, 301);
     }
 
     const origin = new URL(url.toString());

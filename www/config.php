@@ -26,12 +26,45 @@ function request_host(): string {
     return $host;
 }
 
+// Which main host $requestHost belongs to. The site can answer under more
+// than one name: MAIN_HOST, and each of MAIN_HOST_ALIASES (config.local.php,
+// e.g. 'icecreammath.com'; several separated by commas). A request on an
+// alias, or on a subdomain of one, is answered as though that alias were the
+// main host, so its links, its children's subdomains and its cookies all
+// stay on the name the visitor came by. Anything else gets $main.
+function main_host_for(string $requestHost, string $main, $aliases): string {
+    $main = strtolower(trim($main));
+    $h = strtolower(trim($requestHost));
+    foreach (is_array($aliases) ? $aliases : explode(',', (string)$aliases) as $alias) {
+        $alias = strtolower(trim((string)$alias));
+        if ($alias !== '' && ($h === $alias || substr($h, -strlen('.' . $alias)) === '.' . $alias)) {
+            return $alias;
+        }
+    }
+    return $main;
+}
+
+// The main host for this request: MAIN_HOST, or the alias the visitor is on.
+function main_host(): string {
+    static $main = null;
+    if ($main === null) {
+        $main = main_host_for(
+            PHP_SAPI === 'cli' ? '' : request_host(),
+            defined('MAIN_HOST') ? (string)MAIN_HOST : '',
+            defined('MAIN_HOST_ALIASES') ? MAIN_HOST_ALIASES : ''
+        );
+    }
+    return $main;
+}
+
 // Cookie Domain attribute for this request: the main host (so a login on
 // scarsdalemath.com is shared with every {slug}.scarsdalemath.com) when the
 // request is on it or one of its subdomains, else '' (a host-only cookie: a
 // custom domain must not be given a Domain the browser would reject).
+// A sign-in is not shared between MAIN_HOST and an alias: browsers keep
+// each domain's cookies apart.
 function cookie_domain(): string {
-    $main = defined('MAIN_HOST') ? strtolower(trim((string)MAIN_HOST)) : '';
+    $main = main_host();
     if ($main === '' || $main === 'localhost' || $main === '127.0.0.1') {
         return '';
     }

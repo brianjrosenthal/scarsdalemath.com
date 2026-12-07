@@ -236,12 +236,18 @@ final class SiteManagement {
             if ($domainNorm === null) {
                 throw new InvalidArgumentException('Domain must be a bare hostname like puzzles.example.org.');
             }
-            $mainHost = defined('MAIN_HOST') ? strtolower(trim((string)MAIN_HOST)) : '';
-            if ($domainNorm === $mainHost || $domainNorm === 'www.' . $mainHost) {
-                throw new InvalidArgumentException('That is the main site\'s hostname; a custom domain must be a different one.');
-            }
-            if ($mainHost !== '' && substr($domainNorm, -strlen('.' . $mainHost)) === '.' . $mainHost) {
-                throw new InvalidArgumentException('Addresses ending in .' . $mainHost . ' come from the URL name; change that instead and leave the custom domain for a different domain.');
+            // Neither the main host nor any other name the site answers to (MAIN_HOST_ALIASES).
+            $mainHosts = array_filter(array_map(static fn($h): string => strtolower(trim((string)$h)), array_merge(
+                [defined('MAIN_HOST') ? (string)MAIN_HOST : ''],
+                defined('MAIN_HOST_ALIASES') ? (is_array(MAIN_HOST_ALIASES) ? MAIN_HOST_ALIASES : explode(',', (string)MAIN_HOST_ALIASES)) : []
+            )));
+            foreach ($mainHosts as $mainHost) {
+                if ($domainNorm === $mainHost || $domainNorm === 'www.' . $mainHost) {
+                    throw new InvalidArgumentException('That is the main site\'s hostname; a custom domain must be a different one.');
+                }
+                if (substr($domainNorm, -strlen('.' . $mainHost)) === '.' . $mainHost) {
+                    throw new InvalidArgumentException('Addresses ending in .' . $mainHost . ' come from the URL name; change that instead and leave the custom domain for a different domain.');
+                }
             }
             $other = self::findByDomain($domainNorm);
             if ($other && (int)$other['id'] !== $siteId) {

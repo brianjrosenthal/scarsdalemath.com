@@ -185,4 +185,36 @@ final class SiteResolverTest extends TestCase
         $this->assertNull(SiteResolver::parseSitePath('puzzles/a/b'));
         $this->assertNull(SiteResolver::parseSitePath('about/more'));
     }
+
+    public function testTheSiteCanAnswerToASecondMainHost(): void
+    {
+        $aliases = 'icecreammath.com, Example.org';
+        foreach ([
+            'scarsdalemath.com' => 'scarsdalemath.com',
+            'eve.scarsdalemath.com' => 'scarsdalemath.com',
+            'icecreammath.com' => 'icecreammath.com',
+            'www.icecreammath.com' => 'icecreammath.com',
+            'eve.icecreammath.com' => 'icecreammath.com',
+            'EVE.IceCreamMath.com' => 'icecreammath.com',
+            'example.org' => 'example.org',
+            'noticecreammath.com' => 'scarsdalemath.com',
+            'icecreammath.com.evil.test' => 'scarsdalemath.com',
+            'puzzles.somewhere.test' => 'scarsdalemath.com',
+            '' => 'scarsdalemath.com',
+        ] as $host => $main) {
+            $this->assertSame($main, main_host_for((string)$host, 'ScarsdaleMath.com', $aliases), "'$host'");
+        }
+        $this->assertSame('icecreammath.com', main_host_for('eve.icecreammath.com', 'scarsdalemath.com', ['icecreammath.com']));
+        $this->assertSame('scarsdalemath.com', main_host_for('icecreammath.com', 'scarsdalemath.com', ''), 'no aliases configured');
+
+        // On the alias, a child's subdomain is of the alias, and the other name's subdomain is not a site there.
+        $eve = ['id' => 1, 'slug' => 'eve', 'domain' => null];
+        $bySlug = static fn(string $slug): ?array => $slug === 'eve' ? $eve : null;
+        $none = static fn(string $domain): ?array => null;
+        $onAlias = SiteResolver::resolve('eve.icecreammath.com', '', $bySlug, $none, main_host_for('eve.icecreammath.com', 'scarsdalemath.com', $aliases));
+        $this->assertSame([true, 'eve'], [$onAlias['is_subdomain'], $onAlias['site']['slug']]);
+        $this->assertSame('eve.icecreammath.com', SiteResolver::subdomainHostFor($eve, 'icecreammath.com', true));
+        $front = SiteResolver::resolve('icecreammath.com', '', $bySlug, $none, main_host_for('icecreammath.com', 'scarsdalemath.com', $aliases));
+        $this->assertNull($front['site'], 'the alias itself is the front page');
+    }
 }

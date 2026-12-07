@@ -18,6 +18,12 @@ define('APP_NAME', 'Math Puzzles');
 // behaves like the main one.
 define('MAIN_HOST', 'scarsdalemath.com');
 
+// Other names the whole site also answers to, separated by commas (optional).
+// A visitor on icecreammath.com, or on eve.icecreammath.com, stays on that
+// name: links, children's subdomains and the sign-in cookie all use it. Each
+// needs its two routes on the Cloudflare Worker (docs/deployment.md).
+// define('MAIN_HOST_ALIASES', 'icecreammath.com');
+
 // Subdomain sites ({slug}.MAIN_HOST) reach this server through a Cloudflare
 // Worker (deploy/cloudflare-worker/) that fetches https://MAIN_HOST and passes
 // the visitor's hostname in an X-Forwarded-Host header. That header is trusted
