@@ -16,9 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['ok' => false, 'message' => 'Start a round from the lightning page.']);
     exit;
 }
-if (!current_user()) {
+// Signed out, only a level of the Lightning Skills Game can be played (and its time is not saved).
+if (!current_user() && !LightningManagement::guestMayPlay(LightningSkills::selection($_POST['skills'] ?? []))) {
     http_response_code(403);
-    echo json_encode(['ok' => false, 'message' => 'Please sign in again.']);
+    echo json_encode(['ok' => false, 'message' => 'Please sign in to play that.']);
     exit;
 }
 require_csrf();

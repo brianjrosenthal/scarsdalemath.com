@@ -42,8 +42,9 @@ final class SitePages {
                 // "Puzzles": every public site. ('puzzles' is a reserved slug, so no site can be called that.)
                 SiteUI::directoryPage(SiteManagement::listPublicSitesForDirectory());
             } elseif (in_array(SiteResolver::parseSitePath((string)$resolved['path'])['page'] ?? '', self::SHARED_PAGES, true)) {
-                // The same boards and lightning pages as on every site; like the sites, for signed-in people only.
-                if (!current_user()) {
+                // The same boards and lightning pages as on every site; like the sites, for signed-in people only,
+                // except the Lightning Skills Game, which a guest may play (every level open, no time saved).
+                if (!current_user() && SiteResolver::parseSitePath((string)$resolved['path'])['page'] !== 'lightning_game') {
                     header('Location: /login.php?next=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? '/' . trim((string)$resolved['path'], '/') . '/')));
                     return;
                 }

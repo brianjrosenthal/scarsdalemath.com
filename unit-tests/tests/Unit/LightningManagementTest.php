@@ -487,4 +487,57 @@ final class LightningManagementTest extends TestCase
         }
         $this->assertStringContainsString('no skill by that name', LightningUI::learnHtml('', 'bogus'));
     }
+
+    public function testAGuestPlaysAnyLevelOfTheGameAndNothingIsSaved(): void
+    {
+        $_SESSION['csrf_token'] = 'token';
+        $levels = LightningSkills::gameLevels();
+        $total = count($levels);
+
+        // Only one level of the game: one skill.
+        $this->assertTrue(LightningManagement::guestMayPlay([$levels[10]]));
+        $this->assertFalse(LightningManagement::guestMayPlay([$levels[0], $levels[1]]));
+        $this->assertFalse(LightningManagement::guestMayPlay([]));
+        $this->assertFalse(LightningManagement::guestMayPlay(['bogus']));
+
+        // Every level is open, and nothing points at a page that needs an account.
+        $map = LightningUI::gameHtml('', 0);
+        $this->assertStringContainsString('without signing in', $map);
+        $this->assertStringContainsString('href="/login.php?next=%2Flightning%2Fgame%2F"', $map);
+        $this->assertSame($total, substr_count($map, '>Play</a>'));
+        $this->assertStringNotContainsString('lightning/history', $map);
+        $last = LightningUI::gameHtml('', 0, $total);
+        $this->assertStringContainsString('<h1>Level ' . $total . ': ', $last);
+        $this->assertStringContainsString('data-lightning', $last);
+        $this->assertStringContainsString('name="skills[]" value="' . $levels[$total - 1] . '" checked', $last);
+        $this->assertStringNotContainsString('lightning/learn/', $last);
+        $this->assertStringNotContainsString('lightning/leaderboard/', $last);
+        $this->assertStringContainsString('There is no level ' . ($total + 1), LightningUI::gameHtml('', 0, $total + 1));
+
+        // A guest's round is checked and timed like any other, and kept nowhere.
+        $store = [];
+        $round = LightningManagement::startRound(null, [$levels[2]], $store, 1000.0);
+        $attempts = array_merge([['i' => 0, 'a' => '999999999']], $this->rightAnswers($store, $round['token']));
+        try {
+            LightningManagement::finishRound($this->eve, $round['token'], $attempts, $store, 1030.0);
+            $this->fail('a guest\'s round is not somebody else\'s to finish');
+        } catch (InvalidArgumentException $e) {
+        }
+        $result = LightningManagement::finishRound(null, $round['token'], $attempts, $store, 1030.0);
+        $this->assertSame([35000, 1, false, true], [$result['time_ms'], $result['wrong'], $result['saved'], $result['guest']]);
+        $this->assertSame(0, (int)pdo()->query('SELECT COUNT(*) FROM lightning_rounds')->fetchColumn());
+
+        $html = LightningUI::gameResultHtml('', $result, 0);
+        $this->assertStringContainsString('35.0 s', $html);
+        $this->assertStringContainsString('not saved', $html);
+        $this->assertStringContainsString('href="/lightning/game/?level=4">Next level: ' . LightningSkills::SKILLS[$levels[3]]['title'], $html);
+        $this->assertStringContainsString('Repeat level', $html);
+        $this->assertStringContainsString('>All levels</a>', $html);
+        $this->assertStringNotContainsString('My lightning times', $html);
+
+        // And a signed-in person's round cannot be finished by a guest.
+        $mine = LightningManagement::startRound($this->eve, [$levels[0]], $store, 1000.0);
+        $this->expectException(InvalidArgumentException::class);
+        LightningManagement::finishRound(null, $mine['token'], $this->rightAnswers($store, $mine['token']), $store, 1030.0);
+    }
 }

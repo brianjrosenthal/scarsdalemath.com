@@ -85,15 +85,23 @@ final class LightningManagement {
         return hash('sha256', $salt . ':' . $index . ':' . $normalizedAnswer);
     }
 
+    /** What someone who is not signed in may play: one level of the Lightning Skills Game, so one skill. */
+    public static function guestMayPlay(array $skills): bool {
+        $skills = LightningSkills::selection($skills);
+        return count($skills) === 1 && LightningSkills::gameLevelOf($skills[0]) > 0;
+    }
+
     /**
      * Deal a round and remember it in $store (the session).
      *
+     * @param ?UserContext $ctx null for a guest: someone not signed in, who may play a level of the game
+     *                          (guestMayPlay()) but whose time finishRound() will not save
      * @param string[] $skills what was ticked
      * @param array    $store  the session, or an array standing in for it
      * @return array{token:string,salt:string,skills:string,problems:array<int,array{type:string,prompt:string,choices?:string[],hash:string}>}
      *         what the browser may know: no answers
      */
-    public static function startRound(UserContext $ctx, array $skills, array &$store, ?float $now = null): array {
+    public static function startRound(?UserContext $ctx, array $skills, array &$store, ?float $now = null): array {
         $skills = LightningSkills::selection($skills);
         if ($skills === []) {
             throw new InvalidArgumentException('Pick at least one skill.');
@@ -109,7 +117,7 @@ final class LightningManagement {
         );
         $open = array_slice($open, -(self::MAX_OPEN_ROUNDS - 1), null, true);
         $open[$token] = [
-            'user_id' => $ctx->id,
+            'user_id' => $ctx->id ?? 0,         // 0: nobody signed in (a guest playing a level of the game)
             'skills' => LightningSkills::setKey($skills),
             'problems' => $problems,
             'started' => $now,
@@ -141,10 +149,10 @@ final class LightningManagement {
      *               is_best:bool,previous_best_ms:?int,place:?int,trophies:array}
      * @throws InvalidArgumentException when the round cannot be counted (the message says why)
      */
-    public static function finishRound(UserContext $ctx, string $token, array $attempts, array &$store, ?float $now = null): array {
+    public static function finishRound(?UserContext $ctx, string $token, array $attempts, array &$store, ?float $now = null): array {
         $now = $now ?? microtime(true);
         $round = $store[self::STORE_KEY][$token] ?? null;
-        if (!is_array($round) || (int)$round['user_id'] !== $ctx->id) {
+        if (!is_array($round) || (int)$round['user_id'] !== ($ctx->id ?? 0)) {
             throw new InvalidArgumentException('That round is not under way any more. Start a new one.');
         }
         if ($now - (float)$round['started'] > self::ROUND_EXPIRES_SECONDS) {
@@ -184,8 +192,10 @@ final class LightningManagement {
         $result = [
             'skills' => $skills, 'time_ms' => $timeMs, 'elapsed_ms' => $elapsedMs, 'wrong' => $wrong,
             'saved' => false, 'round_id' => 0, 'is_best' => false, 'previous_best_ms' => null, 'place' => null, 'trophies' => [],
+            'guest' => $ctx === null,
         ];
-        if (!self::isAvailable()) {
+        // Nobody signed in: the round is checked and timed like any other, and kept nowhere.
+        if ($ctx === null || !self::isAvailable()) {
             return $result;
         }
 

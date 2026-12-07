@@ -591,7 +591,9 @@ final class SiteUI {
            . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>'
            . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
-        echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links"><a href="/logout.php">Log out</a></span></footer>';
+        // Signed out here only on the Lightning Skills Game, which a guest may play.
+        echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">'
+           . (current_user() ? '<a href="/logout.php">Log out</a>' : '<a href="/login.php">Log in</a>') . '</span></footer>';
         echo ApplicationUI::jsScript('/main.js') . '</body></html>';
     }
 

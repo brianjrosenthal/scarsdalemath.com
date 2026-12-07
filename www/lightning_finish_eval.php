@@ -19,11 +19,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['ok' => false, 'message' => 'Finish a round from the lightning page.']);
     exit;
 }
-if (!current_user()) {
-    http_response_code(403);
-    echo json_encode(['ok' => false, 'message' => 'Please sign in again.']);
-    exit;
-}
 require_csrf();
 
 // The site the round was played inside ('' or '/{slug}'), for the links in the result.
@@ -34,15 +29,17 @@ if (preg_match('#^(/[a-z0-9-]+)?$#', $basePath) !== 1) {
 $attempts = json_decode((string)($_POST['attempts'] ?? ''), true);
 
 try {
-    $ctx = UserContext::getLoggedInUserContext();
+    // No one signed in: a guest's level of the game (lightning_start_eval.php let it start). Checked the same, not saved.
+    $ctx = current_user() ? UserContext::getLoggedInUserContext() : null;
+    $me = $ctx->id ?? 0;
     $result = LightningManagement::finishRound($ctx, (string)($_POST['token'] ?? ''), is_array($attempts) ? $attempts : [], $_SESSION);
     echo json_encode([
         'ok' => true,
         'time_ms' => $result['time_ms'],
         'is_best' => $result['saved'] && $result['is_best'],
-        'result_html' => ($_POST['mode'] ?? '') === 'game'
-            ? LightningUI::gameResultHtml($basePath, $result, $ctx->id)
-            : LightningUI::resultHtml($basePath, $result, $ctx->id),
+        'result_html' => ($_POST['mode'] ?? '') === 'game' || $ctx === null
+            ? LightningUI::gameResultHtml($basePath, $result, $me)
+            : LightningUI::resultHtml($basePath, $result, $me),
         'trophies' => array_map(static fn(array $t): array => [
             'title' => $t['title'], 'how' => $t['how'], 'icon_svg' => SiteUI::trophyIconSvg($t['icon'], (int)($t['number'] ?? 0)),
         ], $result['trophies']),
