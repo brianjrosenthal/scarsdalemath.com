@@ -3,8 +3,6 @@
 // team's points. Evaluates to admin/teams_eval.php.
 require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/TeamManagement.php';
-require_once __DIR__ . '/../lib/LeaderboardManagement.php';
-require_once __DIR__ . '/../lib/LightningManagement.php';
 require_once __DIR__ . '/../lib/UserManagement.php';
 require_once __DIR__ . '/../lib/Avatars.php';
 Application::init();
@@ -106,35 +104,5 @@ usort($users, static fn(array $a, array $b): int => strcasecmp($a['first_name'] 
     </form>
   <?php endif; ?>
 </div>
-<div class="card">
-  <h3>Start a new round</h3>
-  <p>Put everyone, and so every team, back to 0 points.</p>
-  <ul class="small">
-    <li>Nothing is deleted. Puzzles, answers, the ticks on solved puzzles, explanations and trophies all stay.</li>
-    <li>From then on, points come only from puzzles someone solves for the first time. A puzzle they had already solved earns nothing again.</li>
-    <li>It cannot be undone from here.</li>
-  </ul>
-  <?php $resetAt = LeaderboardManagement::pointsResetAt(); ?>
-  <p class="small"><?= $resetAt !== '' ? 'Points were last zeroed on ' . h(date('F j, Y \\a\\t g:i a', strtotime($resetAt))) . ' (server time).' : 'Points have never been zeroed.' ?></p>
-  <form method="post" action="/admin/points_reset_eval.php">
-    <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
-    <button type="submit" class="button danger" data-confirm="Put everyone back to 0 points and start a new round? This cannot be undone.">Zero out the points</button>
-  </form>
-</div>
-<div class="card">
-  <h3>Zero out the lightning times</h3>
-  <p>Empty every lightning arithmetic board, so everyone races for the top again.</p>
-  <ul class="small">
-    <li>Nothing is deleted. Each person's lightning history and their trophies stay.</li>
-    <li>From then on, the boards and "your best" show only rounds played after this moment.</li>
-    <li>It is separate from the points above: zeroing one leaves the other alone.</li>
-    <li>It cannot be undone from here.</li>
-  </ul>
-  <?php $lightningResetAt = LightningManagement::timesResetAt(); ?>
-  <p class="small"><?= $lightningResetAt !== '' ? 'The lightning boards were last emptied on ' . h(date('F j, Y \\a\\t g:i a', strtotime($lightningResetAt))) . ' (server time).' : 'The lightning boards have never been emptied.' ?></p>
-  <form method="post" action="/admin/lightning_reset_eval.php">
-    <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
-    <button type="submit" class="button danger" data-confirm="Empty every lightning board and start again? This cannot be undone.">Zero out the lightning times</button>
-  </form>
-</div>
+<p class="small">To put the points or the lightning boards back to zero, go to <a href="/admin/reset.php">Reset points and leaderboards</a>.</p>
 <?php footer_html(); ?>

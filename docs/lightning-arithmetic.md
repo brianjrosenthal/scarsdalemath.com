@@ -145,7 +145,7 @@ Everything else is practice. A round with one skill, a category, or any mix is s
 
 **When a skill is added, or a skill's level is changed**, the sets change: the Overall board and the board of the level touched are the boards of the new lists, so they start empty, and so does the best for "All {category}". Older times stay in people's history as an ordinary mix.
 
-**Zeroing the boards.** Admin → Teams has "Zero out the lightning times" beside the points reset. Nothing is deleted: the moment is remembered (`settings.lightning_reset_at`) and boards and personal bests count only rounds since then. History and trophies keep everything. It is independent of the points reset.
+**Zeroing the boards.** Admin → Reset points and leaderboards (`admin/reset.php`) has "Zero out the lightning times" beside the points reset. Nothing is deleted: the moment is remembered (`settings.lightning_reset_at`) and boards and personal bests count only rounds since then. History and trophies keep everything. It is independent of the points reset.
 
 ## History
 
