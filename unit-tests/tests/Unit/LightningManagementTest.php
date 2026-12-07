@@ -273,7 +273,7 @@ final class LightningManagementTest extends TestCase
             LightningManagement::trophyCounts($this->eve->id)
         );
         $won = array_column(TrophyManagement::award($this->eve, $this->eve->id), 'key');
-        $this->assertSame(['lightning_1', 'lightning_10', 'lightning_clean', 'lightning_all_quick', 'lightning_kid'], $won);
+        $this->assertSame(['lightning_1', 'lightning_10', 'lightning_clean', 'lightning_all_quick', 'game_first', 'game_podium', 'game_record', 'lightning_kid'], $won);
 
         $shelf = array_column(TrophyManagement::shelfFor($this->eve->id), null, 'key');
         $this->assertTrue($shelf['lightning_10']['won']);
@@ -575,5 +575,74 @@ final class LightningManagementTest extends TestCase
         $map = LightningUI::gameHtml('/eve', $this->eve->id);
         $this->assertStringNotContainsString('>Practice</a>', $map);
         $this->assertStringContainsString('<a class="big-button plain" href="/eve/lightning/learn/?skill=times_11">Learn this skill</a></p></div>', $map);
+    }
+
+    public function testTheGameHasItsOwnTrophies(): void
+    {
+        $levels = LightningSkills::gameLevels();
+        $none = LightningManagement::gameTrophyCounts($this->eve->id);
+        $this->assertSame([0, count($levels), 0, 0, 0], [$none['game_levels'], $none['game_levels_of'], $none['game_streak'], $none['game_podiums'], $none['game_firsts']]);
+        $this->assertSame(count($levels), $none['game_level_0_of'] + $none['game_level_1_of'] + $none['game_level_2_of']);
+        $this->assertSame(9, $none['game_level_0_of']);
+        $this->assertSame(8, $none['game_cat_divisibility_of']);
+
+        // Eve: the first Beginning level on three days running (the third before 8 in the morning), each time
+        // faster, the last by more than 10 seconds; a wrong answer only on the first day.
+        $this->recorded($this->eve, $levels[0], 60000, '2026-03-01 16:00:00');
+        pdo()->exec('UPDATE lightning_rounds SET wrong_count = 2');
+        $this->recorded($this->eve, $levels[0], 55000, '2026-03-02 16:00:00');
+        $this->recorded($this->eve, $levels[0], 29000, '2026-03-03 07:15:00');
+        // A day missed, then a Hard level slowly; and a round of two skills, which is no level.
+        $hard = LightningSkills::groups()['level_2']['skills'][0];
+        $this->recorded($this->eve, $hard, 90000, '2026-03-05 16:00:00');
+        $this->recorded($this->eve, LightningSkills::setKey([$levels[0], $levels[1]]), 20000, '2026-03-06 06:00:00');
+        // Dean is faster on the Hard level, so Eve is second there and first on the other.
+        $this->recorded($this->dean, $hard, 40000, '2026-03-05 17:00:00');
+
+        $eve = LightningManagement::gameTrophyCounts($this->eve->id);
+        $this->assertSame(
+            ['game_levels' => 2, 'game_level_0' => 1, 'game_level_2' => 1, 'game_clean_levels' => 2, 'game_fast_levels' => 1, 'game_hard_fast' => 0,
+             'game_bests' => 2, 'game_comebacks' => 1, 'game_streak' => 3, 'game_early' => 1, 'game_podiums' => 2, 'game_firsts' => 1],
+            array_intersect_key($eve, array_flip(['game_levels', 'game_level_0', 'game_level_2', 'game_clean_levels', 'game_fast_levels', 'game_hard_fast',
+                'game_bests', 'game_comebacks', 'game_streak', 'game_early', 'game_podiums', 'game_firsts']))
+        );
+        $won = array_column(TrophyManagement::award($this->eve, $this->eve->id), 'key');
+        foreach (['game_first', 'game_comeback', 'game_streak_3', 'game_early', 'game_podium', 'game_record'] as $key) {
+            $this->assertContains($key, $won);
+        }
+        foreach (['game_beginning', 'game_all', 'game_hard_fast', 'game_streak_7', 'game_records_5', 'game_clean_10', 'level_climber'] as $key) {
+            $this->assertNotContains($key, $won);
+        }
+        $shelf = array_column(TrophyManagement::shelfFor($this->eve->id), null, 'key');
+        $this->assertSame([1, 9, false], [$shelf['game_beginning']['progress'], $shelf['game_beginning']['needs'], $shelf['game_beginning']['won']]);
+        $this->assertSame([2, count($levels)], [$shelf['game_all']['progress'], $shelf['game_all']['needs']]);
+        $this->assertSame(2, $shelf['level_climber']['progress']);
+
+        // Every Beginning level done: Fact Master, and a 5 on Level Climber.
+        foreach (LightningSkills::groups()['level_0']['skills'] as $key) {
+            $this->recorded($this->eve, $key, 50000, '2026-03-07 16:00:00');
+        }
+        $won = array_column(TrophyManagement::award($this->eve, $this->eve->id), null, 'key');
+        $this->assertArrayHasKey('game_beginning', $won);
+        $this->assertSame(10, $won['level_climber']['number']);
+        $this->assertArrayHasKey('game_records_5', $won, 'first on nine boards now');
+
+        // Dean takes every one of those boards: Eve's record trophies are hers to keep, even after a recount.
+        foreach (LightningSkills::groups()['level_0']['skills'] as $key) {
+            $this->recorded($this->dean, $key, 10000, '2026-03-08 16:00:00');
+        }
+        $this->assertSame(0, LightningManagement::gameTrophyCounts($this->eve->id)['game_firsts']);
+        $this->assertSame(0, TrophyManagement::recalculateAll($this->admin));
+        $this->assertTrue(array_column(TrophyManagement::shelfFor($this->eve->id), null, 'key')['game_records_5']['won']);
+
+        // The strip in the game's header, and the page it links to.
+        $strip = SiteUI::trophyStripHtml(TrophyManagement::shelfFor($this->eve->id), '/eve/lightning/trophies/');
+        $this->assertStringContainsString('title="Fact Master: Finish every Beginning level"', $strip);
+        $this->assertStringNotContainsString('Game Champion', $strip);
+        $this->assertStringContainsString('<a class="trophy-strip-all" href="/eve/lightning/trophies/">View All Trophies</a>', $strip);
+        $this->assertStringContainsString('None yet', SiteUI::trophyStripHtml(TrophyManagement::shelfFor($this->nia->id), '/x'));
+        $all = LightningUI::trophiesHtml('/eve', $this->eve->id);
+        $this->assertStringContainsString('Game Champion', $all);
+        $this->assertStringContainsString('Finish every level of the game', $all);
     }
 }

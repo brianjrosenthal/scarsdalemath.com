@@ -55,7 +55,7 @@ final class SitePages {
                     return;
                 }
                 $shared = self::sharedPage(SiteResolver::parseSitePath((string)$resolved['path'])['page'], '');
-                SiteUI::leaderboardPage($shared['html'], $shared['title']);
+                SiteUI::leaderboardPage($shared['html'], $shared['title'], $shared['header'] ?? '');
             } else {
                 SiteUI::notFoundPage(null, '', 'There is no page here.');
             }
@@ -124,8 +124,9 @@ final class SitePages {
             case 'lightning_history':
             case 'lightning_learn':
             case 'lightning_worksheet':
+            case 'lightning_trophies':
                 $shared = self::sharedPage($route['page'], $basePath);
-                self::open($view, $shared['title'], $shared['path'], []);
+                self::open($view, $shared['title'], $shared['path'], [], $shared['header'] ?? '');
                 echo $shared['html'];
                 self::close($view);
                 return;
@@ -147,13 +148,14 @@ final class SitePages {
     /** Pages that are the same inside every site and on the main host (SiteResolver::parseSitePath names). */
     private const SHARED_PAGES = [
         'leaderboard', 'team_leaderboard',
-        'lightning', 'lightning_game', 'lightning_levels', 'lightning_leaderboard', 'lightning_history', 'lightning_learn', 'lightning_worksheet',
+        'lightning', 'lightning_game', 'lightning_levels', 'lightning_leaderboard', 'lightning_history', 'lightning_learn', 'lightning_worksheet', 'lightning_trophies',
     ];
 
     /**
      * One of the SHARED_PAGES for the signed-in viewer, to be put inside
      * whichever chrome it is being shown in.
-     * @return array{title:string,path:string,html:string} path = its address within a site
+     * @return array{title:string,path:string,html:string,header?:string} path = its address within a site;
+     *         header = something to show in the page's header, above its line
      */
     private static function sharedPage(string $page, string $basePath): array {
         $me = (int)(current_user()['id'] ?? 0);
@@ -165,7 +167,12 @@ final class SitePages {
                         'html' => LightningUI::playHtml($basePath, LightningSkills::chosen($_GET['skills'] ?? ''), $me)];
             case 'lightning_game':
                 return ['title' => 'Lightning Skills Game', 'path' => '/lightning/game/',
-                        'html' => LightningUI::gameHtml($basePath, $me, (int)($_GET['level'] ?? 0))];
+                        'html' => LightningUI::gameHtml($basePath, $me, (int)($_GET['level'] ?? 0)),
+                        // The player's trophies, in the header above its line (nothing for a guest).
+                        'header' => $me > 0 ? SiteUI::trophyStripHtml(TrophyManagement::shelfFor($me), SiteResolver::lightningTrophiesUrl($basePath)) : ''];
+            case 'lightning_trophies':
+                return ['title' => 'My trophies', 'path' => '/lightning/trophies/',
+                        'html' => LightningUI::trophiesHtml($basePath, $me)];
             case 'lightning_levels':
                 return ['title' => 'Lightning Levels', 'path' => '/lightning/levels/',
                         'html' => LightningUI::levelsBoardHtml($basePath, $me, SiteUI::leaderboardTabsHtml($basePath, 'levels'), (int)($_GET['level'] ?? 0))];
@@ -188,8 +195,8 @@ final class SitePages {
         }
     }
 
-    private static function open(array $view, string $title, string $pathInSite, array $ownerActions): void {
-        SiteUI::headerHtml($view['site'], $view['base'], $view['can_edit'], $title, $view['canonical'] . $pathInSite, $ownerActions);
+    private static function open(array $view, string $title, string $pathInSite, array $ownerActions, string $headerExtraHtml = ''): void {
+        SiteUI::headerHtml($view['site'], $view['base'], $view['can_edit'], $title, $view['canonical'] . $pathInSite, $ownerActions, $headerExtraHtml);
     }
 
     private static function close(array $view): void {

@@ -25,9 +25,13 @@ final class TrophyManagement {
      * correctly (their own included), 'visited' = the ones among those that are
      * on someone else's site, and the 'lightning_...' ones are the numbers
      * LightningManagement::trophyCounts() gives (rounds finished, rounds with
-     * no wrong answer, rounds under a time). Listed in the order they sit on
-     * the shelf.
-     * @var array<string,array{title:string,how:string,counts:string,needs:int,icon:string}>
+     * no wrong answer, rounds under a time), and the 'game_...' ones those of
+     * LightningManagement::gameTrophyCounts(). 'needs' => 0 means "all of
+     * them": the total is the count named {counts}_of (so it follows the
+     * number of skills). 'keep' => true marks a trophy for something that can
+     * be lost again (a place on a board): once won it is kept for good, and
+     * recalculateAll() leaves it alone. Listed in the order they sit on the shelf.
+     * @var array<string,array{title:string,how:string,counts:string,needs:int,icon:string,keep?:bool}>
      */
     public const TROPHIES = [
         'posted_1'  => ['title' => 'First Puzzle',    'how' => 'Post your first puzzle',  'counts' => 'posted', 'needs' => 1,  'icon' => 'star'],
@@ -47,6 +51,28 @@ final class TrophyManagement {
         'lightning_quick' => ['title' => 'Quick Thinker',  'how' => 'A lightning round in under 60 seconds',   'counts' => 'lightning_quick', 'needs' => 1, 'icon' => 'medal'],
         'lightning_very_quick' => ['title' => 'Lightning Fast', 'how' => 'A lightning round in under 30 seconds', 'counts' => 'lightning_very_quick', 'needs' => 1, 'icon' => 'cup'],
         'lightning_all_quick'  => ['title' => 'Thunderbolt',    'how' => 'All the lightning skills in under 2 minutes', 'counts' => 'lightning_all_quick', 'needs' => 1, 'icon' => 'crown'],
+        // The Lightning Skills Game (LightningManagement::gameTrophyCounts()). A level is a round of one skill.
+        'game_first'     => ['title' => 'Level Up',         'how' => 'Finish a level of the Lightning Skills Game', 'counts' => 'game_levels',  'needs' => 1, 'icon' => 'star'],
+        'game_beginning' => ['title' => 'Fact Master',      'how' => 'Finish every Beginning level',  'counts' => 'game_level_0', 'needs' => 0, 'icon' => 'medal'],
+        'game_medium'    => ['title' => 'Trick Apprentice', 'how' => 'Finish every Medium level',     'counts' => 'game_level_1', 'needs' => 0, 'icon' => 'cup'],
+        'game_hard'      => ['title' => 'Trick Wizard',     'how' => 'Finish every Hard level',       'counts' => 'game_level_2', 'needs' => 0, 'icon' => 'cup'],
+        'game_all'       => ['title' => 'Game Champion',    'how' => 'Finish every level of the game', 'counts' => 'game_levels', 'needs' => 0, 'icon' => 'crown'],
+        'game_divisibility'   => ['title' => 'Divisibility Detective',  'how' => 'Finish every Divisible-by level',          'counts' => 'game_cat_divisibility',   'needs' => 0, 'icon' => 'rosette'],
+        'game_squaring'       => ['title' => 'Square Dancer',           'how' => 'Finish every squaring level',              'counts' => 'game_cat_squaring',       'needs' => 0, 'icon' => 'rosette'],
+        'game_multiplication' => ['title' => 'Multiplication Magician', 'how' => 'Finish every multiplication trick level',  'counts' => 'game_cat_multiplication', 'needs' => 0, 'icon' => 'rosette'],
+        'game_division'       => ['title' => 'Division Ace',            'how' => 'Finish every division trick level',        'counts' => 'game_cat_division',       'needs' => 0, 'icon' => 'rosette'],
+        'game_clean_10'  => ['title' => 'Perfect Ten',  'how' => 'Finish 10 different levels with no wrong answers', 'counts' => 'game_clean_levels', 'needs' => 10, 'icon' => 'rosette'],
+        'game_clean_25'  => ['title' => 'Spotless',     'how' => 'Finish 25 different levels with no wrong answers', 'counts' => 'game_clean_levels', 'needs' => 25, 'icon' => 'crown'],
+        'game_fast_10'   => ['title' => 'Speed Demon',  'how' => 'Finish 10 different levels in under 30 seconds each', 'counts' => 'game_fast_levels', 'needs' => 10, 'icon' => 'bolt'],
+        'game_hard_fast' => ['title' => 'Hard and Fast', 'how' => 'Finish a Hard level in under 30 seconds',  'counts' => 'game_hard_fast',  'needs' => 1,  'icon' => 'bolt'],
+        'game_comeback'  => ['title' => 'Comeback Kid', 'how' => 'Beat your best time on a level by 10 seconds or more', 'counts' => 'game_comebacks', 'needs' => 1, 'icon' => 'medal'],
+        'game_bests_10'  => ['title' => 'Personal Best ×10', 'how' => 'Beat your own best time on a level 10 times', 'counts' => 'game_bests', 'needs' => 10, 'icon' => 'cup'],
+        'game_streak_3'  => ['title' => 'Three-Day Streak',  'how' => 'Finish a level on 3 days in a row', 'counts' => 'game_streak', 'needs' => 3, 'icon' => 'star'],
+        'game_streak_7'  => ['title' => 'Week of Lightning', 'how' => 'Finish a level on 7 days in a row', 'counts' => 'game_streak', 'needs' => 7, 'icon' => 'cup'],
+        'game_early'     => ['title' => 'Early Bird',   'how' => 'Finish a level before 8 in the morning', 'counts' => 'game_early', 'needs' => 1, 'icon' => 'star'],
+        'game_podium'    => ['title' => 'Podium',           'how' => "Be in the top three on a level's leaderboard", 'counts' => 'game_podiums', 'needs' => 1, 'icon' => 'medal',  'keep' => true],
+        'game_record'    => ['title' => 'Record Holder',    'how' => "Be first on a level's leaderboard",            'counts' => 'game_firsts',  'needs' => 1, 'icon' => 'cup',    'keep' => true],
+        'game_records_5' => ['title' => 'Record Collector', 'how' => 'Be first on 5 level leaderboards at once',     'counts' => 'game_firsts',  'needs' => 5, 'icon' => 'crown',  'keep' => true],
     ];
 
     /**
@@ -62,7 +88,14 @@ final class TrophyManagement {
     public const COUNTED = [
         'lightning_kid' => ['title' => 'Lightning Kid', 'how' => 'Finish 5 lightning rounds', 'unit' => 'lightning rounds',
                             'counts' => 'lightning_rounds', 'every' => 5, 'icon' => 'bolt'],
+        'level_climber' => ['title' => 'Level Climber', 'how' => 'Finish 5 levels of the Lightning Skills Game', 'unit' => 'levels finished',
+                            'counts' => 'game_levels', 'every' => 5, 'icon' => 'star'],
     ];
+
+    /** How many a trophy needs: its own number, or for "all of them" ('needs' => 0) the total among the counts. */
+    private static function needsOf(array $trophy, array $counts): int {
+        return max(1, (int)$trophy['needs'] ?: (int)($counts[$trophy['counts'] . '_of'] ?? 0));
+    }
 
     /** Session key holding trophies won since the last page that showed them. */
     private const FLASH = 'new_trophies';
@@ -84,7 +117,7 @@ final class TrophyManagement {
         $st->execute([$userId, $userId, $userId]);
         $row = $st->fetch() ?: ['posted' => 0, 'solved' => 0, 'visited' => 0];
         return ['posted' => (int)$row['posted'], 'solved' => (int)$row['solved'], 'visited' => (int)$row['visited']]
-             + LightningManagement::trophyCounts($userId);
+             + LightningManagement::trophyCounts($userId) + LightningManagement::gameTrophyCounts($userId);
     }
 
     /** Keys of the trophies a user has won, as key => awarded_at. */
@@ -138,8 +171,8 @@ final class TrophyManagement {
             $shelf[] = [
                 'key' => $key, 'title' => $t['title'], 'how' => $t['how'], 'icon' => $t['icon'],
                 'won' => isset($won[$key]),
-                'progress' => min($counts[$t['counts']] ?? 0, $t['needs']),
-                'needs' => $t['needs'],
+                'progress' => min($counts[$t['counts']] ?? 0, self::needsOf($t, $counts)),
+                'needs' => self::needsOf($t, $counts),
                 'number' => 0,
             ];
         }
@@ -174,7 +207,7 @@ final class TrophyManagement {
         $won = self::wonBy($userId);
         $new = [];
         foreach (self::TROPHIES as $key => $t) {
-            if (isset($won[$key]) || ($counts[$t['counts']] ?? 0) < $t['needs']) {
+            if (isset($won[$key]) || ($counts[$t['counts']] ?? 0) < self::needsOf($t, $counts)) {
                 continue;
             }
             $st = self::pdo()->prepare('INSERT IGNORE INTO user_trophies (user_id, trophy_key) VALUES (?, ?)');
@@ -236,7 +269,7 @@ final class TrophyManagement {
             $counts = self::countsFor((int)$userId);
             foreach (array_keys(self::wonBy((int)$userId)) as $key) {
                 $t = self::TROPHIES[$key] ?? null;
-                if ($t !== null && ($counts[$t['counts']] ?? 0) >= $t['needs']) {
+                if ($t !== null && (!empty($t['keep']) || ($counts[$t['counts']] ?? 0) >= self::needsOf($t, $counts))) {
                     continue;
                 }
                 // A counting trophy stays while the count still reaches its number.

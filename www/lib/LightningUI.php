@@ -180,6 +180,14 @@ final class LightningUI {
              . '</div>' . ApplicationUI::jsScript('/lightning.js');
     }
 
+    /** "My trophies": every trophy there is, the signed-in person's own won ones lit up. Linked from the game's header. */
+    public static function trophiesHtml(string $basePath, int $userId): string {
+        return '<h1>My trophies</h1>' . self::navHtml($basePath, '', '')
+             . '<p>Every trophy there is. The grey ones say what it takes to win them.</p>'
+             . SiteUI::trophyShelfHtml(TrophyManagement::shelfFor($userId), 'Trophies')
+             . '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Back to the game</a></p>';
+    }
+
     // ---- the game: a level per skill ---------------------------------------------
 
     /**

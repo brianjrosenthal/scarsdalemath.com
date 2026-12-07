@@ -205,6 +205,16 @@ summary::marker { color: var(--accent); }
 .trophy.won .t-handle { stroke: #f2b705; }
 .trophy:not(.won) .trophy-icon { opacity: .55; }
 
+/* The player's trophies in the header of the Lightning Skills Game: a row of its own, above the header's line. */
+.trophy-strip { flex-basis: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .7rem; font-size: .95rem; }
+.trophy-strip-label { font-weight: 700; }
+.trophy-strip-none { color: var(--muted); }
+.trophy-strip-icons { display: flex; flex-wrap: wrap; gap: .2rem; }
+.trophy-strip .trophy { padding: 0; border: 0; background: none; }
+.trophy-strip .trophy-icon { width: 2rem; height: 2rem; }
+.trophy-strip .trophy-count { margin-left: 0; }
+.trophy-strip-all { margin-left: auto; font-weight: 700; white-space: nowrap; }
+
 .trophy-banner { margin: 1rem 0 1.5rem; padding: 1rem 1.2rem 1.2rem; border-radius: .9rem; background: light-dark(#fff3c4, #4a3d0c); border: 2px solid #d9a400; animation: trophy-pop .5s ease-out; }
 .trophy-banner-title { font-family: 'DM Serif Text', Georgia, serif; font-size: 1.7rem; margin: 0 0 .7rem; text-align: center; }
 .trophy-banner .trophy { background: var(--paper); }

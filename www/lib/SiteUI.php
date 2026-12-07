@@ -58,7 +58,7 @@ final class SiteUI {
      * @param string $canonicalUrl absolute URL of this page at the site's canonical address
      * @param array  $ownerActions [['label' => ..., 'url' => ..., 'method' => 'get'|'post', 'fields' => [...], 'confirm' => ?, 'danger' => bool], ...]
      */
-    public static function headerHtml(array $site, string $basePath, bool $canEdit, string $title, string $canonicalUrl, array $ownerActions): void {
+    public static function headerHtml(array $site, string $basePath, bool $canEdit, string $title, string $canonicalUrl, array $ownerActions, string $headerExtraHtml = ''): void {
         $siteTitle = (string)$site['title'];
         $extraHead = '<style>' . self::accentStyle($site) . '</style>'
                    . '<link rel="canonical" href="' . self::h($canonicalUrl) . '">'
@@ -82,7 +82,7 @@ final class SiteUI {
            . '<a href="' . self::h(SiteResolver::aboutUrl($basePath)) . '">About</a>'
            . self::writeMeAPuzzleLinkHtml()
            . self::viewerChipHtml($site)
-           . '</nav>';
+           . '</nav>' . $headerExtraHtml;      // e.g. trophyStripHtml(), a row of its own above the header's line
         echo '</header>';
         echo '<main class="site-main">';
         echo self::newTrophiesHtml(TrophyManagement::takeFlash());
@@ -216,6 +216,28 @@ final class SiteUI {
         }
         return '<svg class="trophy-icon' . ($number > 0 ? ' numbered' : '') . '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">'
              . ($shapes[$icon] ?? $shapes['star']) . $badge . '</svg>';
+    }
+
+    /**
+     * The trophies someone has won, small and in a row, with how many of them
+     * there are and a link to the whole shelf: shown in the header of the
+     * Lightning Skills Game, above the header's line.
+     * @param array $shelf rows from TrophyManagement::shelfFor()
+     */
+    public static function trophyStripHtml(array $shelf, string $allUrl): string {
+        $won = array_values(array_filter($shelf, static fn(array $t): bool => $t['won']));
+        $html = '<div class="trophy-strip"><span class="trophy-strip-label">My trophies</span>';
+        if ($won === []) {
+            $html .= '<span class="trophy-strip-none">None yet. Finish a level to win your first!</span>';
+        } else {
+            $html .= '<span class="trophy-strip-icons">';
+            foreach ($won as $t) {
+                $html .= '<span class="trophy won" title="' . self::h($t['title'] . ': ' . $t['how']) . '">' . self::trophyIconSvg($t['icon'], (int)($t['number'] ?? 0))
+                       . '<span class="visually-hidden">' . self::h($t['title']) . '</span></span>';
+            }
+            $html .= '</span><span class="trophy-count">' . count($won) . ' of ' . count($shelf) . '</span>';
+        }
+        return $html . '<a class="trophy-strip-all" href="' . self::h($allUrl) . '">View All Trophies</a></div>';
     }
 
     /**
@@ -584,12 +606,12 @@ final class SiteUI {
      * arithmetic), shown on the main site outside any child's site.
      * $boardHtml is the page's content.
      */
-    public static function leaderboardPage(string $boardHtml, string $title = 'Leaderboard'): void {
+    public static function leaderboardPage(string $boardHtml, string $title = 'Leaderboard', string $headerExtraHtml = ''): void {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
            . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>'
-           . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
+           . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav>' . $headerExtraHtml . '</header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         // Signed out here only on the Lightning Skills Game, which a guest may play.
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">'
@@ -639,7 +661,7 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>' . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
+           . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>' . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav>' . $headerExtraHtml . '</header>';
         echo '<main class="site-main">';
         echo '<h1>' . self::h($appTitle) . '</h1>';
         echo '<p>Puzzles written by kids, for anyone who enjoys figuring things out. Pick a site, grab a pencil and some scrap paper, and try one.</p>';

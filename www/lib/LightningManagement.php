@@ -443,6 +443,130 @@ final class LightningManagement {
         return $row ? array_map('intval', array_intersect_key($row, $zero)) + $zero : $zero;
     }
 
+    /** A level's best time beaten by at least this much is a "comeback" (the Comeback Kid trophy). */
+    public const COMEBACK_MS = 10000;
+    /** "Early Bird": a level finished from this hour up to (not including) the second, by the site's clock. */
+    public const EARLY_HOURS = [5, 8];
+
+    /**
+     * The numbers the Lightning Skills Game's trophies watch for one person.
+     * A "level" here is what it is everywhere in the game: a round of just
+     * one skill, wherever it was played. Every round ever counts (a reset of
+     * the boards takes no trophy progress away), except the two about places
+     * on the level boards, which are as the boards stand now.
+     *
+     *   game_levels            different levels finished          (game_levels_of: how many there are)
+     *   game_level_0|1|2       ... of the Beginning / Medium / Hard ones   (each with its _of)
+     *   game_cat_{category}    ... of one category's              (each with its _of)
+     *   game_clean_levels      different levels finished at least once with no wrong answer
+     *   game_fast_levels       different levels finished at least once in under VERY_QUICK_MS
+     *   game_hard_fast         ... of those, the Hard ones
+     *   game_bests             times a level's own best was beaten
+     *   game_comebacks         ... by COMEBACK_MS or more
+     *   game_streak            the longest run of days in a row with a level finished (the site's time zone)
+     *   game_early             levels finished in EARLY_HOURS
+     *   game_podiums           level boards on which they are in the top three now
+     *   game_firsts            level boards on which they are first now
+     *
+     * With the table missing, everything is 0 but the _of totals.
+     * @return array<string,int>
+     */
+    public static function gameTrophyCounts(int $userId): array {
+        $counts = ['game_levels' => 0, 'game_levels_of' => count(LightningSkills::SKILLS)];
+        foreach (array_keys(LightningSkills::LEVELS) as $difficulty) {
+            $counts['game_level_' . $difficulty] = 0;
+            $counts['game_level_' . $difficulty . '_of'] = 0;
+        }
+        foreach (array_keys(LightningSkills::CATEGORIES) as $category) {
+            $counts['game_cat_' . $category] = 0;
+            $counts['game_cat_' . $category . '_of'] = 0;
+        }
+        foreach (LightningSkills::SKILLS as $skill) {
+            $counts['game_level_' . $skill['level'] . '_of']++;
+            $counts['game_cat_' . $skill['category'] . '_of']++;
+        }
+        $counts += ['game_clean_levels' => 0, 'game_fast_levels' => 0, 'game_hard_fast' => 0, 'game_bests' => 0, 'game_comebacks' => 0,
+                    'game_streak' => 0, 'game_early' => 0, 'game_podiums' => 0, 'game_firsts' => 0];
+        try {
+            $st = self::pdo()->prepare(
+                'SELECT skills, time_ms, wrong_count, UNIX_TIMESTAMP(created_at) AS played FROM lightning_rounds
+                 WHERE user_id = ? AND skill_count = 1 ORDER BY id'
+            );
+            $st->execute([$userId]);
+            $rounds = $st->fetchAll();
+            $standings = self::pdo()->query(
+                'SELECT skills, user_id, MIN(time_ms) AS best FROM lightning_rounds WHERE skill_count = 1' . self::sinceResetSql() . ' GROUP BY skills, user_id'
+            )->fetchAll();
+        } catch (\Throwable $e) {
+            return $counts;                 // the table is not there yet
+        }
+
+        $best = [];         // skill => best time so far
+        $clean = [];
+        $fast = [];
+        $days = [];         // 'Y-m-d' => true
+        foreach ($rounds as $round) {
+            $key = (string)$round['skills'];
+            if (!isset(LightningSkills::SKILLS[$key])) {
+                continue;                   // a skill that is no more
+            }
+            $time = (int)$round['time_ms'];
+            if (isset($best[$key]) && $time < $best[$key]) {
+                $counts['game_bests']++;
+                $counts['game_comebacks'] += (int)($best[$key] - $time >= self::COMEBACK_MS);
+            }
+            $best[$key] = min($best[$key] ?? $time, $time);
+            if ((int)$round['wrong_count'] === 0) {
+                $clean[$key] = true;
+            }
+            if ($time < self::VERY_QUICK_MS) {
+                $fast[$key] = true;
+            }
+            $played = (int)$round['played'];
+            $days[date('Y-m-d', $played)] = true;
+            $hour = (int)date('G', $played);
+            $counts['game_early'] += (int)($hour >= self::EARLY_HOURS[0] && $hour < self::EARLY_HOURS[1]);
+        }
+        foreach (array_keys($best) as $key) {
+            $counts['game_levels']++;
+            $counts['game_level_' . LightningSkills::SKILLS[$key]['level']]++;
+            $counts['game_cat_' . LightningSkills::SKILLS[$key]['category']]++;
+        }
+        $counts['game_clean_levels'] = count($clean);
+        $counts['game_fast_levels'] = count($fast);
+        $counts['game_hard_fast'] = count(array_filter(array_keys($fast), static fn(string $key): bool => LightningSkills::SKILLS[$key]['level'] === 2));
+
+        // The longest run of days in a row.
+        $run = 0;
+        $previous = null;
+        ksort($days);
+        foreach (array_keys($days) as $day) {
+            $run = $previous !== null && date('Y-m-d', strtotime($previous . ' +1 day')) === $day ? $run + 1 : 1;
+            $counts['game_streak'] = max($counts['game_streak'], $run);
+            $previous = $day;
+        }
+
+        // Places on the level boards as they stand: a place is one more than the number of people who are faster.
+        $mine = [];
+        foreach ($standings as $row) {
+            if ((int)$row['user_id'] === $userId && isset(LightningSkills::SKILLS[(string)$row['skills']])) {
+                $mine[(string)$row['skills']] = (int)$row['best'];
+            }
+        }
+        $faster = array_fill_keys(array_keys($mine), 0);
+        foreach ($standings as $row) {
+            $key = (string)$row['skills'];
+            if (isset($mine[$key]) && (int)$row['best'] < $mine[$key]) {
+                $faster[$key]++;
+            }
+        }
+        foreach ($faster as $ahead) {
+            $counts['game_podiums'] += (int)($ahead < 3);
+            $counts['game_firsts'] += (int)($ahead === 0);
+        }
+        return $counts;
+    }
+
     // ---- admin ----------------------------------------------------------------
 
     public static function findRound(int $id): ?array {

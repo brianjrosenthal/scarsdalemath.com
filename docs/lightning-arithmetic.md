@@ -12,6 +12,7 @@ Problems are made by PHP from patterns. No AI, no stored problem bank. The skill
 | `/lightning/` | Lightning Skills Practice. Choose what to play, see your own best times, play. The round runs on this page. Nothing is chosen to begin with. |
 | `/lightning/?skills=times_11,square_5` | Same page with those skills ticked. `?skills=level_1` (or `all`, `level_2`, a category key) ticks that whole group. |
 | `/lightning/leaderboard/` | The four lightning leaderboards. |
+| `/lightning/trophies/` | "My trophies": the signed-in person's whole trophy shelf, linked from the game's header. |
 | `/lightning/levels/` | "Lightning Levels": the top three times for every level of the game, under its difficulty. `?level=7` is that level's top ten. |
 | `/lightning/history/` | Your own rounds. `?who={user id}` shows someone else's (names on a board link there). |
 | `/lightning/learn/?skill=times_11` | The page that teaches one skill's trick. |
@@ -137,6 +138,12 @@ The Lightning Skills Game is one level per skill, in the order of `LightningSkil
 - **Signed out** (a guest), the game can still be played, on the main host only (`/lightning/game/`; a child's site still asks for a sign-in first): every level is open, in any order, and nothing is saved, so no times, no boards, no trophies (`LightningUI::guestGameHtml()`). `lightning_start_eval.php` lets a guest start only a round of one skill (`LightningManagement::guestMayPlay()`), and `finishRound()` with no `UserContext` checks and times the round as usual and stores nothing. Signed out, the main host's `/lightning/` (practice) redirects to the game rather than to the login form. A guest sees no links to the lesson, practice, boards or history, which all need an account; a notice offers to sign in (and comes back to the same level).
 - A game round is an ordinary round: the same endpoints, history, trophies and personal best. The page only says `mode=game` when it finishes, which changes the buttons that come back (`LightningUI::gameResultHtml()`).
 - A skill added later becomes a level wherever its difficulty puts it, so people already past that point find it as their next level.
+
+### Game trophies
+
+`TrophyManagement::TROPHIES` has 22 trophies for the game (keys `game_...`) and one counting trophy (`level_climber`, a new number every 5 levels), all fed by `LightningManagement::gameTrophyCounts()`: levels finished (in all, per difficulty, per category), levels finished with no wrong answer or in under 30 seconds, own bests beaten (by any margin, and by 10 seconds), the longest run of days in a row, a level finished between 5 and 8 in the morning (the site's time zone), and places on the level boards. A "finish every ..." trophy has `'needs' => 0`: its total is the number of such skills, so it grows when skills are added (a trophy already won is kept). The three about places on a board (`'keep' => true`) are won when the place is held and never taken away.
+
+A signed-in player's won trophies are shown small in the header of the game pages, above its line (`SiteUI::trophyStripHtml()`), with "View All Trophies" going to `/lightning/trophies/` ("My trophies": the whole shelf, `LightningUI::trophiesHtml()`).
 
 On a page, "level" means a level of the game. The three difficulties, `level` 0, 1 and 2 in the code, are called **Beginning**, **Medium** and **Hard** (`LightningSkills::LEVELS`); their group ids are still `level_0`, `level_1`, `level_2`.
 
