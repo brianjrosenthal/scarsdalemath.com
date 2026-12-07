@@ -555,6 +555,9 @@ final class LightningManagementTest extends TestCase
         $lessonLevel = LightningUI::gameHtml('/eve', $this->eve->id, $withLesson);
         $this->assertStringContainsString('href="/eve/lightning/learn/?skill=times_11">Learn this skill</a>', $lessonLevel);
         $this->assertStringNotContainsString('>Practice</a>', $lessonLevel);
-        $this->assertStringContainsString('>Practice</a>', LightningUI::gameHtml('/eve', $this->eve->id));
+        // The game's own page: no Practice tab either, and the lesson of the level to play is in its card.
+        $map = LightningUI::gameHtml('/eve', $this->eve->id);
+        $this->assertStringNotContainsString('>Practice</a>', $map);
+        $this->assertStringContainsString('<a class="big-button plain" href="/eve/lightning/learn/?skill=times_11">Learn this skill</a></p></div>', $map);
     }
 }

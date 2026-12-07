@@ -47,7 +47,8 @@ final class LightningUI {
     /**
      * "Game | Practice | Leaderboard | My history", under the heading of every lightning page.
      * On a level of the game, $learnUrl is given and "Learn this skill" (that
-     * level's lesson) takes the place of Practice; '' when the level has no lesson: then neither is shown.
+     * level's lesson) takes the place of Practice; '' (a level with no lesson, and the game's own page,
+     * whose level card has the link instead): neither is shown.
      */
     private static function navHtml(string $basePath, string $current, ?string $learnUrl = null): string {
         $links = [
@@ -203,7 +204,7 @@ final class LightningUI {
                 : '<p class="notice">Level ' . $level . ' opens when you have finished level ' . ($level - 1) . '.</p>';
         }
 
-        $html = '<h1>Lightning Skills Game</h1>' . self::navHtml($basePath, 'game') . self::notSavedYetHtml() . $notice
+        $html = '<h1>Lightning Skills Game</h1>' . self::navHtml($basePath, 'game', '') . self::notSavedYetHtml() . $notice
               . '<p>One level for each skill. Finish a level\'s ' . LightningSkills::ROUND_LENGTH . ' problems to open the next one.</p>';
         if ($progress['current'] > $total) {
             $html .= '<div class="lt-level-card"><p class="lt-level-number">All ' . $total . ' levels done!</p>'
@@ -214,7 +215,10 @@ final class LightningUI {
             $html .= '<div class="lt-level-card"><p class="lt-level-number">Level ' . $now['level'] . ' of ' . $total . '</p>'
                    . '<h2>' . self::h($skill['title']) . '</h2>'
                    . '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $now['level'])) . '">'
-                   . ($progress['done'] === 0 ? 'Start the game' : 'Play level ' . $now['level']) . '</a></p></div>';
+                   . ($progress['done'] === 0 ? 'Start the game' : 'Play level ' . $now['level']) . '</a>'
+                   . (LightningLessons::hasLesson($now['skill'])
+                        ? '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $now['skill'])) . '">Learn this skill</a>' : '')
+                   . '</p></div>';
         }
 
         $html .= '<h2 id="my-times">My lightning times</h2>';
