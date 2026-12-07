@@ -250,7 +250,7 @@ final class SiteResolver {
         return $basePath . '/lightning/' . ($skills !== [] ? '?skills=' . rawurlencode(implode(',', $skills)) : '');
     }
 
-    /** The lightning leaderboards (overall, Level 1, Level 2). */
+    /** The lightning leaderboards (overall, and one for each level). */
     public static function lightningLeaderboardUrl(string $basePath): string {
         return $basePath . '/lightning/leaderboard/';
     }

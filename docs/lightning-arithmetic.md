@@ -1,8 +1,8 @@
 # Lightning arithmetic
 
-A timed drill. A signed-in person chooses a level, a category or particular skills, presses Start, and gets ten problems one at a time: read, type the answer, Enter, next. The clock runs from the first problem to the tenth right answer. There are three leaderboards (overall, Level 1, Level 2); everything else is practice, with your own best kept. Each skill also has a page that teaches its trick and a printable PDF worksheet.
+A timed drill. A signed-in person chooses a level, a category or particular skills, presses Start, and gets ten problems one at a time: read, type the answer, Enter, next. The clock runs from the first problem to the tenth right answer. There are four leaderboards (overall, Level 0, Level 1, Level 2); everything else is practice, with your own best kept. Each skill has a printable PDF worksheet, and each skill with a trick has a page that teaches it.
 
-Problems are made by PHP from patterns. No AI, no stored problem bank. The skills come from `lightning_calculator_tricks.pdf` (12 trick pages) and `Lightning Arithmetic Tricks - Set 2.pdf` (21 trick pages, 23 skills): 35 skills in all.
+Problems are made by PHP from patterns. No AI, no stored problem bank. The skills come from `lightning_calculator_tricks.pdf` (12 trick pages) and `Lightning Arithmetic Tricks - Set 2.pdf` (21 trick pages, 23 skills), plus six plain-facts skills and two fraction and decimal skills that come from neither: 43 skills in all.
 
 ## Pages and links
 
@@ -10,7 +10,7 @@ Problems are made by PHP from patterns. No AI, no stored problem bank. The skill
 |---|---|
 | `/lightning/` | Choose what to play, see your own best times, play. The round runs on this page. Nothing is chosen to begin with. |
 | `/lightning/?skills=times_11,square_5` | Same page with those skills ticked. `?skills=level_1` (or `all`, `level_2`, a category key) ticks that whole group. |
-| `/lightning/leaderboard/` | The three lightning leaderboards. |
+| `/lightning/leaderboard/` | The four lightning leaderboards. |
 | `/lightning/history/` | Your own rounds. `?who={user id}` shows someone else's (names on a board link there). |
 | `/lightning/learn/?skill=times_11` | The page that teaches one skill's trick. |
 | `/lightning/worksheet/?skill=times_11` | Choose how many problems, then make the PDF. |
@@ -37,6 +37,28 @@ One per trick page. All of them live in `www/lib/LightningSkills.php`.
 | `tens_same_ones_10` | Same tens, ones add to 10 | `43 × 47`, `91 × 99` | number |
 | `chunk_division` | Chunk division | `2,412 ÷ 4`, built from chunks that each divide evenly, zero-padded cases included | number |
 | `times_11` | Multiply by 11 | `43 × 11`, with and without a carry; about 1 in 5 are three digits | number |
+
+Plain facts, to know by heart (`'lesson' => false`: no lesson and no "Learn it" link, but a worksheet):
+
+| Key | Title | Problems made | Level |
+|---|---|---|---|
+| `add_facts` | Addition facts to 12 | `7 + 8`, both numbers 1 to 12 | 0 |
+| `subtract_facts` | Subtraction facts to 12 | `15 − 8`: the number taken away and the answer are 1 to 12 | 0 |
+| `times_tables` | Times tables to 12 | `7 × 8`, both 1 to 12 | 0 |
+| `divide_facts` | Division facts to 12 | `56 ÷ 8`: the divisor and the answer are 1 to 12 | 0 |
+| `squares_12` | Squares to 12 | `7²` | 0 |
+| `squares_20` | Squares to 20 | `14²`, from 2² to 20², two in three of them 11² and up | 1 |
+
+Fractions and decimals (Level 1, under Other, each with a lesson):
+
+| Key | Title | Problems made | Answer |
+|---|---|---|---|
+| `fraction_to_decimal` | Fractions to decimals | `3/4 as a decimal`: halves, quarters, fifths, eighths and tenths, now and then twentieths or twenty-fifths | a decimal |
+| `decimal_to_fraction` | Decimals to fractions | `0.75 as a fraction` | a fraction typed as `3/4`, in simplest form only (`6/8` is wrong) |
+
+An answer that is a fraction is kept as `3/4` by `normalizeNumber()` (spaces and leading zeros forgiven, never reduced), and its problem carries `input: fraction` so the page gives a keyboard with a `/`. A prompt that ends in words gets no `=` after it.
+
+In the Level 0 facts a 1 turns up only about one time in twelve per number, since anything with a 1 is no work.
 
 Set 2:
 
@@ -73,26 +95,26 @@ Left out of Set 2: the "Right or wrong?" and "circle the correct answer" exercis
 
 ### Levels, categories and groups
 
-- Every skill has a `level`: 1 (easier, 17 skills) or 2 (harder, 18). Which skill is which is a judgment made in `LightningSkills::SKILLS`; change the number there to move one.
-- Every skill has a `category`, for the headings on the pick page: Divisibility Rules, Multiplication Tricks, Division Tricks, Squaring Tricks, Other (`LightningSkills::CATEGORIES`, `byCategory()`).
-- `LightningSkills::groups()` lists the sets that can be chosen whole: `all`, `level_1`, `level_2` and each category. `label()` names a set by its group ("Level 1", "All Squaring Tricks"), and `boardOf()` says which leaderboard it is on, if any.
+- Every skill has a `level`: 0 (the basic facts to 12, 5 skills), 1 (easier tricks, 20 skills) or 2 (harder, 18). Which skill is which is a judgment made in `LightningSkills::SKILLS`; change the number there to move one.
+- Every skill has a `category`, for the headings on the pick page: Basic Facts, Divisibility Rules, Multiplication Tricks, Division Tricks, Squaring Tricks, Other (`LightningSkills::CATEGORIES`, `byCategory()`).
+- `LightningSkills::groups()` lists the sets that can be chosen whole: `all`, `level_0`, `level_1`, `level_2` and each category. (Basic Facts is exactly Level 0, so it goes by that name and has one button, not two.) `label()` names a set by its group ("Level 1", "All Squaring Tricks"), and `boardOf()` says which leaderboard it is on, if any.
 
 ### Adding a skill
 
 1. Add an entry to `LightningSkills::SKILLS` (key, category, level, title, the trick in a line, type).
 2. Add `gen_{key}()` in the same file, returning `numberProblem($prompt, $answer)`. The prompt can be anything (`503 − 198`, `53²`, `8% of 50`, `Digit root of 468`); if it is a new way of writing a problem, teach `assertSumIsRight()` in `LightningSkillsTest` to work it out. A new divisibility skill needs only the entry with its `divisor`.
-3. Add its lesson to `LightningLessons::LESSONS` (a test fails if it is missing).
+3. Add its lesson to `LightningLessons::LESSONS` (a test fails if it is missing), or mark the skill `'lesson' => false` if it is plain facts with nothing to teach.
 
 The pick page, boards, worksheet, lesson page and the generator tests all read the list. Never rename or reuse a key: recorded times are filed under it.
 
 ## A round
 
-1. **Choose.** Three buttons play for a leaderboard (All skills, Level 1, Level 2), five more practise a whole category, and under them every skill has a tick box, its level, your best, "Learn it" and "Worksheet". A button ticks exactly its skills (pressing it again clears them); ticking by hand works too. The bar above Start, which stays on screen, says what is chosen and whether it counts for a leaderboard. With exactly one skill ticked, a "Learn this trick first" button appears beside Start.
+1. **Choose.** Four buttons play for a leaderboard (All skills, Level 0, Level 1, Level 2), five more practise a whole category, and under them every skill has a tick box, its level, your best, "Learn it" (if it has a lesson) and "Worksheet". A button ticks exactly its skills (pressing it again clears them); ticking by hand works too. The bar above Start, which stays on screen, says what is chosen and whether it counts for a leaderboard. With exactly one skill ticked, a "Learn this trick first" button appears beside Start.
 2. **Play.** One problem in large type, a counter and a running clock. Enter submits and a right answer goes straight to the next problem. A divisibility grid shows six tiles: click, tap or press `1` to `6` to highlight, then Answer or Enter.
 3. **Wrong answers.** The card shakes and you try the same problem again. Each wrong answer adds **5 seconds** (`LightningManagement::WRONG_PENALTY_MS`). A wrong grid does not say which tiles were wrong.
 4. **Finish.** Your time, the penalties in it, whether it is a new best, and "Go again". After a leaderboard round, also your place and the top of that board.
 
-Always ten problems, dealt round-robin over the shuffled skills, so with more than ten skills ticked each problem is a different skill. With more than ten skills chosen (all 35, or a level), a round is ten of them drawn at random. A divisibility grid counts as one problem.
+Always ten problems, dealt round-robin over the shuffled skills, so with more than ten skills ticked each problem is a different skill. With more than ten skills chosen (all of them, or Level 1 or 2), a round is ten of them drawn at random. A divisibility grid counts as one problem.
 
 The round needs JavaScript.
 
@@ -110,11 +132,12 @@ Only finished rounds are written to the database.
 
 ## Boards and bests
 
-There are three leaderboards, at `/lightning/leaderboard/`, each the ten best times with the viewer's own place underneath if they are not in the ten:
+There are four leaderboards, at `/lightning/leaderboard/`, each the ten best times with the viewer's own place underneath if they are not in the ten:
 
 1. **Overall**: every skill.
-2. **Level 1**: all the level 1 skills.
-3. **Level 2**: all the level 2 skills.
+2. **Level 0**: the five basic-facts skills, two problems of each.
+3. **Level 1**: all the level 1 skills.
+4. **Level 2**: all the level 2 skills.
 
 A board is each person's best time for that exact set of skills (`LightningSkills::BOARDS`). The same time is ranked by who set it first.
 

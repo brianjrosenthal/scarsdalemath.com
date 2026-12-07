@@ -122,6 +122,9 @@ final class LightningManagement {
             if ($problem['type'] === 'pick') {
                 $one['choices'] = $problem['choices'];
             }
+            if (isset($problem['input'])) {
+                $one['input'] = $problem['input'];      // 'fraction': says what to type with, not what the answer is
+            }
             $shown[] = $one;
         }
         return ['token' => $token, 'salt' => $salt, 'skills' => LightningSkills::setKey($skills), 'problems' => $shown];

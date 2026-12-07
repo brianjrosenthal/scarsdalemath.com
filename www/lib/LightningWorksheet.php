@@ -84,16 +84,21 @@ final class LightningWorksheet {
         } else {
             $problems = LightningSkills::problems($skill, $count);
             self::heading($pdf, 'Your turn! Use the trick. No calculators.');
-            self::grid($pdf, array_map(static fn(array $p): string => $p['prompt'] . ' =', $problems), 3, 18.0, true);
+            self::grid($pdf, array_map(static fn(array $p): string => $p['prompt'] . self::equals($p['prompt']), $problems), 3, 18.0, true);
             if ($withAnswers) {
                 $pdf->AddPage();
                 self::titleBar($pdf, 'ANSWERS', $about['title']);
                 self::answerList($pdf, array_map(
-                    static fn(array $p): string => $p['prompt'] . ' = ' . LightningSkills::formatNumber($p['answer']), $problems
+                    static fn(array $p): string => $p['prompt'] . (self::equals($p['prompt']) === '' ? ':  ' : ' = ') . LightningSkills::formatNumber($p['answer']), $problems
                 ));
             }
         }
         return $pdf->Output('S');
+    }
+
+    /** " =" after a sum, nothing after words ("3/4 as a decimal"). As lightning.js does. */
+    private static function equals(string $prompt): string {
+        return preg_match('/[a-z]$/i', $prompt) === 1 ? '' : ' =';
     }
 
     private static function titleBar(FPDF $pdf, string $title, string $subtitle): void {

@@ -10,14 +10,15 @@ declare(strict_types=1);
  * means.
  *
  * TO ADD A SKILL: add an entry to SKILLS (with its 'category', one of
- * CATEGORIES, and its 'level', 1 or 2) and a private static method named
+ * CATEGORIES, and its 'level', 0, 1 or 2) and a private static method named
  * gen_{key}() that returns one problem (see numberProblem()). Nothing else
  * needs to change: the pick page, the boards, the worksheet and the tests all
  * read SKILLS. Never rename or reuse a key: recorded times are filed under it.
  *
  * A problem is an array:
  *   number: ['skill', 'type' => 'number', 'prompt' => '47 × 100', 'answer' => '4700']
- *           (a prompt is whatever is asked: '503 − 198', '53²', '8% of 50', 'Digit root of 468')
+ *           (a prompt is whatever is asked: '503 − 198', '53²', '8% of 50', 'Digit root of 468';
+ *           an answer that is a fraction, '3/4', also sets 'input' => 'fraction')
  *   pick:   ['skill', 'type' => 'pick', 'prompt' => 'Which of these are divisible by 3?',
  *            'numbers' => [int, ...], 'choices' => ['1,236', ...], 'answer' => '1,4']
  * 'answer' is in the form normalizeAnswer() gives: digits with no commas for
@@ -32,6 +33,7 @@ final class LightningSkills {
 
     /** The headings the skills are listed under, in the order they are shown. Every skill names one as its 'category'. */
     public const CATEGORIES = [
+        'facts' => 'Basic Facts',
         'divisibility' => 'Divisibility Rules',
         'multiplication' => 'Multiplication Tricks',
         'division' => 'Division Tricks',
@@ -39,18 +41,61 @@ final class LightningSkills {
         'other' => 'Other',
     ];
 
-    /** Every skill is level 1 (easier) or level 2 (harder): its 'level'. */
-    public const LEVELS = [1 => 'Level 1', 2 => 'Level 2'];
+    /** Every skill has a 'level': 0 (the basic facts to 12), 1 (the easier tricks) or 2 (the harder ones). */
+    public const LEVELS = [0 => 'Level 0', 1 => 'Level 1', 2 => 'Level 2'];
 
     /** The sets of skills that have a leaderboard: group id (see groups()) => the board's name. */
-    public const BOARDS = ['all' => 'Overall', 'level_1' => 'Level 1', 'level_2' => 'Level 2'];
+    public const BOARDS = ['all' => 'Overall', 'level_0' => 'Level 0', 'level_1' => 'Level 1', 'level_2' => 'Level 2'];
 
     /**
      * key => what it is, in the order they are listed (within its category) on the page. 'type' is
      * 'number' (type the answer) or 'pick' (tick the numbers 'divisor' divides).
-     * @var array<string,array{category:string,level:int,title:string,trick:string,type:string,divisor?:int}>
+     * 'lesson' => false marks plain facts to know by heart: no page teaches them
+     * (no LightningLessons entry, no "Learn it" link), but they have a worksheet.
+     * @var array<string,array{category:string,level:int,lesson?:bool,title:string,trick:string,type:string,divisor?:int}>
      */
     public const SKILLS = [
+        // ---- Level 0: the facts to 12 ----
+        'add_facts' => [
+            'category' => 'facts',
+            'level' => 0,
+            'lesson' => false,
+            'title' => 'Addition facts to 12',
+            'trick' => 'Make a ten: take what the bigger number needs to reach 10, then add what is left.',
+            'type' => 'number',
+        ],
+        'subtract_facts' => [
+            'category' => 'facts',
+            'level' => 0,
+            'lesson' => false,
+            'title' => 'Subtraction facts to 12',
+            'trick' => 'Think addition: what do I add to the smaller number to get the bigger one?',
+            'type' => 'number',
+        ],
+        'times_tables' => [
+            'category' => 'facts',
+            'level' => 0,
+            'lesson' => false,
+            'title' => 'Times tables to 12',
+            'trick' => 'Know them by heart. Stuck on one? Turn it around, or build it from a fact you do know.',
+            'type' => 'number',
+        ],
+        'divide_facts' => [
+            'category' => 'facts',
+            'level' => 0,
+            'lesson' => false,
+            'title' => 'Division facts to 12',
+            'trick' => 'Think multiplication: what times the second number makes the first?',
+            'type' => 'number',
+        ],
+        'squares_12' => [
+            'category' => 'facts',
+            'level' => 0,
+            'lesson' => false,
+            'title' => 'Squares to 12',
+            'trick' => 'A number times itself. Know all twelve by heart: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144.',
+            'type' => 'number',
+        ],
         'times_10s' => [
             'category' => 'multiplication',
             'level' => 1,
@@ -107,6 +152,14 @@ final class LightningSkills {
             'trick' => 'Multiply the tens digit by the next number up, then write 25 at the end.',
             'type' => 'number',
         ],
+        'squares_20' => [
+            'category' => 'squaring',
+            'level' => 1,
+            'lesson' => false,
+            'title' => 'Squares to 20',
+            'trick' => 'A number times itself. Know them by heart up to 20: 121, 144, 169, 196, 225, 256, 289, 324, 361, 400.',
+            'type' => 'number',
+        ],
         'even_times_5' => [
             'category' => 'multiplication',
             'level' => 1,
@@ -137,6 +190,20 @@ final class LightningSkills {
         ],
 
         // ---- Set 2 ----
+        'fraction_to_decimal' => [
+            'category' => 'other',
+            'level' => 1,
+            'title' => 'Fractions to decimals',
+            'trick' => 'Know the families by heart: halves (0.5), quarters (0.25), fifths (0.2), eighths (0.125) and tenths (0.1). Then count up: 3 quarters is 3 × 0.25.',
+            'type' => 'number',
+        ],
+        'decimal_to_fraction' => [
+            'category' => 'other',
+            'level' => 1,
+            'title' => 'Decimals to fractions',
+            'trick' => 'Read the decimal as tenths or hundredths, then simplify: 0.75 is 75/100, which is 3/4. Type it like 3/4, in simplest form.',
+            'type' => 'number',
+        ],
         'round_fix' => [
             'category' => 'other',
             'level' => 1,
@@ -398,7 +465,7 @@ final class LightningSkills {
         return $groups;
     }
 
-    /** The id of the group that is exactly this set of skills, or null. (Two groups the same? The first: all, levels, categories.) */
+    /** The id of the group that is exactly this set of skills, or null. (Two groups the same, as Level 0 and the basic facts are? The first: all, levels, categories.) */
     public static function groupOf(string $setKey): ?string {
         foreach (self::groups() as $id => $group) {
             if ($group['key'] === $setKey) {
@@ -408,7 +475,7 @@ final class LightningSkills {
         return null;
     }
 
-    /** The id of the leaderboard a round with this set of skills goes on ('all', 'level_1', 'level_2'), or null: most sets have none. */
+    /** The id of the leaderboard a round with this set of skills goes on (a key of BOARDS), or null: most sets have none. */
     public static function boardOf(string $setKey): ?string {
         $id = self::groupOf($setKey);
         return $id !== null && isset(self::BOARDS[$id]) ? $id : null;
@@ -451,11 +518,16 @@ final class LightningSkills {
 
     /**
      * A typed number in one agreed form, so "4,700", "4700" and "04700.0" are
-     * the same answer, and so are ".5", "0.5" and "0.50". '' when it is not a
-     * number at all. lightning.js does exactly the same (normalizeNumber).
+     * the same answer, and so are ".5", "0.5" and "0.50". A fraction is kept
+     * as "3/4". '' when it is not a number at all. lightning.js does exactly the same (normalizeNumber).
      */
     public static function normalizeNumber(string $raw): string {
         $s = (string)preg_replace('/[\s,]/', '', $raw);
+        // A fraction, for the skills that ask for one: "3 / 4" -> "3/4". It is
+        // not reduced: 6/8 is not the answer when 3/4 is asked for.
+        if (strlen($s) <= 30 && preg_match('/^(\d+)\/(\d+)$/', $s, $f) === 1) {
+            return (ltrim($f[1], '0') ?: '0') . '/' . (ltrim($f[2], '0') ?: '0');
+        }
         if (strlen($s) > 30 || preg_match('/^(\d*)(?:\.(\d*))?$/', $s, $m) !== 1) {
             return '';
         }
@@ -645,6 +717,9 @@ final class LightningSkills {
 
     /** 12048 -> "12,048"; "2600.5" -> "2,600.5". How numbers are printed in a problem. */
     public static function formatNumber($number): string {
+        if (str_contains((string)$number, '/')) {      // a fraction is printed as it is
+            return (string)$number;
+        }
         $parts = explode('.', (string)$number, 2);
         return number_format((int)$parts[0]) . (isset($parts[1]) ? '.' . $parts[1] : '');
     }
@@ -661,12 +736,63 @@ final class LightningSkills {
 
     /** A type-the-answer problem. $answer is a whole number or a decimalString(). */
     private static function numberProblem(string $prompt, $answer): array {
-        return ['type' => 'number', 'prompt' => $prompt, 'answer' => (string)$answer];
+        $problem = ['type' => 'number', 'prompt' => $prompt, 'answer' => (string)$answer];
+        if (str_contains((string)$answer, '/')) {
+            $problem['input'] = 'fraction';        // the page gives a keyboard with a "/" on it
+        }
+        return $problem;
     }
 
     // ---- one generator per skill ----------------------------------------------
     // Each makes what its trick page's practice grid holds; the page's "super
     // speed tip" variant turns up as a minority.
+
+    // ---- Level 0: the facts to 12 ----
+
+    /** One of the numbers of a fact, 1 to 12; mostly 2 and up, since anything with a 1 is no work. */
+    private static function factNumber(): int {
+        return self::r(1, 12) === 1 ? 1 : self::r(2, 12);
+    }
+
+    /** 7 + 8, both from 1 to 12. */
+    private static function gen_add_facts(): array {
+        $a = self::factNumber();
+        $b = self::factNumber();
+        return self::numberProblem($a . ' + ' . $b, $a + $b);
+    }
+
+    /** 15 − 8: an addition fact undone, so the number taken away and the answer are both 1 to 12. */
+    private static function gen_subtract_facts(): array {
+        $a = self::factNumber();
+        $b = self::factNumber();
+        return self::numberProblem(($a + $b) . ' − ' . $b, $a);
+    }
+
+    /** 7 × 8, both from 1 to 12. */
+    private static function gen_times_tables(): array {
+        $a = self::factNumber();
+        $b = self::factNumber();
+        return self::numberProblem($a . ' × ' . $b, $a * $b);
+    }
+
+    /** 56 ÷ 8: a times-table fact undone, so the divisor and the answer are both 1 to 12. */
+    private static function gen_divide_facts(): array {
+        $a = self::factNumber();
+        $b = self::factNumber();
+        return self::numberProblem(($a * $b) . ' ÷ ' . $b, $a);
+    }
+
+    /** 7², from 1² to 12². */
+    private static function gen_squares_12(): array {
+        $n = self::factNumber();
+        return self::numberProblem($n . '²', $n * $n);
+    }
+
+    /** 14², from 2² to 20²; two times in three one of 11² to 20². */
+    private static function gen_squares_20(): array {
+        $n = self::r(1, 3) === 1 ? self::r(2, 10) : self::r(11, 20);
+        return self::numberProblem($n . '²', $n * $n);
+    }
 
     /** 47 × 100, and about one time in three zeros on both sides: 40 × 300. */
     private static function gen_times_10s(): array {
@@ -764,6 +890,43 @@ final class LightningSkills {
             $n = $threeDigits ? self::r(101, 999) : self::r(12, 99);
         } while ($n % 10 === 0);
         return self::numberProblem($n . ' × 11', $n * 11);
+    }
+
+    // ---- fractions and decimals ----
+
+    /**
+     * A proper fraction in lowest terms whose decimal ends: [numerator, denominator].
+     * Mostly halves, quarters, fifths, eighths and tenths; one time in $rare
+     * twentieths or twenty-fifths.
+     */
+    private static function endingFraction(int $rare): array {
+        $denominator = self::r(1, $rare) === 1 ? [20, 25][self::r(0, 1)] : [2, 4, 4, 5, 5, 8, 8, 10, 10][self::r(0, 8)];
+        do {
+            $numerator = self::r(1, $denominator - 1);
+            $a = $numerator;
+            $b = $denominator;
+            while ($b !== 0) {
+                [$a, $b] = [$b, $a % $b];
+            }
+        } while ($a !== 1);
+        return [$numerator, $denominator];
+    }
+
+    /** The decimal of a fraction endingFraction() made: (3, 8) -> "0.375". */
+    private static function decimalOf(int $numerator, int $denominator): string {
+        return self::decimalString(intdiv($numerator * 1000, $denominator), 3);
+    }
+
+    /** "3/4 as a decimal" -> 0.75. */
+    private static function gen_fraction_to_decimal(): array {
+        [$n, $d] = self::endingFraction(6);
+        return self::numberProblem($n . '/' . $d . ' as a decimal', self::decimalOf($n, $d));
+    }
+
+    /** "0.75 as a fraction" -> 3/4, in lowest terms. */
+    private static function gen_decimal_to_fraction(): array {
+        [$n, $d] = self::endingFraction(8);
+        return self::numberProblem(self::decimalOf($n, $d) . ' as a fraction', $n . '/' . $d);
     }
 
     // ---- Set 2 ----

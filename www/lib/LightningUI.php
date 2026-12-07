@@ -112,19 +112,21 @@ final class LightningUI {
         }
         $html .= '</div><h2>Practice a category</h2><div class="lt-groups">';
         foreach (array_keys(LightningSkills::CATEGORIES) as $id) {
-            $html .= isset($groups[$id]) ? self::groupButtonHtml($id, $bests) : '';
+            // not a category that is exactly a level (the basic facts are Level 0): that has its button above
+            $html .= isset($groups[$id]) && LightningSkills::groupOf($groups[$id]['key']) === $id ? self::groupButtonHtml($id, $bests) : '';
         }
         $html .= '</div><h2>Or pick the skills yourself</h2>';
         foreach (LightningSkills::byCategory() as $category => $skills) {
             $html .= '<h3 class="lt-category-title">' . self::h(LightningSkills::CATEGORIES[$category]) . '</h3><ul class="lt-skills">';
             foreach ($skills as $key => $skill) {
-                $html .= '<li data-learn-url="' . self::h(SiteResolver::lightningLearnUrl($basePath, $key)) . '">'
+                $learn = LightningLessons::hasLesson($key) ? SiteResolver::lightningLearnUrl($basePath, $key) : '';
+                $html .= '<li' . ($learn !== '' ? ' data-learn-url="' . self::h($learn) . '"' : '') . '>'
                        . '<label><input type="checkbox" name="skills[]" value="' . self::h($key) . '"' . (in_array($key, $ticked, true) ? ' checked' : '') . '>'
                        . '<span class="lt-skill-name">' . self::h($skill['title']) . '</span>'
                        . '<span class="lt-level lt-level-' . (int)$skill['level'] . '">' . self::h(LightningSkills::LEVELS[$skill['level']]) . '</span></label>'
                        . '<span class="lt-skill-more">'
                        . (isset($bests[$key]) ? '<span class="lt-skill-best">Best ' . self::timeLabel($bests[$key]) . '</span>' : '')
-                       . '<a href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $key)) . '">Learn it</a>'
+                       . ($learn !== '' ? '<a href="' . self::h($learn) . '">Learn it</a>' : '')
                        . '<a href="' . self::h(SiteResolver::lightningWorksheetUrl($basePath, $key)) . '">Worksheet</a>'
                        . '</span></li>';
             }
@@ -189,12 +191,12 @@ final class LightningUI {
                 $html .= self::boardRowsHtml(LightningManagement::board($setKey, 5), $basePath, $userId, false)
                        . '<p class="small"><a href="' . self::h(SiteResolver::lightningLeaderboardUrl($basePath)) . '">See the leaderboards</a></p>';
             } else {
-                $html .= '<p class="small">This one is practice: your best time is kept, and the leaderboards are for all skills, Level 1 and Level 2.</p>';
+                $html .= '<p class="small">This one is practice: your best time is kept, and the leaderboards are for all skills and for each level.</p>';
             }
         }
         $html .= '<p class="lt-start-row"><button type="button" class="big-button" data-lt-again>Go again</button>'
                . '<a class="big-button plain" href="' . self::h(self::playUrl($basePath, $setKey)) . '">Choose again</a>'
-               . (count($skills) === 1 ? '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $skills[0])) . '">Learn the trick</a>' : '')
+               . (count($skills) === 1 && LightningLessons::hasLesson($skills[0]) ? '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $skills[0])) . '">Learn the trick</a>' : '')
                . '</p>';
         return $html;
     }
@@ -247,8 +249,8 @@ final class LightningUI {
     }
 
     /**
-     * The lightning leaderboards: overall (every skill), Level 1 and Level 2.
-     * Only those three sets of skills have a board; anything else someone
+     * The lightning leaderboards: overall (every skill) and one for each
+     * level. Only those sets of skills have a board; anything else someone
      * plays is practice, with their own best kept.
      * $tabsHtml is the row of leaderboard tabs this page sits in (SiteUI).
      */
@@ -366,7 +368,7 @@ final class LightningUI {
         $html .= '</select></label></p>'
                . '<p><label><input type="checkbox" name="answers" value="1" checked> Add a page of answers at the end</label></p>'
                . '<p class="lt-start-row"><button type="submit" class="big-button">Make the PDF</button>'
-               . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $skill)) . '">Learn the trick</a>'
+               . (LightningLessons::hasLesson($skill) ? '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLearnUrl($basePath, $skill)) . '">Learn the trick</a>' : '')
                . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningUrl($basePath, [$skill])) . '">Practice on screen</a></p>'
                . '</form>';
         return $html;

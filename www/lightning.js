@@ -68,6 +68,8 @@ function lightningSha256(text) {
 // Exactly what LightningSkills::normalizeNumber does.
 function lightningNormalizeNumber(raw) {
   var s = String(raw).replace(/[\s,]/g, '');
+  var f = /^(\d+)\/(\d+)$/.exec(s);             // a fraction: kept as "3/4", not reduced
+  if (f && s.length <= 30) return (f[1].replace(/^0+/, '') || '0') + '/' + (f[2].replace(/^0+/, '') || '0');
   var m = /^(\d*)(?:\.(\d*))?$/.exec(s);
   if (s.length > 30 || !m) return '';
   var whole = m[1], frac = m[2] || '';
@@ -137,8 +139,9 @@ function setupLightning(root) {
   // With exactly one skill ticked, offer the page that teaches it.
   function updateLearnLink() {
     var ticked = boxes().filter(function (b) { return b.checked; });
-    if (ticked.length === 1) {
-      learnLink.href = ticked[0].closest('li').getAttribute('data-learn-url');
+    var url = ticked.length === 1 ? ticked[0].closest('li').getAttribute('data-learn-url') : null;   // none for plain facts
+    if (url) {
+      learnLink.href = url;
       learnLink.hidden = false;
     } else {
       learnLink.hidden = true;
@@ -213,7 +216,10 @@ function setupLightning(root) {
       tilesEl.hidden = false;
       input.hidden = true;
     } else {
-      promptEl.textContent = problem.prompt + ' =';
+      // "47 × 100 =", but no "=" after words: "3/4 as a decimal"
+      promptEl.textContent = problem.prompt + (/[a-z]$/i.test(problem.prompt) ? '' : ' =');
+      input.setAttribute('inputmode', problem.input === 'fraction' ? 'text' : 'decimal');
+      input.placeholder = problem.input === 'fraction' ? 'like 3/4' : '';
       // "Digit root of 86,420" is too long for the big size
       promptEl.classList.toggle('lt-prompt-words', problem.prompt.length > 14);
       tilesEl.hidden = true;

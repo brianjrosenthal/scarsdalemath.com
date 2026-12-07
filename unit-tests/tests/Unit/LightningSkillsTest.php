@@ -44,6 +44,21 @@ final class LightningSkillsTest extends TestCase
             $this->assertSame((int)$m[1] * $of, (int)$answer * 100, "$prompt = $answer");
             return;
         }
+        if (preg_match('/^(\d+)\/(\d+) as a decimal$/', $prompt, $m) === 1) {      // n/d = answer
+            [$c, $cPlaces] = $this->scaled($answer);
+            $this->assertSame((int)$m[1] * 10 ** $cPlaces, $c * (int)$m[2], "$prompt = $answer");
+            $this->assertLessThan((int)$m[2], (int)$m[1], 'a proper fraction');
+            return;
+        }
+        if (preg_match('/^([\d.]+) as a fraction$/', $prompt, $m) === 1) {          // answer n/d = the decimal, in lowest terms
+            $this->assertSame(1, preg_match('/^(\d+)\/(\d+)$/', $answer, $f), "'$answer' is not a fraction");
+            [$c, $cPlaces] = $this->scaled($m[1]);
+            $this->assertSame((int)$f[1] * 10 ** $cPlaces, $c * (int)$f[2], "$prompt = $answer");
+            for ($k = 2; $k <= (int)$f[1]; $k++) {
+                $this->assertFalse((int)$f[1] % $k === 0 && (int)$f[2] % $k === 0, "$answer is not in lowest terms");
+            }
+            return;
+        }
         if (preg_match('/^Digit root of ([\d,]+)$/', $prompt, $m) === 1) {
             $sum = (int)str_replace(',', '', $m[1]);
             while ($sum > 9) {
@@ -73,7 +88,7 @@ final class LightningSkillsTest extends TestCase
 
     public function testEverySkillIsDescribedAndHasALesson(): void
     {
-        $this->assertGreaterThanOrEqual(35, count(LightningSkills::SKILLS));
+        $this->assertGreaterThanOrEqual(43, count(LightningSkills::SKILLS));
         foreach (LightningSkills::SKILLS as $key => $skill) {
             $this->assertMatchesRegularExpression('/^[a-z0-9_]+$/', $key);
             $this->assertNotSame('', $skill['title']);
@@ -85,6 +100,11 @@ final class LightningSkillsTest extends TestCase
                 $this->assertGreaterThan(1, $skill['divisor']);
             }
             $lesson = LightningLessons::lessonFor($key);
+            if (($skill['lesson'] ?? true) === false) {     // plain facts: nothing to teach
+                $this->assertNull($lesson, "$key should have no lesson");
+                $this->assertFalse(LightningLessons::hasLesson($key));
+                continue;
+            }
             $this->assertNotNull($lesson, "$key has no lesson");
             $this->assertGreaterThanOrEqual(2, count($lesson['examples']));
             $this->assertNotSame([], $lesson['tip']['lines']);
@@ -100,9 +120,12 @@ final class LightningSkillsTest extends TestCase
     public function testSkillsComeInLevelsAndCategoriesThatCanBeChosenWhole(): void
     {
         $groups = LightningSkills::groups();
-        $this->assertSame(array_merge(['all', 'level_1', 'level_2'], array_keys(LightningSkills::CATEGORIES)), array_keys($groups));
-        $this->assertSame(['all', 'level_1', 'level_2'], array_keys(array_filter($groups, static fn(array $g): bool => $g['board'])), 'only these have a leaderboard');
-        $this->assertSame(count(LightningSkills::SKILLS), count($groups['level_1']['skills']) + count($groups['level_2']['skills']), 'every skill is in one level');
+        $this->assertSame(array_merge(['all', 'level_0', 'level_1', 'level_2'], array_keys(LightningSkills::CATEGORIES)), array_keys($groups));
+        $this->assertSame(['all', 'level_0', 'level_1', 'level_2'], array_keys(array_filter($groups, static fn(array $g): bool => $g['board'])), 'only these have a leaderboard');
+        $this->assertSame(count(LightningSkills::SKILLS), count($groups['level_0']['skills']) + count($groups['level_1']['skills']) + count($groups['level_2']['skills']), 'every skill is in one level');
+        $this->assertSame(['add_facts', 'subtract_facts', 'times_tables', 'divide_facts', 'squares_12'], $groups['level_0']['skills']);
+        $this->assertSame('Level 0', LightningSkills::label($groups['facts']['key']), 'the basic facts are Level 0, and that is the name they go by');
+        $this->assertSame('level_0', LightningSkills::boardOf($groups['facts']['key']));
         $this->assertSame([], array_intersect($groups['level_1']['skills'], $groups['level_2']['skills']));
         $this->assertGreaterThanOrEqual(LightningSkills::ROUND_LENGTH, count($groups['level_1']['skills']));
         $this->assertGreaterThanOrEqual(LightningSkills::ROUND_LENGTH, count($groups['level_2']['skills']));
@@ -186,6 +209,22 @@ final class LightningSkillsTest extends TestCase
         for ($i = 0; $i < 300; $i++) {
             $this->assertMatchesRegularExpression('/^[\d,]+\.\d{1,3} × 10{1,3}$/u', LightningSkills::problem('decimal_times_10s')['prompt']);
             $this->assertMatchesRegularExpression('/^[\d,]+(\.\d)? ÷ 10{1,3}$/u', LightningSkills::problem('divide_10s')['prompt']);
+
+            // Level 0: every number in a fact is 1 to 12.
+            foreach (['add_facts' => '/^(\d+) \+ (\d+)$/', 'times_tables' => '/^(\d+) × (\d+)$/u'] as $key => $shape) {
+                $this->assertSame(1, preg_match($shape, LightningSkills::problem($key)['prompt'], $m));
+                $this->assertTrue(min((int)$m[1], (int)$m[2]) >= 1 && max((int)$m[1], (int)$m[2]) <= 12, "$key made '$m[0]'");
+            }
+            foreach (['subtract_facts' => '/^\d+ − (\d+)$/u', 'divide_facts' => '/^\d+ ÷ (\d+)$/u', 'squares_12' => '/^(\d+)²$/u'] as $key => $shape) {
+                $problem = LightningSkills::problem($key);
+                $this->assertSame(1, preg_match($shape, $problem['prompt'], $m));
+                $this->assertTrue((int)$m[1] >= 1 && (int)$m[1] <= 12, "$key made '$m[0]'");
+                if ($key !== 'squares_12') {
+                    $this->assertTrue((int)$problem['answer'] >= 1 && (int)$problem['answer'] <= 12, "$key made '$m[0]'");
+                }
+            }
+
+            $this->assertMatchesRegularExpression('/^([2-9]|1\d|20)²$/u', LightningSkills::problem('squares_20')['prompt']);
 
             // Set 2: the ones that are not "a × b".
             $prompt = LightningSkills::problem('round_fix')['prompt'];
@@ -288,6 +327,15 @@ final class LightningSkillsTest extends TestCase
                   '' => '', '.' => '', '12a' => '', '1.2.3' => '', '-5' => ''] as $typed => $means) {
             $this->assertSame($means, LightningSkills::normalizeNumber((string)$typed), "'$typed'");
         }
+        foreach (['3/4' => '3/4', ' 3 / 4 ' => '3/4', '03/04' => '3/4', '6/8' => '6/8', '3/' => '', '/4' => '', '3/4/5' => '', '1.5/2' => ''] as $typed => $means) {
+            $this->assertSame($means, LightningSkills::normalizeNumber((string)$typed), "'$typed'");
+        }
+        $asFraction = ['type' => 'number', 'prompt' => '0.75 as a fraction', 'answer' => '3/4'];
+        $this->assertTrue(LightningSkills::isRight($asFraction, '3 / 4'));
+        $this->assertFalse(LightningSkills::isRight($asFraction, '6/8'), 'simplest form is asked for');
+        $this->assertFalse(LightningSkills::isRight($asFraction, '0.75'));
+        $this->assertSame('fraction', LightningSkills::problem('decimal_to_fraction')['input']);
+        $this->assertArrayNotHasKey('input', LightningSkills::problem('fraction_to_decimal'));
         $this->assertSame('1,3', LightningSkills::normalizePick('3,1,1,9,0'));
         $this->assertSame('', LightningSkills::normalizePick('nothing'));
 

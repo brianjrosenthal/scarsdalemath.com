@@ -367,8 +367,8 @@ final class LightningManagementTest extends TestCase
         $this->assertSame(1, substr_count($play, ' checked'));
         $this->assertStringContainsString('Best 28.4 s', $play);
         $this->assertSame(count(LightningSkills::SKILLS), substr_count($play, 'name="skills[]"'));
-        $this->assertSame(count(LightningSkills::groups()), substr_count($play, 'data-lt-group='), 'a button for everything, each level and each category');
-        $this->assertSame(3, substr_count($play, 'data-board='));
+        $this->assertSame(count(LightningSkills::groups()) - 1, substr_count($play, 'data-lt-group='), 'a button for everything, each level and each category (but one, not two, for Level 0 = the basic facts)');
+        $this->assertSame(4, substr_count($play, 'data-board='));
         $this->assertSame(0, substr_count(LightningUI::playHtml('/eve', [], $this->eve->id), ' checked'), 'nothing is chosen to begin with');
 
         // Only all skills, Level 1 and Level 2 have a board.
@@ -381,16 +381,22 @@ final class LightningManagementTest extends TestCase
         $this->recorded($this->dean, 'times_11', 9000, '2026-01-01 10:00:00');
 
         $board = LightningUI::leaderboardHtml('/eve', $this->dean->id);
-        foreach (['<h2>Overall</h2>', '<h2>Level 1</h2>', '<h2>Level 2</h2>', 'Eve', '1:01.0'] as $shown) {
+        foreach (['<h2>Overall</h2>', '<h2>Level 0</h2>', '<h2>Level 1</h2>', '<h2>Level 2</h2>', 'Eve', '1:01.0'] as $shown) {
             $this->assertStringContainsString($shown, $board);
         }
         $this->assertStringNotContainsString('9.0 s', $board, 'a time for one skill is on no board');
-        $this->assertSame(2, substr_count($board, 'Nobody has a time here yet'));
+        $this->assertSame(3, substr_count($board, 'Nobody has a time here yet'));
         $this->assertStringContainsString('All Squaring Tricks', LightningUI::historyHtml('', UserManagement::findById($this->eve->id), $this->eve->id)
             . LightningSkills::label(LightningSkills::groups()['squaring']['key']));
         $this->assertStringContainsString('Lightning history', LightningUI::historyHtml('', UserManagement::findById($this->eve->id), $this->dean->id) . 'Lightning history');
         foreach (array_keys(LightningSkills::SKILLS) as $key) {
-            $this->assertStringContainsString('Why does it work?', LightningUI::learnHtml('', $key));
+            if (LightningLessons::hasLesson($key)) {
+                $this->assertStringContainsString('Why does it work?', LightningUI::learnHtml('', $key));
+                $this->assertStringContainsString('/lightning/learn/?skill=' . $key . '"', $play);
+            } else {
+                $this->assertStringNotContainsString('/lightning/learn/?skill=' . $key . '"', $play, 'plain facts have no page that teaches them');
+                $this->assertStringNotContainsString('Learn the trick', LightningUI::worksheetFormHtml('', $key));
+            }
             $this->assertStringContainsString('lightning_worksheet_pdf.php', LightningUI::worksheetFormHtml('', $key));
         }
         $this->assertStringContainsString('no skill by that name', LightningUI::learnHtml('', 'bogus'));

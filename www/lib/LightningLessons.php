@@ -5,8 +5,10 @@ require_once __DIR__ . '/LightningSkills.php';
 
 /**
  * Lightning arithmetic: the page that teaches each skill's trick. Words only,
- * no database. One entry per key of LightningSkills::SKILLS (a test checks
- * none is missing); the trick itself, in a line, is that skill's 'trick'.
+ * no database. One entry per key of LightningSkills::SKILLS that has a trick
+ * to teach (a test checks none is missing); the trick itself, in a line, is
+ * that skill's 'trick'. The plain facts (a skill with 'lesson' => false: the
+ * tables to 12, the squares to 20) have no lesson and no "Learn it" link.
  *
  *   'examples' => worked examples: ['question', 'steps' => [...], 'answer', 'note' => optional]
  *   'tip'      => the "super speed tip": ['title', 'lines' => [...]]
@@ -161,6 +163,35 @@ final class LightningLessons {
                 '132 × 11 = 1,452. Carries work the same way: pass the extra 1 to the left.',
             ]],
             'why' => 'Multiplying by 11 is × 10 plus one more copy: 43 × 11 = 430 + 43. Stack them up: the 4 keeps its spot, the last 3 keeps its spot, and the middle column adds 3 + 4. The digits meet in the middle.',
+        ],
+
+        // ---- fractions and decimals ----
+        'fraction_to_decimal' => [
+            'examples' => [
+                ['question' => 'What is 3/4 as a decimal?', 'steps' => ['One quarter is 0.25.', 'Three quarters: 3 × 0.25 = 0.75'], 'answer' => '3/4 = 0.75'],
+                ['question' => 'What is 5/8 as a decimal?', 'steps' => ['One eighth is 0.125 (half of a quarter).', 'Five eighths: 5 × 0.125 = 0.625', 'Or: 4/8 is 0.5, plus one more eighth: 0.5 + 0.125'], 'answer' => '5/8 = 0.625'],
+                ['question' => 'What is 7/20 as a decimal?', 'steps' => ['Make the bottom 100: multiply top and bottom by 5.', '7/20 = 35/100'], 'answer' => '7/20 = 0.35'],
+            ],
+            'tip' => ['title' => 'Make the bottom 10 or 100!', 'lines' => [
+                'Fifths: double the top to get tenths. 3/5 = 6/10 = 0.6',
+                'Twentieths: multiply the top by 5 to get hundredths. 9/20 = 45/100 = 0.45',
+                'Twenty-fifths: multiply the top by 4. 6/25 = 24/100 = 0.24',
+            ]],
+            'why' => 'A decimal is a fraction whose bottom is 10, 100 or 1,000: 0.75 means 75 hundredths. Multiplying the top and bottom of a fraction by the same number does not change it, so 3/4 = 75/100 = 0.75.',
+        ],
+        'decimal_to_fraction' => [
+            'examples' => [
+                ['question' => 'What is 0.75 as a fraction?', 'steps' => ['Read it out: 75 hundredths, 75/100.', 'Simplify: divide top and bottom by 25.'], 'answer' => '0.75 = 3/4'],
+                ['question' => 'What is 0.6 as a fraction?', 'steps' => ['Read it out: 6 tenths, 6/10.', 'Simplify: divide top and bottom by 2.'], 'answer' => '0.6 = 3/5'],
+                ['question' => 'What is 0.375 as a fraction?', 'steps' => ['Three places means thousandths, and those are the eighths: 0.125 is 1/8.', '0.375 = 3 × 0.125'], 'answer' => '0.375 = 3/8'],
+            ],
+            'tip' => ['title' => 'Spot the family!', 'lines' => [
+                'Ends in 5 with two places (0.25, 0.75)? Quarters, or twentieths (0.35 = 7/20).',
+                'One place (0.2, 0.4, 0.7)? Fifths if the digit is even, otherwise tenths.',
+                'Three places (0.125, 0.625, 0.875)? Eighths.',
+                'Always give the simplest form: 3/4, not 6/8 or 75/100.',
+            ]],
+            'why' => 'The places after the point are tenths, hundredths and thousandths, so every decimal is already a fraction: 0.75 is 75/100. Dividing the top and bottom by the same number gives the same amount with smaller numbers.',
         ],
 
         // ---- Set 2 ----
@@ -448,7 +479,12 @@ final class LightningLessons {
         ],
     ];
 
-    /** The lesson for a skill, or null when nobody has written one yet. */
+    /** Is there a page that teaches this skill? Not for the plain facts. */
+    public static function hasLesson(string $skill): bool {
+        return isset(self::LESSONS[$skill]);
+    }
+
+    /** The lesson for a skill, or null when there is none. */
     public static function lessonFor(string $skill): ?array {
         return self::LESSONS[$skill] ?? null;
     }
