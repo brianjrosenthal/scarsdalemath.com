@@ -68,8 +68,13 @@ function lightningSha256(text) {
 // Exactly what LightningSkills::normalizeNumber does.
 function lightningNormalizeNumber(raw) {
   var s = String(raw).replace(/[\s,]/g, '');
-  var f = /^(\d+)\/(\d+)$/.exec(s);             // a fraction: kept as "3/4", not reduced
-  if (f && s.length <= 30) return (f[1].replace(/^0+/, '') || '0') + '/' + (f[2].replace(/^0+/, '') || '0');
+  var f = /^(\d{1,9})\/(\d{1,9})$/.exec(s);     // a fraction: "3/4", in lowest terms (so 6/8 and 75/100 are 3/4 too)
+  if (f) {
+    var n = parseInt(f[1], 10), d = parseInt(f[2], 10), a = n, b = d, t;
+    if (d === 0) return '';
+    while (b !== 0) { t = a % b; a = b; b = t; }
+    return (n / a) + '/' + (d / a);
+  }
   var m = /^(\d*)(?:\.(\d*))?$/.exec(s);
   if (s.length > 30 || !m) return '';
   var whole = m[1], frac = m[2] || '';

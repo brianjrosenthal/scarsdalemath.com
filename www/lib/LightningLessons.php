@@ -189,7 +189,7 @@ final class LightningLessons {
                 'Ends in 5 with two places (0.25, 0.75)? Quarters, or twentieths (0.35 = 7/20).',
                 'One place (0.2, 0.4, 0.7)? Fifths if the digit is even, otherwise tenths.',
                 'Three places (0.125, 0.625, 0.875)? Eighths.',
-                'Always give the simplest form: 3/4, not 6/8 or 75/100.',
+                'The simplest form is neatest (3/4), but 6/8 and 75/100 count too.',
             ]],
             'why' => 'The places after the point are tenths, hundredths and thousandths, so every decimal is already a fraction: 0.75 is 75/100. Dividing the top and bottom by the same number gives the same amount with smaller numbers.',
         ],

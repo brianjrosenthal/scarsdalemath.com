@@ -336,12 +336,14 @@ final class LightningSkillsTest extends TestCase
                   '' => '', '.' => '', '12a' => '', '1.2.3' => '', '-5' => ''] as $typed => $means) {
             $this->assertSame($means, LightningSkills::normalizeNumber((string)$typed), "'$typed'");
         }
-        foreach (['3/4' => '3/4', ' 3 / 4 ' => '3/4', '03/04' => '3/4', '6/8' => '6/8', '3/' => '', '/4' => '', '3/4/5' => '', '1.5/2' => ''] as $typed => $means) {
+        foreach (['3/4' => '3/4', ' 3 / 4 ' => '3/4', '03/04' => '3/4', '6/8' => '3/4', '75/100' => '3/4', '32/100' => '8/25', '0/5' => '0/1', '3/0' => '', '3/' => '', '/4' => '', '3/4/5' => '', '1.5/2' => ''] as $typed => $means) {
             $this->assertSame($means, LightningSkills::normalizeNumber((string)$typed), "'$typed'");
         }
         $asFraction = ['type' => 'number', 'prompt' => '0.75 as a fraction', 'answer' => '3/4'];
         $this->assertTrue(LightningSkills::isRight($asFraction, '3 / 4'));
-        $this->assertFalse(LightningSkills::isRight($asFraction, '6/8'), 'simplest form is asked for');
+        $this->assertTrue(LightningSkills::isRight($asFraction, '6/8'), 'an unsimplified fraction is right too');
+        $this->assertTrue(LightningSkills::isRight($asFraction, '75/100'));
+        $this->assertFalse(LightningSkills::isRight($asFraction, '7/8'));
         $this->assertFalse(LightningSkills::isRight($asFraction, '0.75'));
         $this->assertSame('fraction', LightningSkills::problem('decimal_to_fraction')['input']);
         $this->assertArrayNotHasKey('input', LightningSkills::problem('fraction_to_decimal'));

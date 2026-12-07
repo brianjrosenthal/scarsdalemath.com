@@ -57,9 +57,9 @@ Fractions and decimals (Medium, under Other, each with a lesson):
 | Key | Title | Problems made | Answer |
 |---|---|---|---|
 | `fraction_to_decimal` | Fractions to decimals | `3/4 as a decimal`: halves, quarters, fifths, eighths and tenths, now and then twentieths or twenty-fifths | a decimal |
-| `decimal_to_fraction` | Decimals to fractions | `0.75 as a fraction` | a fraction typed as `3/4`, in simplest form only (`6/8` is wrong) |
+| `decimal_to_fraction` | Decimals to fractions | `0.75 as a fraction` | a fraction typed as `3/4`, simplified or not (`6/8` and `75/100` are right too) |
 
-An answer that is a fraction is kept as `3/4` by `normalizeNumber()` (spaces and leading zeros forgiven, never reduced), and its problem carries `input: fraction` so the page gives a keyboard with a `/`. A prompt that ends in words gets no `=` after it.
+An answer that is a fraction is kept as `3/4` by `normalizeNumber()` (spaces and leading zeros forgiven, and put in lowest terms, in PHP and in `lightning.js` alike, so an unsimplified fraction is right), and its problem carries `input: fraction` so the page gives a keyboard with a `/`. A prompt that ends in words gets no `=` after it.
 
 In the Beginning facts a 1 turns up only about one time in twelve per number, since anything with a 1 is no work.
 

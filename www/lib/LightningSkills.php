@@ -205,7 +205,7 @@ final class LightningSkills {
             'category' => 'other',
             'level' => 1,
             'title' => 'Decimals to fractions',
-            'trick' => 'Read the decimal as tenths or hundredths, then simplify: 0.75 is 75/100, which is 3/4. Type it like 3/4, in simplest form.',
+            'trick' => 'Read the decimal as tenths or hundredths, then simplify: 0.75 is 75/100, which is 3/4. Type it like 3/4.',
             'type' => 'number',
         ],
         'round_fix' => [
@@ -552,9 +552,15 @@ final class LightningSkills {
     public static function normalizeNumber(string $raw): string {
         $s = (string)preg_replace('/[\s,]/', '', $raw);
         // A fraction, for the skills that ask for one: "3 / 4" -> "3/4". It is
-        // not reduced: 6/8 is not the answer when 3/4 is asked for.
-        if (strlen($s) <= 30 && preg_match('/^(\d+)\/(\d+)$/', $s, $f) === 1) {
-            return (ltrim($f[1], '0') ?: '0') . '/' . (ltrim($f[2], '0') ?: '0');
+        // put in lowest terms, so 6/8 and 75/100 are right when 3/4 is the answer.
+        if (preg_match('/^(\d{1,9})\/(\d{1,9})$/', $s, $f) === 1) {
+            $n = (int)$f[1];
+            $d = (int)$f[2];
+            if ($d === 0) {
+                return '';
+            }
+            for ($a = $n, $b = $d; $b !== 0; [$a, $b] = [$b, $a % $b]);
+            return intdiv($n, $a) . '/' . intdiv($d, $a);
         }
         if (strlen($s) > 30 || preg_match('/^(\d*)(?:\.(\d*))?$/', $s, $m) !== 1) {
             return '';
