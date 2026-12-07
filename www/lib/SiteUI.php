@@ -607,13 +607,15 @@ final class SiteUI {
         echo self::headHtml($appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a></header>';
         echo '<main class="site-main front">' . self::newTrophiesHtml(TrophyManagement::takeFlash());
-        // The storm: a dragon, a unicorn and a bolt of lightning behind the title. Decoration only.
+        // The storm: a dragon, a unicorn and a bolt of lightning behind the title, an ice cream in each bottom corner
+        // (the stars are sprinkles). Decoration only.
         echo '<div class="front-hero"><div class="front-sky" aria-hidden="true">'
            . '<svg class="front-bolt" viewBox="0 0 120 260"><path d="M78 0 18 138h38L30 260l76-156H66L96 0z"/></svg>'
            . '<span class="front-dragon">🐉</span><span class="front-unicorn">🦄</span>'
+           . '<span class="front-ice front-ice-left">🍦</span><span class="front-ice front-ice-right">🍨</span>'
            . '<i></i><i></i><i></i><i></i><i></i><i></i></div>'
            . '<h1>' . self::h($appTitle) . '</h1>'
-           . '<p class="front-tagline">Tame the puzzles. Ride the lightning.</p></div>';
+           . '<p class="front-tagline">A scoop of puzzles. A bolt of lightning.</p></div>';
         echo '<nav class="front-buttons" aria-label="Where to go">'
            . '<a class="front-puzzles" href="/puzzles/"><em aria-hidden="true">🧩</em><b>Puzzles</b><span>Solve puzzles written for kids, and get your own.</span></a>'
            . '<a class="front-game" href="' . self::h(SiteResolver::lightningGameUrl('')) . '"><em aria-hidden="true">⚡</em><b>Lightning Skills Game</b><span>Learn the tricks one level at a time.</span></a>'
