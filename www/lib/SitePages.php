@@ -179,7 +179,7 @@ final class SitePages {
                         'html' => LightningUI::historyHtml($basePath, $person ?? (array)current_user(), $me)];
             case 'lightning_learn':
                 return ['title' => 'Learn a lightning trick', 'path' => '/lightning/learn/',
-                        'html' => LightningUI::learnHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '')];
+                        'html' => LightningUI::learnHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '', $me)];
             case 'lightning_worksheet':
                 return ['title' => 'Lightning worksheet', 'path' => '/lightning/worksheet/',
                         'html' => LightningUI::worksheetFormHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '')];

@@ -559,13 +559,13 @@ final class LightningUI {
     }
 
     /** The page that teaches one skill's trick: the trick, worked examples, a speed tip, why it works. */
-    public static function learnHtml(string $basePath, string $skill): string {
+    public static function learnHtml(string $basePath, string $skill, int $userId = 0): string {
         if (!LightningSkills::isSkill($skill)) {
             return self::noSuchSkillHtml($basePath);
         }
         $about = LightningSkills::SKILLS[$skill];
         $lesson = LightningLessons::lessonFor($skill);
-        $html = '<h1>' . self::h($about['title']) . '</h1>' . self::navHtml($basePath, '')
+        $html = '<h1>' . self::h($about['title']) . '</h1>' . self::navHtml($basePath, '', '')
               . '<section class="lt-lesson"><div class="lt-trick"><h2>The trick</h2><p>' . self::h($about['trick']) . '</p></div>';
         if ($lesson !== null) {
             foreach ($lesson['examples'] as $n => $example) {
@@ -582,8 +582,13 @@ final class LightningUI {
             }
             $html .= '</div><div class="lt-why"><h3>Why does it work?</h3><p>' . self::h($lesson['why']) . '</p></div>';
         }
+        // On to the skill's level of the game, when the reader has reached it; a level still shut would be a dead end, so then to practice.
+        $level = LightningSkills::gameLevelOf($skill);
+        $open = $userId > 0 && $level > 0 && $level <= LightningManagement::gameProgress($userId)['current'];
         return $html . '</section><p class="lt-start-row">'
-             . '<a class="big-button" href="' . self::h(SiteResolver::lightningUrl($basePath, [$skill])) . '">Practice this</a>'
+             . ($open
+                ? '<a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $level)) . '">Play this skill in the Lightning Game</a>'
+                : '<a class="big-button" href="' . self::h(SiteResolver::lightningUrl($basePath, [$skill])) . '">Practice this</a>')
              . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningWorksheetUrl($basePath, $skill)) . '">Print a worksheet</a></p>';
     }
 
