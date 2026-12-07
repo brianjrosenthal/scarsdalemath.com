@@ -353,6 +353,8 @@ final class LightningManagementTest extends TestCase
         $this->assertStringContainsString('name="skills[]" value="add_facts" checked', $one);
         $this->assertSame(1, substr_count($one, 'name="skills[]"'));
         $this->assertStringNotContainsString('lightning/learn/', $one, 'plain facts have no lesson to link to');
+        $this->assertStringNotContainsString('>Practice</a>', $one, 'no Practice tab on a level');
+        $this->assertStringNotContainsString('Learn this skill', $one);
         $locked = LightningUI::gameHtml('/eve', $this->eve->id, 2);
         $this->assertStringContainsString('Level 2 opens when you have finished level 1', $locked);
         $this->assertStringNotContainsString('data-lightning', $locked);
@@ -539,5 +541,20 @@ final class LightningManagementTest extends TestCase
         $mine = LightningManagement::startRound($this->eve, [$levels[0]], $store, 1000.0);
         $this->expectException(InvalidArgumentException::class);
         LightningManagement::finishRound(null, $mine['token'], $this->rightAnswers($store, $mine['token']), $store, 1030.0);
+    }
+
+    public function testALevelOffersItsLessonWherePracticeIsOnOtherPages(): void
+    {
+        $_SESSION['csrf_token'] = 'token';
+        $levels = LightningSkills::gameLevels();
+        // A level with a lesson: "Learn this skill" stands where Practice does on the other pages.
+        $withLesson = LightningSkills::gameLevelOf('times_11');
+        foreach (array_slice($levels, 0, $withLesson - 1) as $before) {
+            $this->play($this->eve, [$before], 30.0);
+        }
+        $lessonLevel = LightningUI::gameHtml('/eve', $this->eve->id, $withLesson);
+        $this->assertStringContainsString('href="/eve/lightning/learn/?skill=times_11">Learn this skill</a>', $lessonLevel);
+        $this->assertStringNotContainsString('>Practice</a>', $lessonLevel);
+        $this->assertStringContainsString('>Practice</a>', LightningUI::gameHtml('/eve', $this->eve->id));
     }
 }

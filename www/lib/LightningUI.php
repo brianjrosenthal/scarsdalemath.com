@@ -44,14 +44,21 @@ final class LightningUI {
         return $wrong === 0 ? 'no wrong answers' : ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers');
     }
 
-    /** "Game | Practice | Leaderboard | My history", under the heading of every lightning page. */
-    private static function navHtml(string $basePath, string $current): string {
+    /**
+     * "Game | Practice | Leaderboard | My history", under the heading of every lightning page.
+     * On a level of the game, $learnUrl is given and "Learn this skill" (that
+     * level's lesson) takes the place of Practice; '' when the level has no lesson: then neither is shown.
+     */
+    private static function navHtml(string $basePath, string $current, ?string $learnUrl = null): string {
         $links = [
             'game' => ['Game', SiteResolver::lightningGameUrl($basePath)],
-            'play' => ['Practice', SiteResolver::lightningUrl($basePath)],
+            'play' => $learnUrl === null ? ['Practice', SiteResolver::lightningUrl($basePath)] : ['Learn this skill', $learnUrl],
             'leaderboard' => ['Leaderboard', SiteResolver::lightningLeaderboardUrl($basePath)],
             'history' => ['My history', SiteResolver::lightningHistoryUrl($basePath)],
         ];
+        if ($learnUrl === '') {
+            unset($links['play']);
+        }
         $html = '<nav class="lb-tabs" aria-label="Lightning arithmetic">';
         foreach ($links as $key => [$label, $url]) {
             $html .= '<a href="' . self::h($url) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>' . $label . '</a>';
@@ -271,7 +278,7 @@ final class LightningUI {
         $skill = LightningSkills::SKILLS[$key];
         $learn = !$guest && LightningLessons::hasLesson($key) ? SiteResolver::lightningLearnUrl($basePath, $key) : '';
         $penalty = intdiv(LightningManagement::WRONG_PENALTY_MS, 1000);
-        return '<h1>Level ' . $level['level'] . ': ' . self::h($skill['title']) . '</h1>' . ($guest ? '' : self::navHtml($basePath, 'game'))
+        return '<h1>Level ' . $level['level'] . ': ' . self::h($skill['title']) . '</h1>' . ($guest ? '' : self::navHtml($basePath, 'game', $learn))
              . self::roundOpenHtml($basePath, 'game')
              . '<form class="lt-pick" data-lt-pick>' . ($guest ? self::guestNoticeHtml($basePath, $level['level']) : self::notSavedYetHtml())
              . '<p class="lt-level-number">Level ' . $level['level'] . ' of ' . $total
