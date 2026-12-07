@@ -105,8 +105,9 @@ function setupLightning(root) {
   var lastSkills = [];    // what the last round was played with, for "Go again"
 
   // The skills of the round under way are kept for this tab, so that
-  // reloading the page in the middle of a round starts that round afresh
-  // (new problems, clock back to zero) and does not drop back to choosing.
+  // reloading the page in the middle of a round, or on its result, starts
+  // that round afresh (new problems, clock back to zero) and does not drop
+  // back to choosing. Stopping a round forgets them.
   var ROUND_KEY = 'lightning-round-skills';
   function rememberRound(skills) {
     try {
@@ -275,8 +276,7 @@ function setupLightning(root) {
   function finish() {
     var finished = round;
     clearInterval(finished.ticker);
-    round = null;
-    rememberRound(null);
+    round = null;                                 // the skills stay remembered: a reload on the result plays them again
     resultBox.innerHTML = '<p class="lt-result-label">Checking your time…</p>';
     show('result');
     post(root.getAttribute('data-finish-url'), {
