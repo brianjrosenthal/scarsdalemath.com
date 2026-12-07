@@ -193,10 +193,14 @@ final class SiteResolver {
         return self::basePathFor($site) . '/';
     }
 
-    /** The directory of all sites, as a URL usable from the current host. */
+    /**
+     * The directory of all sites ("Puzzles", at /puzzles/ on the main host;
+     * the main host's front page is the three-button menu), as a URL usable
+     * from the current host.
+     */
     public static function directoryUrl(): string {
         $onSitesOwnHost = PHP_SAPI !== 'cli' && self::resolveFromRequest()['is_custom_domain'];
-        return $onSitesOwnHost && self::mainHost() !== '' ? 'https://' . self::mainHost() . '/' : '/';
+        return ($onSitesOwnHost && self::mainHost() !== '' ? 'https://' . self::mainHost() : '') . '/puzzles/';
     }
 
     /**

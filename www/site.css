@@ -318,6 +318,12 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 .lt-chosen { margin: 0 0 .5rem; font-weight: 700; }
 .lt-clear { font: inherit; cursor: pointer; color: var(--muted); background: none; border: 0; text-decoration: underline; padding: .2rem .4rem; }
 .lt-board-section { margin-bottom: 2rem; }
+.front-buttons { display: grid; gap: 1.1rem; margin: 2rem 0 3rem; }
+.front-buttons a { display: flex; flex-direction: column; gap: .3rem; text-decoration: none; text-align: center; padding: 1.6rem 1.2rem; border-radius: 1.1rem; background: var(--accent); color: var(--paper); border: 2px solid var(--accent); }
+.front-buttons a:hover { filter: brightness(1.08); color: var(--paper); }
+.front-buttons b { font-family: 'DM Serif Text', Georgia, serif; font-weight: 400; font-size: clamp(1.7rem, 6vw, 2.4rem); line-height: 1.15; }
+.front-buttons span { font-size: 1.05rem; opacity: .92; }
+.site-main.front h1 { text-align: center; }
 .lt-level-card { border: 2px solid var(--ink); border-radius: 1rem; padding: 1.1rem 1.4rem 1.2rem; background: var(--soft); margin: 1rem 0 2rem; }
 .lt-level-card h2 { margin: 0 0 .8rem; }
 .lt-level-number { margin: 0 0 .3rem; color: var(--muted); font-weight: 700; }

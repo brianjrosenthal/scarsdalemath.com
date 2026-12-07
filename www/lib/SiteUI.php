@@ -587,7 +587,7 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav"><a href="/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>'
+           . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>'
            . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links"><a href="/logout.php">Log out</a></span></footer>';
@@ -595,14 +595,40 @@ final class SiteUI {
     }
 
     /**
-     * The main site's front page: a link to every public site.
+     * The main site's front page: just three big buttons, to the puzzles (the
+     * list of everyone's sites), the lightning game and lightning practice.
+     * No links in the header: the buttons are the page.
+     */
+    public static function frontPage(): void {
+        $appTitle = Settings::siteTitle();
+        echo self::headHtml($appTitle);
+        echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a></header>';
+        echo '<main class="site-main front">' . self::newTrophiesHtml(TrophyManagement::takeFlash());
+        echo '<h1>' . self::h($appTitle) . '</h1>';
+        echo '<nav class="front-buttons" aria-label="Where to go">'
+           . '<a href="/puzzles/"><b>Puzzles</b><span>Solve puzzles written for kids, and get your own.</span></a>'
+           . '<a href="' . self::h(SiteResolver::lightningGameUrl('')) . '"><b>Lightning Skills Game</b><span>Learn the tricks one level at a time.</span></a>'
+           . '<a href="' . self::h(SiteResolver::lightningUrl('')) . '"><b>Lightning Skills Practice</b><span>Pick any skills and race the clock.</span></a>'
+           . '</nav>';
+        echo '</main>';
+        echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">';
+        if (current_user()) {
+            echo '<a href="/leaderboard/">Leaderboard</a><a href="/manage/">Manage</a><a href="/logout.php">Log out</a>';
+        } else {
+            echo '<a href="/login.php">Log in</a>';
+        }
+        echo '</span></footer>' . ApplicationUI::jsScript('/main.js') . '</body></html>';
+    }
+
+    /**
+     * "Puzzles" on the main site (/puzzles/): a link to every public site.
      * @param array $sites rows from SiteManagement::listPublicSitesForDirectory()
      */
     public static function directoryPage(array $sites): void {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav"><a href="/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>' . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
+           . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>' . self::writeMeAPuzzleLinkHtml() . '</nav></header>';
         echo '<main class="site-main">';
         echo '<h1>' . self::h($appTitle) . '</h1>';
         echo '<p>Puzzles written by kids, for anyone who enjoys figuring things out. Pick a site, grab a pencil and some scrap paper, and try one.</p>';

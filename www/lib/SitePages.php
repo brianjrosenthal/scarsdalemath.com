@@ -36,6 +36,10 @@ final class SitePages {
         $basePath = (string)$resolved['base_path'];
         if ($site === null) {
             if ((string)$resolved['path'] === '') {
+                // The front page: three buttons (Puzzles, the lightning game, lightning practice).
+                SiteUI::frontPage();
+            } elseif (trim((string)$resolved['path'], '/') === 'puzzles') {
+                // "Puzzles": every public site. ('puzzles' is a reserved slug, so no site can be called that.)
                 SiteUI::directoryPage(SiteManagement::listPublicSitesForDirectory());
             } elseif (in_array(SiteResolver::parseSitePath((string)$resolved['path'])['page'] ?? '', self::SHARED_PAGES, true)) {
                 // The same boards and lightning pages as on every site; like the sites, for signed-in people only.
