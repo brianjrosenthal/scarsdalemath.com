@@ -16,7 +16,7 @@ Problems are made by PHP from patterns. No AI, no stored problem bank. The skill
 | `/lightning/worksheet/?skill=times_11` | Choose how many problems, then make the PDF. |
 
 - These are "shared pages", like `/leaderboard/`: the same at `/{slug}/lightning/`, on `{slug}.scarsdalemath.com`, on a custom domain, and at `/lightning/` on the main host. `SiteResolver::parseSitePath()` names them, `SitePages::sharedPage()` builds them, and `SiteResolver::lightning*Url($basePath, …)` builds links.
-- Header: **Lightning** comes straight after **Leaderboard** on every site and on the main host. The leaderboard tabs are **Everyone · Teams · Lightning**.
+- Header: **Lightning** comes straight after **Leaderboard** on every site and on the main host. The leaderboard tabs are **Team Puzzles · Individual Puzzles · Individual Lightning** (the first only once there are teams). Lightning has no team board and no points: its boards are times.
 - Signed-in people only, like every other site page. `lightning` is a reserved slug.
 
 ## The skills
