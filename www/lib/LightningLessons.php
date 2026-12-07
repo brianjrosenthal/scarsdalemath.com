@@ -208,6 +208,114 @@ final class LightningLessons {
             ]],
             'why' => '300 is 2 more than 298, so 300 + 457 comes out 2 too big. Subtracting 2 fixes it. In 503 − 200 you took away 2 more than you were supposed to, so the answer is 2 too small. Adding 2 fixes it.',
         ],
+        'add_9' => [
+            'examples' => [
+                ['question' => 'What is 47 + 9?', 'steps' => ['47 + 10 = 57', 'Take 1 away.'], 'answer' => '47 + 9 = 56'],
+                ['question' => 'What is 85 + 9?', 'steps' => ['85 + 10 = 95', 'Take 1 away.'], 'answer' => '85 + 9 = 94'],
+            ],
+            'tip' => ['title' => 'Watch the digits!', 'lines' => [
+                'The tens digit goes up by 1 and the ones digit goes down by 1.',
+                '36 + 9 = 45. The 3 became 4 and the 6 became 5.',
+                'If the number ends in 0, the ones digit is just 9: 40 + 9 = 49.',
+            ]],
+            'why' => '9 is 10 − 1. Adding 10 is easy because only the tens digit changes. But you added 1 too many, so you take it back.',
+        ],
+        'subtract_9' => [
+            'examples' => [
+                ['question' => 'What is 53 − 9?', 'steps' => ['53 − 10 = 43', 'Add 1 back.'], 'answer' => '53 − 9 = 44'],
+                ['question' => 'What is 70 − 9?', 'steps' => ['70 − 10 = 60', 'Add 1 back.'], 'answer' => '70 − 9 = 61'],
+            ],
+            'tip' => ['title' => 'Watch the digits!', 'lines' => [
+                'The tens digit goes down by 1 and the ones digit goes up by 1.',
+                '82 − 9 = 73. The 8 became 7 and the 2 became 3.',
+                'If the number ends in 9, only the ones change: 59 − 9 = 50.',
+            ]],
+            'why' => '9 is 10 − 1. Taking away 10 is easy because only the tens digit changes. But you took away 1 too many, so you give it back.',
+        ],
+        'make_100' => [
+            'examples' => [
+                ['question' => 'What makes 100 with 64?', 'steps' => ['Tens: 9 − 6 = 3', 'Ones: 10 − 4 = 6'], 'answer' => '64 + 36 = 100'],
+                ['question' => 'What makes 100 with 27?', 'steps' => ['Tens: 9 − 2 = 7', 'Ones: 10 − 7 = 3'], 'answer' => '27 + 73 = 100'],
+            ],
+            'tip' => ['title' => 'Ends in zero?', 'lines' => [
+                'Then it is just Make 10 with the tens digit.',
+                'What makes 100 with 30? 3 and 7 make 10, so the answer is 70.',
+            ]],
+            'why' => '100 is 99 + 1. Taking each digit from 9 gets you to 99 with no borrowing: 99 − 64 = 35. Using 10 for the ones digit adds the extra 1, giving 36.',
+        ],
+        'divide_5' => [
+            'examples' => [
+                ['question' => 'What is 130 ÷ 5?', 'steps' => ['Double 130 to get 260.', 'Divide by 10: drop the zero.'], 'answer' => '130 ÷ 5 = 26'],
+                ['question' => 'What is 85 ÷ 5?', 'steps' => ['Double 85 to get 170.', 'Divide by 10: drop the zero.'], 'answer' => '85 ÷ 5 = 17'],
+            ],
+            'tip' => ['title' => 'It works on any number!', 'lines' => [
+                'If the number does not end in 0 or 5, the answer has a decimal.',
+                'For 43 ÷ 5: double 43 to get 86.',
+                'Divide by 10: move the point one place. The answer is 8.6.',
+            ]],
+            'why' => '5 is 10 ÷ 2. Dividing by 5 is the same as dividing by 10 and then doubling, and you can do those two steps in either order. Doubling first keeps the numbers whole.',
+        ],
+        'divisible_11' => [
+            'examples' => [
+                ['question' => 'Is 2,728 divisible by 11?', 'steps' => ['2 − 7 + 2 − 8 = −11', '−11 is a multiple of 11.'], 'answer' => 'Yes! 2,728 IS divisible by 11.'],
+                ['question' => 'Is 4,193 divisible by 11?', 'steps' => ['4 − 1 + 9 − 3 = 9', '9 is not a multiple of 11.'], 'answer' => 'No! 4,193 is NOT divisible by 11.'],
+                ['question' => 'Is 583 divisible by 11?', 'steps' => ['5 − 8 + 3 = 0', '0 counts!'], 'answer' => 'Yes! 583 IS divisible by 11.'],
+            ],
+            'tip' => ['title' => 'Two piles!', 'lines' => [
+                'Add every other digit into one pile and the rest into another pile.',
+                'For 2,728: one pile is 2 + 2 = 4, the other is 7 + 8 = 15.',
+                'The piles are 11 apart, so 11 goes in. A difference of 0, 11 or 22 means yes.',
+            ]],
+            'why' => '10 is one less than 11, 100 is one more than a multiple of 11 (99), 1,000 is one less than a multiple of 11 (1,001), and so on. So the places take turns counting as −1 and +1 when you divide by 11.',
+        ],
+        'times_101' => [
+            'examples' => [
+                ['question' => 'What is 47 × 101?', 'steps' => ['Write 47 twice.'], 'answer' => '47 × 101 = 4,747'],
+                ['question' => 'What is 60 × 101?', 'steps' => ['Write 60 twice.'], 'answer' => '60 × 101 = 6,060'],
+            ],
+            'tip' => ['title' => 'Three digits?', 'lines' => [
+                'Then the two copies overlap, so add: 100 times the number plus the number.',
+                'For 123 × 101: 12,300 + 123.',
+                'The answer is 12,423.',
+            ]],
+            'why' => '101 is 100 + 1. So 47 × 101 is 4,700 + 47. The 47 fits exactly in the two empty places at the end of 4,700.',
+        ],
+        'times_1001' => [
+            'examples' => [
+                ['question' => 'What is 347 × 1,001?', 'steps' => ['Write 347 twice.'], 'answer' => '347 × 1,001 = 347,347'],
+                ['question' => 'What is 580 × 1,001?', 'steps' => ['Write 580 twice.'], 'answer' => '580 × 1,001 = 580,580'],
+            ],
+            'tip' => ['title' => 'Only two digits?', 'lines' => [
+                'Put a zero in front of the second copy so it fills three places.',
+                'For 47 × 1,001: think of 47 as 047.',
+                'The answer is 47,047.',
+            ]],
+            'why' => '1,001 is 1,000 + 1. So 347 × 1,001 is 347,000 + 347. The 347 fits exactly in the three empty places at the end of 347,000.',
+        ],
+        'difference_squares' => [
+            'examples' => [
+                ['question' => 'What is 31² − 29²?', 'steps' => ['Add: 31 + 29 = 60', 'Subtract: 31 − 29 = 2', 'Multiply: 60 × 2'], 'answer' => '31² − 29² = 120'],
+                ['question' => 'What is 55² − 45²?', 'steps' => ['Add: 55 + 45 = 100', 'Subtract: 55 − 45 = 10', 'Multiply: 100 × 10'], 'answer' => '55² − 45² = 1,000'],
+            ],
+            'tip' => ['title' => 'One apart? Just add!', 'lines' => [
+                'When the numbers are next to each other, the difference is 1.',
+                'So the answer is just the two numbers added together.',
+                '24² − 23² = 24 + 23 = 47.',
+            ]],
+            'why' => 'Picture a big square with a smaller square cut out of its corner. The L shape that is left can be cut and straightened into one rectangle. Its long side is the two numbers added, and its short side is their difference.',
+        ],
+        'triangular' => [
+            'examples' => [
+                ['question' => 'What is 1 + 2 + 3 + … + 10?', 'steps' => ['10 × 11 = 110', 'Half of 110'], 'answer' => '1 + 2 + 3 + … + 10 = 55'],
+                ['question' => 'What is 1 + 2 + 3 + … + 20?', 'steps' => ['20 × 21 = 420', 'Half of 420'], 'answer' => '1 + 2 + 3 + … + 20 = 210'],
+            ],
+            'tip' => ['title' => 'Halve first!', 'lines' => [
+                'One of the two numbers is always even. Halve that one before you multiply.',
+                'For 1 to 15: the next number is 16, and half of 16 is 8.',
+                '15 × 8 = 120.',
+            ]],
+            'why' => 'Write the numbers 1 to 10 in a row, and again backwards underneath. Each pair adds to 11, and there are 10 pairs, so both rows together make 10 × 11. One row is half of that.',
+        ],
         'subtract_1000' => [
             'examples' => [
                 ['question' => 'What is 1,000 − 637?', 'steps' => ['9 − 6 = 3', '9 − 3 = 6', '10 − 7 = 3'], 'answer' => '1,000 − 637 = 363'],

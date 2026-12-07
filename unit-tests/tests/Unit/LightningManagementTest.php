@@ -369,10 +369,20 @@ final class LightningManagementTest extends TestCase
         $this->assertSame(2, LightningManagement::gameProgress($this->eve->id)['current']);
         $this->assertStringContainsString('data-lightning', LightningUI::gameHtml('/eve', $this->eve->id, 2));
 
-        // A later level done in practice does not open the ones before it, and offers no way past them.
+        // A later level done early (in practice, or before a new level was put in ahead of it) does not open
+        // the ones before it, and offers no way past them; but it stays open itself, and is among "my times".
         $ahead = $this->play($this->eve, [$levels[4]], 30.0);
-        $this->assertSame(2, LightningManagement::gameProgress($this->eve->id)['current']);
+        $progress = LightningManagement::gameProgress($this->eve->id);
+        $this->assertSame(2, $progress['current']);
+        $this->assertSame([true, true, false, false, true], array_column(array_slice($progress['levels'], 0, 5), 'open'));
         $this->assertStringNotContainsString('Next level', LightningUI::gameResultHtml('/eve', $ahead, $this->eve->id));
+        $this->assertStringContainsString('data-lightning', LightningUI::gameHtml('/eve', $this->eve->id, 5));
+        $this->assertStringContainsString('Level 4 opens when you have finished level 2', LightningUI::gameHtml('/eve', $this->eve->id, 4));
+        $map = LightningUI::gameHtml('/eve', $this->eve->id);
+        $this->assertStringContainsString('New levels have been added. Level 2 is the first one you have not done', $map);
+        $this->assertStringContainsString('href="/eve/lightning/game/?level=5">Play again', $map);
+        $this->assertStringNotContainsString('<li value="5">', $map);
+        $this->assertStringContainsString('<li value="4">', $map);
 
         // Going back: an old level can be repeated, and its best time improves.
         $again = LightningUI::gameResultHtml('/eve', $this->play($this->eve, [$levels[0]], 30.0), $this->eve->id);

@@ -222,7 +222,7 @@ function setupLightning(root) {
       input.hidden = true;
     } else {
       // "47 × 100 =", but no "=" after words: "3/4 as a decimal"
-      promptEl.textContent = problem.prompt + (/[a-z]$/i.test(problem.prompt) ? '' : ' =');
+      promptEl.textContent = problem.prompt + (/[a-z]$/i.test(problem.prompt) || problem.prompt.indexOf('=') !== -1 ? '' : ' =');
       input.setAttribute('inputmode', problem.input === 'fraction' ? 'text' : 'decimal');
       input.placeholder = problem.input === 'fraction' ? 'like 3/4' : '';
       // "Digit root of 86,420" is too long for the big size

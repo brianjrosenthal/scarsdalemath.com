@@ -76,6 +76,35 @@ final class LightningSkills {
             'trick' => 'Think addition: what do I add to the smaller number to get the bigger one?',
             'type' => 'number',
         ],
+        'make_10' => [
+            'category' => 'facts',
+            'level' => 0,
+            'lesson' => false,
+            'title' => 'Make 10',
+            'trick' => 'The pairs that make 10: 1 and 9, 2 and 8, 3 and 7, 4 and 6, 5 and 5. Know them by heart.',
+            'type' => 'number',
+        ],
+        'add_9' => [
+            'category' => 'facts',
+            'level' => 0,
+            'title' => 'Add 9',
+            'trick' => 'Add 10, then take 1 away.',
+            'type' => 'number',
+        ],
+        'subtract_9' => [
+            'category' => 'facts',
+            'level' => 0,
+            'title' => 'Subtract 9',
+            'trick' => 'Take away 10, then add 1 back.',
+            'type' => 'number',
+        ],
+        'make_100' => [
+            'category' => 'facts',
+            'level' => 0,
+            'title' => 'Make 100',
+            'trick' => 'Take the tens digit from 9 and the ones digit from 10.',
+            'type' => 'number',
+        ],
         'times_tables' => [
             'category' => 'facts',
             'level' => 0,
@@ -149,6 +178,13 @@ final class LightningSkills {
             'trick' => 'Look at only the last two digits. If they make a number divisible by 4, so is the whole number.',
             'type' => 'pick', 'divisor' => 4,
         ],
+        'divisible_11' => [
+            'category' => 'divisibility',
+            'level' => 1,
+            'title' => 'Divisible by 11',
+            'trick' => 'Add and subtract the digits in turn: + − + −. If the result is 0 or a multiple of 11, so is the number.',
+            'type' => 'pick', 'divisor' => 11,
+        ],
         'square_5' => [
             'category' => 'squaring',
             'level' => 1,
@@ -169,6 +205,13 @@ final class LightningSkills {
             'level' => 1,
             'title' => 'Even number × 5',
             'trick' => 'Cut the number in half, then attach a zero.',
+            'type' => 'number',
+        ],
+        'divide_5' => [
+            'category' => 'division',
+            'level' => 1,
+            'title' => 'Divide by 5',
+            'trick' => 'Double the number, then divide by 10.',
             'type' => 'number',
         ],
         'tens_same_ones_10' => [
@@ -306,6 +349,13 @@ final class LightningSkills {
             'trick' => 'Start from a square you know. Going up one: add the number and the next number. Going down one: subtract the number and the one below it.',
             'type' => 'number',
         ],
+        'difference_squares' => [
+            'category' => 'squaring',
+            'level' => 2,
+            'title' => 'Difference of Two Squares',
+            'trick' => 'Do not square anything! Add the two numbers, subtract the two numbers, and multiply those answers.',
+            'type' => 'number',
+        ],
         'teens' => [
             'category' => 'multiplication',
             'level' => 2,
@@ -318,6 +368,20 @@ final class LightningSkills {
             'level' => 2,
             'title' => '× 11 for Three-Digit Numbers',
             'trick' => 'Keep the two end digits and fill the middle with the sums of neighbors. Work right to left, carrying when a sum is 10 or more.',
+            'type' => 'number',
+        ],
+        'times_101' => [
+            'category' => 'multiplication',
+            'level' => 2,
+            'title' => '× 101',
+            'trick' => 'A two-digit number times 101 is the number written twice: 47 × 101 = 4,747.',
+            'type' => 'number',
+        ],
+        'times_1001' => [
+            'category' => 'multiplication',
+            'level' => 2,
+            'title' => '× 1,001',
+            'trick' => 'A three-digit number times 1,001 is the number written twice: 347 × 1,001 = 347,347.',
             'type' => 'number',
         ],
         'digit_root' => [
@@ -360,6 +424,13 @@ final class LightningSkills {
             'level' => 2,
             'title' => 'The Percent Swap',
             'trick' => '8% of 50 is the same as 50% of 8. Swap the two numbers when that makes an easy percent (50, 25, 75 or 20).',
+            'type' => 'number',
+        ],
+        'triangular' => [
+            'category' => 'other',
+            'level' => 2,
+            'title' => 'Triangular Numbers',
+            'trick' => 'To add all the numbers from 1 to n, multiply n by the next number and halve it.',
             'type' => 'number',
         ],
         'percent_10' => [
@@ -782,6 +853,80 @@ final class LightningSkills {
     // speed tip" variant turns up as a minority.
 
     // ---- Level 0: the facts to 12 ----
+
+    // ---- make 10, make 100, add and subtract 9 ----
+
+    /** 7 + ? = 10. */
+    private static function gen_make_10(): array {
+        $a = self::r(1, 9);
+        return self::numberProblem($a . ' + ? = 10', 10 - $a);
+    }
+
+    /** 64 + ? = 100; about one in four a multiple of 5. */
+    private static function gen_make_100(): array {
+        $a = self::r(1, 4) === 1 ? 5 * self::r(1, 19) : self::r(11, 99);
+        return self::numberProblem($a . ' + ? = 100', 100 - $a);
+    }
+
+    /** 47 + 9. */
+    private static function gen_add_9(): array {
+        $n = self::r(3, 99);
+        return self::numberProblem($n . ' + 9', $n + 9);
+    }
+
+    /** 53 − 9. */
+    private static function gen_subtract_9(): array {
+        $n = self::r(11, 100);
+        return self::numberProblem($n . ' − 9', $n - 9);
+    }
+
+    /** 130 ÷ 5 = 26, and about one in five that does not come out whole: 43 ÷ 5 = 8.6. */
+    private static function gen_divide_5(): array {
+        if (self::r(1, 5) === 1) {
+            do {
+                $n = self::r(11, 99);
+            } while ($n % 5 === 0);
+            return self::numberProblem($n . ' ÷ 5', intdiv(2 * $n, 10) . '.' . ((2 * $n) % 10));
+        }
+        $n = 5 * (self::r(1, 3) === 1 ? self::r(101, 399) : self::r(13, 99));
+        return self::numberProblem(self::formatNumber($n) . ' ÷ 5', intdiv($n, 5));
+    }
+
+    /** 47 × 101 = 4,747; about one in five three digits: 123 × 101 = 12,423. */
+    private static function gen_times_101(): array {
+        $n = self::r(1, 5) === 1 ? self::r(101, 999) : self::r(11, 99);
+        return self::numberProblem($n . ' × 101', $n * 101);
+    }
+
+    /** 347 × 1,001 = 347,347; about one in three two digits: 47 × 1,001 = 47,047. */
+    private static function gen_times_1001(): array {
+        $n = self::r(1, 3) === 1 ? self::r(11, 99) : self::r(101, 999);
+        return self::numberProblem($n . ' × 1,001', $n * 1001);
+    }
+
+    /** 31² − 30², 31² − 29², and about three in ten whose sum is a round number: 55² − 45². */
+    private static function gen_difference_squares(): array {
+        $roll = self::r(1, 10);
+        if ($roll <= 4) {
+            $b = self::r(11, 60);
+            $a = $b + 1;
+        } elseif ($roll <= 7) {
+            $b = self::r(9, 59);
+            $a = $b + 2;
+        } else {
+            $sum = [40, 50, 60, 80, 100][self::r(0, 4)];
+            $gap = [2, 4, 6, 10][self::r(0, 3)];
+            $a = intdiv($sum + $gap, 2);
+            $b = intdiv($sum - $gap, 2);
+        }
+        return self::numberProblem($a . '² − ' . $b . '²', ($a - $b) * ($a + $b));
+    }
+
+    /** 1 + 2 + 3 + … + 20 = 210; about one in five to a round number up to 100. */
+    private static function gen_triangular(): array {
+        $n = self::r(1, 5) === 1 ? 10 * self::r(4, 10) : self::r(6, 30);
+        return self::numberProblem('1 + 2 + 3 + … + ' . $n, intdiv($n * ($n + 1), 2));
+    }
 
     /** One of the numbers of a fact, 1 to 12; mostly 2 and up, since anything with a 1 is no work. */
     private static function factNumber(): int {

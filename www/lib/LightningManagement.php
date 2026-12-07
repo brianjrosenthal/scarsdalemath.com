@@ -336,7 +336,9 @@ final class LightningManagement {
      * 'levels' has one entry per level, in order: its skill, whether it is
      * done, how many rounds of it they have finished, and their best time
      * since the last reset (null if none since then).
-     * @return array{current:int,done:int,levels:array<int,array{level:int,skill:string,done:bool,rounds:int,best_ms:?int}>}
+     * 'open' says whether they may play it: the current level, and any level done, even one past the
+     * current level (which happens when a new skill, so a new level, is put in before levels they had done).
+     * @return array{current:int,done:int,levels:array<int,array{level:int,skill:string,done:bool,open:bool,rounds:int,best_ms:?int}>}
      */
     public static function gameProgress(int $userId): array {
         $rounds = [];
@@ -349,7 +351,7 @@ final class LightningManagement {
         $progress = ['current' => 0, 'done' => 0, 'levels' => []];
         foreach (LightningSkills::gameLevels() as $i => $skill) {
             $done = ($rounds[$skill] ?? 0) > 0;
-            $progress['levels'][] = ['level' => $i + 1, 'skill' => $skill, 'done' => $done, 'rounds' => $rounds[$skill] ?? 0, 'best_ms' => $bests[$skill] ?? null];
+            $progress['levels'][] = ['level' => $i + 1, 'skill' => $skill, 'done' => $done, 'open' => $done, 'rounds' => $rounds[$skill] ?? 0, 'best_ms' => $bests[$skill] ?? null];
             $progress['done'] += (int)$done;
             if (!$done && $progress['current'] === 0) {
                 $progress['current'] = $i + 1;
@@ -357,6 +359,8 @@ final class LightningManagement {
         }
         if ($progress['current'] === 0) {
             $progress['current'] = count($progress['levels']) + 1;
+        } else {
+            $progress['levels'][$progress['current'] - 1]['open'] = true;
         }
         return $progress;
     }

@@ -2,7 +2,7 @@
 
 A timed drill. A signed-in person chooses a level, a category or particular skills, presses Start, and gets ten problems one at a time: read, type the answer, Enter, next. The clock runs from the first problem to the tenth right answer. There are four leaderboards (Overall, Beginning, Medium, Hard); everything else is practice, with your own best kept. Each skill has a printable PDF worksheet, and each skill with a trick has a page that teaches it.
 
-Problems are made by PHP from patterns. No AI, no stored problem bank. The skills come from `lightning_calculator_tricks.pdf` (12 trick pages) and `Lightning Arithmetic Tricks - Set 2.pdf` (21 trick pages, 23 skills), plus six plain-facts skills and two fraction and decimal skills that come from neither: 43 skills in all.
+Problems are made by PHP from patterns. No AI, no stored problem bank. The skills come from `lightning_calculator_tricks.pdf` (12 trick pages) and `Lightning Arithmetic Tricks - Set 2.pdf` (21 trick pages, 23 skills), plus six plain-facts skills, two fraction and decimal skills and ten later additions (below) that come from neither: 53 skills in all.
 
 ## Pages and links
 
@@ -63,6 +63,23 @@ An answer that is a fraction is kept as `3/4` by `normalizeNumber()` (spaces and
 
 In the Beginning facts a 1 turns up only about one time in twelve per number, since anything with a 1 is no work.
 
+Later additions (each with a lesson, except Make 10):
+
+| Key | Title | Problems made | Difficulty |
+|---|---|---|---|
+| `make_10` | Make 10 | `7 + ? = 10` | 0 |
+| `add_9` | Add 9 | `47 + 9` | 0 |
+| `subtract_9` | Subtract 9 | `53 − 9` | 0 |
+| `make_100` | Make 100 | `64 + ? = 100`; about 1 in 4 a multiple of 5 | 0 |
+| `divide_5` | Divide by 5 | `130 ÷ 5`; about 1 in 5 not whole (`43 ÷ 5` = 8.6) | 1 |
+| `divisible_11` | Divisible by 11 | the four-number grid, like the other divisibility skills | 1 |
+| `times_101` | × 101 | `47 × 101`; about 1 in 5 three digits | 2 |
+| `times_1001` | × 1,001 | `347 × 1,001`; about 1 in 3 two digits (`47 × 1,001`) | 2 |
+| `difference_squares` | Difference of Two Squares | `31² − 30²`, `31² − 29²`, `55² − 45²` | 2 |
+| `triangular` | Triangular Numbers | `1 + 2 + 3 + … + 20` | 2 |
+
+The four Beginning ones are in the Basic Facts category, so that category is still exactly the Beginning set. A prompt with its own `=` (`7 + ? = 10`) gets no ` =` after it, on the page or on a worksheet, where the `?` is printed as a line to write on.
+
 Set 2:
 
 | Key | Title | Problems made | Answer |
@@ -112,10 +129,10 @@ The pick page, boards, worksheet, lesson page and the generator tests all read t
 
 ## The game
 
-The Lightning Skills Game is one level per skill, in the order of `LightningSkills::gameLevels()`: the Beginning skills, then Medium, then Hard (43 levels today).
+The Lightning Skills Game is one level per skill, in the order of `LightningSkills::gameLevels()`: the Beginning skills, then Medium, then Hard (53 levels today).
 
 - A level is a round of ten problems of its one skill. Finishing it opens the next level; the finish screen offers **Next level: {title}**, **Repeat level** and **My lightning times**.
-- Nothing about the game is stored. A level is done once the person has ever finished a round of just that skill (`LightningManagement::gameProgress()`), so a single skill finished in practice counts too. They may play any level up to the first one not done; a later level done early in practice does not open the ones before it.
+- Nothing about the game is stored. A level is done once the person has ever finished a round of just that skill (`LightningManagement::gameProgress()`), so a single skill finished in practice counts too. They may play the first level not done and every level they have done (`open` in `gameProgress()`); a later level done early does not open the ones before it. Adding a skill puts a new level in the middle, so people past that point are sent back to it (the game page tells them new levels were added), but the levels they had finished stay open. Adding skills also changes the Overall board and that difficulty's board, which are per exact set of skills: they start empty again.
 - **My lightning times**, on the game page, lists every level done with its best time, the rounds played, and "Play again". Emptying the boards clears the best times shown there but sends nobody back a level.
 - **Signed out** (a guest), the game can still be played, on the main host only (`/lightning/game/`; a child's site still asks for a sign-in first): every level is open, in any order, and nothing is saved, so no times, no boards, no trophies (`LightningUI::guestGameHtml()`). `lightning_start_eval.php` lets a guest start only a round of one skill (`LightningManagement::guestMayPlay()`), and `finishRound()` with no `UserContext` checks and times the round as usual and stores nothing. Signed out, the main host's `/lightning/` (practice) redirects to the game rather than to the login form. A guest sees no links to the lesson, practice, boards or history, which all need an account; a notice offers to sign in (and comes back to the same level).
 - A game round is an ordinary round: the same endpoints, history, trophies and personal best. The page only says `mode=game` when it finishes, which changes the buttons that come back (`LightningUI::gameResultHtml()`).

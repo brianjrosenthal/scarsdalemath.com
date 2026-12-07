@@ -38,6 +38,19 @@ final class LightningSkillsTest extends TestCase
             $this->assertSame((string)((int)$m[1] ** 2), $answer, "$prompt = $answer");
             return;
         }
+        if (preg_match('/^(\d+) \+ \? = (\d+)$/', $prompt, $m) === 1) {                 // a + answer = b
+            $this->assertSame((string)((int)$m[2] - (int)$m[1]), $answer, "$prompt, ? = $answer");
+            return;
+        }
+        if (preg_match('/^(\d+)² − (\d+)²$/u', $prompt, $m) === 1) {
+            $this->assertSame((string)((int)$m[1] ** 2 - (int)$m[2] ** 2), $answer, "$prompt = $answer");
+            return;
+        }
+        if (preg_match('/^1 \+ 2 \+ 3 \+ … \+ (\d+)$/u', $prompt, $m) === 1) {
+            $this->assertGreaterThan(4, (int)$m[1]);
+            $this->assertSame((string)array_sum(range(1, (int)$m[1])), $answer, "$prompt = $answer");
+            return;
+        }
         if (preg_match('/^(\d+)% of ([\d,]+)$/', $prompt, $m) === 1) {
             $of = (int)str_replace(',', '', $m[2]);
             $this->assertSame(0, ((int)$m[1] * $of) % 100, "$prompt is not a whole number");
@@ -88,7 +101,7 @@ final class LightningSkillsTest extends TestCase
 
     public function testEverySkillIsDescribedAndHasALesson(): void
     {
-        $this->assertGreaterThanOrEqual(43, count(LightningSkills::SKILLS));
+        $this->assertGreaterThanOrEqual(53, count(LightningSkills::SKILLS));
         foreach (LightningSkills::SKILLS as $key => $skill) {
             $this->assertMatchesRegularExpression('/^[a-z0-9_]+$/', $key);
             $this->assertNotSame('', $skill['title']);
@@ -113,7 +126,7 @@ final class LightningSkillsTest extends TestCase
         $grouped = LightningSkills::byCategory();
         $this->assertSame(array_keys(LightningSkills::CATEGORIES), array_keys($grouped));
         $this->assertSame(count(LightningSkills::SKILLS), array_sum(array_map('count', $grouped)), 'every skill is listed once');
-        $this->assertSame(['divisible_3', 'divisible_9', 'divisible_6', 'divisible_4', 'divisible_8', 'divisible_12', 'divisible_15'], array_keys($grouped['divisibility']));
+        $this->assertSame(['divisible_3', 'divisible_9', 'divisible_6', 'divisible_4', 'divisible_11', 'divisible_8', 'divisible_12', 'divisible_15'], array_keys($grouped['divisibility']));
         $this->assertSame([], array_diff(array_keys(LightningLessons::LESSONS), array_keys(LightningSkills::SKILLS)), 'a lesson for a skill that is not there');
     }
 
@@ -123,7 +136,7 @@ final class LightningSkillsTest extends TestCase
         $this->assertSame(array_merge(['all', 'level_0', 'level_1', 'level_2'], array_keys(LightningSkills::CATEGORIES)), array_keys($groups));
         $this->assertSame(['all', 'level_0', 'level_1', 'level_2'], array_keys(array_filter($groups, static fn(array $g): bool => $g['board'])), 'only these have a leaderboard');
         $this->assertSame(count(LightningSkills::SKILLS), count($groups['level_0']['skills']) + count($groups['level_1']['skills']) + count($groups['level_2']['skills']), 'every skill is in one level');
-        $this->assertSame(['add_facts', 'subtract_facts', 'times_tables', 'divide_facts', 'squares_12'], $groups['level_0']['skills']);
+        $this->assertSame(['add_facts', 'subtract_facts', 'make_10', 'add_9', 'subtract_9', 'make_100', 'times_tables', 'divide_facts', 'squares_12'], $groups['level_0']['skills']);
         $this->assertSame('Beginning', LightningSkills::label($groups['facts']['key']), 'the basic facts are Beginning, and that is the name they go by');
         $this->assertSame('level_0', LightningSkills::boardOf($groups['facts']['key']));
         $this->assertSame([], array_intersect($groups['level_1']['skills'], $groups['level_2']['skills']));

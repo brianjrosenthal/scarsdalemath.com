@@ -197,11 +197,11 @@ final class LightningUI {
         $total = count($levels);
         $notice = '';
         if ($level > 0) {
-            if ($level <= $total && $level <= $progress['current']) {
+            if ($level <= $total && $levels[$level - 1]['open']) {
                 return self::gameLevelHtml($basePath, $levels[$level - 1], $total);
             }
             $notice = $level > $total ? '<p class="notice">There is no level ' . $level . '.</p>'
-                : '<p class="notice">Level ' . $level . ' opens when you have finished level ' . ($level - 1) . '.</p>';
+                : '<p class="notice">Level ' . $level . ' opens when you have finished level ' . $progress['current'] . '.</p>';
         }
 
         $html = '<h1>Lightning Skills Game</h1>' . self::navHtml($basePath, 'game', '') . self::notSavedYetHtml() . $notice
@@ -212,6 +212,9 @@ final class LightningUI {
         } else {
             $now = $levels[$progress['current'] - 1];
             $skill = LightningSkills::SKILLS[$now['skill']];
+            if ($progress['done'] >= $progress['current']) {      // levels done beyond this one: it was added after they passed here
+                $html .= '<p class="notice">New levels have been added. Level ' . $now['level'] . ' is the first one you have not done; the levels you already finished are still open below.</p>';
+            }
             $html .= '<div class="lt-level-card"><p class="lt-level-number">Level ' . $now['level'] . ' of ' . $total . '</p>'
                    . '<h2>' . self::h($skill['title']) . '</h2>'
                    . '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $now['level'])) . '">'
@@ -222,7 +225,7 @@ final class LightningUI {
         }
 
         $html .= '<h2 id="my-times">My lightning times</h2>';
-        $done = array_values(array_filter($levels, static fn(array $l): bool => $l['done'] && $l['level'] < $progress['current']));
+        $done = array_values(array_filter($levels, static fn(array $l): bool => $l['done']));
         if ($done === []) {
             $html .= '<p class="empty">No levels finished yet. Your time for each level will be here, with a way to play it again.</p>';
         } else {
@@ -236,11 +239,11 @@ final class LightningUI {
             $html .= '</tbody></table></div>';
         }
 
-        $ahead = array_values(array_filter($levels, static fn(array $l): bool => $l['level'] > $progress['current']));
+        $ahead = array_values(array_filter($levels, static fn(array $l): bool => !$l['open']));
         if ($ahead !== []) {
-            $html .= '<h2>Still to come</h2><ol class="lt-levels-ahead" start="' . $ahead[0]['level'] . '">';
+            $html .= '<h2>Still to come</h2><ol class="lt-levels-ahead">';
             foreach ($ahead as $l) {
-                $html .= '<li>' . self::h(LightningSkills::SKILLS[$l['skill']]['title']) . '</li>';
+                $html .= '<li value="' . $l['level'] . '">' . self::h(LightningSkills::SKILLS[$l['skill']]['title']) . '</li>';
             }
             $html .= '</ol>';
         }
@@ -342,8 +345,8 @@ final class LightningUI {
             } else {
                 $html .= '<p>Your best is still ' . self::timeLabel((int)$previous) . '.</p>';
             }
-            // The next level is open only if every level up to this one is done (this one now is).
-            if ($number < count($levels) && LightningManagement::gameProgress($userId)['current'] > $number) {
+            // The next level is open if every level up to this one is done (this one now is), or it was done before.
+            if ($number < count($levels) && LightningManagement::gameProgress($userId)['levels'][$number]['open']) {
                 $next = '<a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $number + 1)) . '">Next level: '
                       . self::h(LightningSkills::SKILLS[$levels[$number]]['title']) . '</a>';
             } elseif ($number === count($levels)) {
@@ -483,7 +486,7 @@ final class LightningUI {
     public static function levelsBoardHtml(string $basePath, int $viewerId, string $tabsHtml = '', int $level = 0): string {
         $levels = LightningSkills::gameLevels();
         $html = '<h1>Lightning Levels</h1>' . $tabsHtml . self::notSavedYetHtml();
-        $mayPlay = LightningManagement::gameProgress($viewerId)['current'];
+        $mayPlay = LightningManagement::gameProgress($viewerId)['levels'];
 
         if ($level >= 1 && $level <= count($levels)) {
             $key = $levels[$level - 1];
@@ -492,7 +495,7 @@ final class LightningUI {
                  . ($rows === [] ? '<p class="empty">Nobody has a time for this level yet. Be the first!</p>' : self::boardRowsHtml($rows, $basePath, $viewerId, true))
                  . self::ownStandingHtml($rows, $key, $viewerId)
                  . '<p class="lt-start-row">'
-                 . ($level <= $mayPlay ? '<a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $level)) . '">Play this level</a>' : '')
+                 . (!empty($mayPlay[$level - 1]['open']) ? '<a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $level)) . '">Play this level</a>' : '')
                  . '<a class="big-button plain" href="' . self::h(SiteResolver::lightningLevelsUrl($basePath)) . '">All the levels</a></p>';
         }
 
@@ -584,7 +587,7 @@ final class LightningUI {
         }
         // On to the skill's level of the game, when the reader has reached it; a level still shut would be a dead end, so then to practice.
         $level = LightningSkills::gameLevelOf($skill);
-        $open = $userId > 0 && $level > 0 && $level <= LightningManagement::gameProgress($userId)['current'];
+        $open = $userId > 0 && $level > 0 && LightningManagement::gameProgress($userId)['levels'][$level - 1]['open'];
         return $html . '</section><p class="lt-start-row">'
              . ($open
                 ? '<a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $level)) . '">Play this skill in the Lightning Game</a>'

@@ -84,21 +84,34 @@ final class LightningWorksheet {
         } else {
             $problems = LightningSkills::problems($skill, $count);
             self::heading($pdf, 'Your turn! Use the trick. No calculators.');
-            self::grid($pdf, array_map(static fn(array $p): string => $p['prompt'] . self::equals($p['prompt']), $problems), 3, 18.0, true);
+            self::grid($pdf, array_map(static fn(array $p): string => self::printed($p['prompt']), $problems), 3, 18.0, true);
             if ($withAnswers) {
                 $pdf->AddPage();
                 self::titleBar($pdf, 'ANSWERS', $about['title']);
                 self::answerList($pdf, array_map(
-                    static fn(array $p): string => $p['prompt'] . (self::equals($p['prompt']) === '' ? ':  ' : ' = ') . LightningSkills::formatNumber($p['answer']), $problems
+                    static fn(array $p): string => self::answered($p['prompt'], LightningSkills::formatNumber($p['answer'])), $problems
                 ));
             }
         }
         return $pdf->Output('S');
     }
 
-    /** " =" after a sum, nothing after words ("3/4 as a decimal"). As lightning.js does. */
+    /** " =" after a sum, nothing after words ("3/4 as a decimal") or a sum that has its own ("7 + ? = 10"). As lightning.js does. */
     private static function equals(string $prompt): string {
-        return preg_match('/[a-z]$/i', $prompt) === 1 ? '' : ' =';
+        return preg_match('/[a-z]$/i', $prompt) === 1 || str_contains($prompt, '=') ? '' : ' =';
+    }
+
+    /** A problem as it is printed to be worked: "7 + ? = 10" gets a line to write on in place of the "?". */
+    private static function printed(string $prompt): string {
+        return str_contains($prompt, ' ? ') ? str_replace(' ? ', ' ____ ', $prompt) : $prompt . self::equals($prompt);
+    }
+
+    /** A problem with its answer: "7 + 3 = 10", "47 × 11 = 517", "3/4 as a decimal:  0.75". */
+    private static function answered(string $prompt, string $answer): string {
+        if (str_contains($prompt, ' ? ')) {
+            return str_replace(' ? ', ' ' . $answer . ' ', $prompt);
+        }
+        return $prompt . (self::equals($prompt) === '' ? ':  ' : ' = ') . $answer;
     }
 
     private static function titleBar(FPDF $pdf, string $title, string $subtitle): void {
