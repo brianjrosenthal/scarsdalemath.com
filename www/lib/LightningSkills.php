@@ -29,7 +29,7 @@ final class LightningSkills {
     /** Problems in a round. */
     public const ROUND_LENGTH = 10;
     /** Numbers shown in one divisibility problem. */
-    public const GRID_SIZE = 6;
+    public const GRID_SIZE = 4;
 
     /** The headings the skills are listed under, in the order they are shown. Every skill names one as its 'category'. */
     public const CATEGORIES = [
@@ -720,10 +720,10 @@ final class LightningSkills {
         }
     }
 
-    /** A divisibility problem: GRID_SIZE numbers of which two, three or four are divisible. */
+    /** A divisibility problem: GRID_SIZE numbers of which one, two or three are divisible. */
     private static function gridProblem(string $skill): array {
         $divisor = (int)self::SKILLS[$skill]['divisor'];
-        $mix = self::divisibilityMix($divisor, self::GRID_SIZE, self::r(2, 4));
+        $mix = self::divisibilityMix($divisor, self::GRID_SIZE, self::r(1, self::GRID_SIZE - 1));
         $right = [];
         foreach ($mix as $i => $entry) {
             if ($entry['divisible']) {

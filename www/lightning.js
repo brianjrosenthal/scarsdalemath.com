@@ -364,7 +364,7 @@ function setupLightning(root) {
     e.preventDefault();
     answer();
   });
-  // On a grid of numbers, 1 to 6 tick the tiles and Enter answers.
+  // On a grid of numbers, 1 to 4 tick the tiles and Enter answers.
   document.addEventListener('keydown', function (e) {
     if (!round || play.hidden || round.problems[round.index].type !== 'pick' || e.metaKey || e.ctrlKey || e.altKey) return;
     var tile = /^[1-9]$/.test(e.key) ? tilesEl.children[parseInt(e.key, 10) - 1] : null;

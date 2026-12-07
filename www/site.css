@@ -348,7 +348,7 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 .lt-answer-row input:focus { outline: 3px solid var(--accent); outline-offset: 1px; }
 .lt-answer-row button { font: inherit; font-weight: 700; cursor: pointer; color: var(--paper); background: var(--accent); border: 0; border-radius: .7rem; padding: .5rem 1.4rem; }
 .lt-answer-row button:hover { filter: brightness(1.08); }
-.lt-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; margin: 0 0 1.1rem; }
+.lt-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7rem; margin: 0 0 1.1rem; }
 .lt-tile { position: relative; font: inherit; font-size: clamp(1.25rem, 4.6vw, 1.8rem); font-weight: 700; cursor: pointer; color: var(--ink); background: var(--paper); border: 2px solid var(--line); border-radius: .8rem; padding: 1rem .2rem .8rem; }
 .lt-tile small { position: absolute; top: .15rem; left: .45rem; font-size: .7rem; font-weight: 400; color: var(--muted); }
 .lt-tile:hover { border-color: var(--accent); }

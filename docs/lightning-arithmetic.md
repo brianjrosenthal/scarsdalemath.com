@@ -30,10 +30,10 @@ One per trick page. All of them live in `www/lib/LightningSkills.php`.
 | `times_10s` | Multiply by 10, 100 or 1000 | `47 × 100`; about 1 in 3 are zeros on both sides (`40 × 300`) | number |
 | `decimal_times_10s` | Decimals × 10, 100 or 1000 | `3.47 × 10`, `0.07 × 100`, `2.6 × 1000` | number |
 | `divide_10s` | Divide by 10, 100 or 1000 | `470 ÷ 10`, `26 ÷ 100`, `3.6 ÷ 10` | number, often a decimal |
-| `divisible_3` | Divisible by 3 | six numbers of 2 to 5 digits: tick the ones 3 divides | pick from six |
-| `divisible_9` | Divisible by 9 | same; half of the wrong numbers are multiples of 3 | pick from six |
-| `divisible_6` | Divisible by 6 | same; wrong numbers are odd multiples of 3 and even non-multiples | pick from six |
-| `divisible_4` | Divisible by 4 | same; most wrong numbers are even | pick from six |
+| `divisible_3` | Divisible by 3 | four numbers of 2 to 5 digits: tick the ones 3 divides | pick from four |
+| `divisible_9` | Divisible by 9 | same; half of the wrong numbers are multiples of 3 | pick from four |
+| `divisible_6` | Divisible by 6 | same; wrong numbers are odd multiples of 3 and even non-multiples | pick from four |
+| `divisible_4` | Divisible by 4 | same; most wrong numbers are even | pick from four |
 | `square_5` | Squaring numbers that end in 5 | `45 × 45`, from 15 to 125 | number |
 | `even_times_5` | Even number × 5 | `48 × 5`; about 1 in 3 are three or four digits | number |
 | `tens_same_ones_10` | Same tens, ones add to 10 | `43 × 47`, `91 × 99` | number |
@@ -84,14 +84,14 @@ Set 2:
 | `times_11_3digit` | × 11 for Three-Digit Numbers | `234 × 11`; about half need a carry | number |
 | `digit_root` | Casting Out Nines: Digit Roots | `Digit root of 2,574` | one digit, 0 to 8 (a 9 counts as 0) |
 | `last_digit` | Last-Digit Check | `Last digit of 37 × 48`; about 1 in 5 a sum | one digit |
-| `divisible_8`, `divisible_12`, `divisible_15` | Divisible by 8 / 12 / 15 | six numbers, with near misses (multiples of 4 that 8 does not divide; numbers passing only one of the two tests) | pick from six |
+| `divisible_8`, `divisible_12`, `divisible_15` | Divisible by 8 / 12 / 15 | four numbers, with near misses (multiples of 4 that 8 does not divide; numbers passing only one of the two tests) | pick from four |
 | `percent_swap` | The Percent Swap | `8% of 50`, `16% of 25`, `12% of 75`, `35% of 20` | number |
 | `percent_10` | 10% Building Blocks | `15% of 60`, `5% of 240`, `30% of 70`, `1% of 700`; always a whole number | number |
 
 Left out of Set 2: the "Right or wrong?" and "circle the correct answer" exercises of the two checking pages (they need a choose-one kind of problem, which does not exist yet), and divisibility by 10.
 
 - Generators make what a trick's practice grid holds. The page's "super speed tip" variant is a minority; "lightning challenge" items are left out.
-- A divisibility problem is a grid of six different numbers, of which two, three or four are divisible. The rest are near misses.
+- A divisibility problem is a grid of four different numbers, of which one, two or three are divisible (`LightningSkills::GRID_SIZE`). The rest are near misses.
 - No problem twice in a round.
 - Prompts show thousands commas. Answers are accepted with or without them, and `.5`, `0.5` and `0.50` are the same answer (`LightningSkills::normalizeNumber()`, mirrored in `lightning.js`).
 
@@ -124,7 +124,7 @@ On a page, "level" means a level of the game. The three difficulties, `level` 0,
 ## A round
 
 1. **Choose.** Four buttons play for a leaderboard (All skills, Beginning, Medium, Hard), five more practise a whole category, and under them every skill has a tick box, its level, your best, "Learn it" (if it has a lesson) and "Worksheet". A button ticks exactly its skills (pressing it again clears them); ticking by hand works too. The bar above Start, which stays on screen, says what is chosen and whether it counts for a leaderboard. With exactly one skill ticked, a "Learn this trick first" button appears beside Start.
-2. **Play.** One problem in large type, a counter and a running clock. Enter submits and a right answer goes straight to the next problem. A divisibility grid shows six tiles: click, tap or press `1` to `6` to highlight, then Answer or Enter.
+2. **Play.** One problem in large type, a counter and a running clock. Enter submits and a right answer goes straight to the next problem. A divisibility grid shows four tiles: click, tap or press `1` to `4` to highlight, then Answer or Enter.
 3. **Wrong answers.** The card shakes and you try the same problem again. Each wrong answer adds **5 seconds** (`LightningManagement::WRONG_PENALTY_MS`). A wrong grid does not say which tiles were wrong.
 4. **Finish.** Your time, the penalties in it, whether it is a new best, and "Go again". After a leaderboard round, also your place and the top of that board.
 

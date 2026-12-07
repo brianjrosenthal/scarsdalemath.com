@@ -167,7 +167,7 @@ final class LightningSkillsTest extends TestCase
                     $this->assertTrue(LightningSkills::isRight($problem, LightningSkills::formatNumber($problem['answer'])), 'with commas is right too');
                     continue;
                 }
-                // A grid: six different numbers, two to four of them divisible, and the answer says which.
+                // A grid: four different numbers, one to three of them divisible, and the answer says which.
                 $this->assertCount(LightningSkills::GRID_SIZE, $problem['numbers']);
                 $this->assertCount(LightningSkills::GRID_SIZE, array_unique($problem['numbers']));
                 $right = [];
@@ -179,8 +179,9 @@ final class LightningSkillsTest extends TestCase
                     }
                 }
                 $this->assertSame(implode(',', $right), $problem['answer']);
-                $this->assertGreaterThanOrEqual(2, count($right));
-                $this->assertLessThanOrEqual(4, count($right));
+                $this->assertSame(4, LightningSkills::GRID_SIZE);
+                $this->assertGreaterThanOrEqual(1, count($right));
+                $this->assertLessThanOrEqual(3, count($right));
                 $this->assertStringContainsString((string)$skill['divisor'], $problem['prompt']);
             }
         }
@@ -351,10 +352,10 @@ final class LightningSkillsTest extends TestCase
         $this->assertTrue(LightningSkills::isRight($sum, '.26'));
         $this->assertFalse(LightningSkills::isRight($sum, '2.6'));
         $this->assertFalse(LightningSkills::isRight($sum, ''));
-        $grid = ['type' => 'pick', 'answer' => '2,5'];
-        $this->assertTrue(LightningSkills::isRight($grid, '5,2'));
+        $grid = ['type' => 'pick', 'answer' => '2,4'];
+        $this->assertTrue(LightningSkills::isRight($grid, '4,2'));
         $this->assertFalse(LightningSkills::isRight($grid, '2'));
-        $this->assertFalse(LightningSkills::isRight($grid, '2,5,6'));
+        $this->assertFalse(LightningSkills::isRight($grid, '2,3,4'));
 
         $this->assertSame('0.035', LightningSkills::decimalString(35, 3));
         $this->assertSame('4700', LightningSkills::decimalString(47, -2));
