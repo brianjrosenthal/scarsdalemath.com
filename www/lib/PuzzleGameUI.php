@@ -67,7 +67,7 @@ final class PuzzleGameUI {
 
     /**
      * Whether a teacher or an admin is given buttons to switch curriculum ("Grade 4 puzzles | AMC 8–10").
-     * Off for now: everyone starts on their own (their class's, else their grade's; for a teacher, the one of the
+     * (A guest, who has no grade, always is.) Off for now: everyone starts on their own (their class's, else their grade's; for a teacher, the one of the
      * class whose address they are on), and a teacher or admin can still open another with ?set=amc or ?set=g4.
      */
     public const CURRICULUM_BUTTONS = false;
@@ -75,7 +75,7 @@ final class PuzzleGameUI {
     /** For someone who may open more than one curriculum: which one this is, and links to the others. '' for a student. */
     private static function curriculumTabsHtml(string $basePath, int $userId, string $set, bool $board = false): string {
         $allowed = self::allowed($userId);
-        if (!self::CURRICULUM_BUTTONS || count($allowed) < 2) {
+        if (count($allowed) < 2 || ($userId > 0 && !self::CURRICULUM_BUTTONS)) {
             return '';
         }
         $html = '<p class="pg-sets">';

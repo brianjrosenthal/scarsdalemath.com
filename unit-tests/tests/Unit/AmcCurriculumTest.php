@@ -926,18 +926,20 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringContainsString('Clever computation', PuzzleGameUI::boardHtml('/eve', $this->eve->id));
         $this->assertStringNotContainsString('Clever computation', PuzzleGameUI::boardHtml('/dean', $this->dean->id));
 
-        // An admin (grade 4 by default) sees their own first, can switch, and links then carry the curriculum.
+        // An admin (grade 4 by default) sees their own, with no buttons to switch (PuzzleGameUI::CURRICULUM_BUTTONS is off),
+        // but can open the other by its address, and links then carry the curriculum.
         $own = PuzzleGameUI::gameHtml('', $this->admin->id);
         $this->assertStringContainsString('<b>Grade 4 puzzles.</b>', $own);
-        $this->assertStringContainsString('href="/puzzle-game/?set=amc">AMC 8–10</a>', $own);
+        $this->assertStringNotContainsString('pg-sets', $own);
         $other = PuzzleGameUI::gameHtml('', $this->admin->id, 0, 'amc');
         $this->assertStringContainsString('<b>AMC 8–10.</b>', $other);
+        $this->assertStringNotContainsString('pg-sets', $other);
         $this->assertStringContainsString('href="/puzzle-game/?set=amc&amp;level=1">Start</a>', $other);
-        $this->assertStringContainsString('href="/puzzle-game/" aria-current', str_replace('href="/puzzle-game/">Grade 4 puzzles', 'href="/puzzle-game/" aria-current', $other));
 
         // A guest chooses, and every level is open.
         $guest = PuzzleGameUI::gameHtml('', 0, 0, 'amc');
         $this->assertStringContainsString('without signing in', $guest);
+        $this->assertStringContainsString('href="/puzzle-game/">Grade 4 puzzles</a>', $guest);
         $this->assertSame(count(AmcSkills::SKILLS), substr_count($guest, '>Play</a>'));
         $this->assertStringContainsString('<h1>Level 30: ', PuzzleGameUI::gameHtml('', 0, 30, 'amc'));
         $this->assertStringContainsString('Play this level', PuzzleGameUI::learnHtml('', 'amc_divisors', 0));
