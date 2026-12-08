@@ -290,6 +290,18 @@ final class SiteResolver {
         return $basePath . '/lightning/worksheet/?skill=' . rawurlencode($skill);
     }
 
+    // The Puzzle Game: a level per kind of puzzle, the same pages inside every site.
+
+    /** The Puzzle Game: its page of levels, or with $level that level, ready to play. */
+    public static function puzzleGameUrl(string $basePath, int $level = 0): string {
+        return $basePath . '/puzzle-game/' . ($level > 0 ? '?level=' . $level : '');
+    }
+
+    /** The "Puzzle Levels" leaderboard: the best times for each level, or with $level that level's whole board. */
+    public static function puzzleGameLevelsUrl(string $basePath, int $level = 0): string {
+        return $basePath . '/puzzle-game/levels/' . ($level > 0 ? '?level=' . $level : '');
+    }
+
     // Algebra: a game of levels like the Lightning Skills Game, the same pages inside every site.
 
     /** Algebra: its page of levels, or with $level that level, ready to play. */
@@ -329,6 +341,7 @@ final class SiteResolver {
      *   'lightning/game' | 'lightning/levels' | 'lightning/leaderboard' | 'lightning/history' | 'lightning/learn' | 'lightning/worksheet'
      *                     -> ['page' => 'lightning_game' | 'lightning_levels' | 'lightning_leaderboard' | 'lightning_history' | 'lightning_learn' | 'lightning_worksheet' | 'lightning_trophies']
      *   'algebra' | 'algebra/learn' | 'algebra/levels' | 'algebra/worksheet' -> ['page' => 'algebra' | 'algebra_learn' | 'algebra_levels' | 'algebra_worksheet']  (Algebra, the same on every site)
+     *   'puzzle-game' | 'puzzle-game/levels' -> ['page' => 'puzzle_game' | 'puzzle_game_levels']  (the Puzzle Game, the same on every site)
      * Null for anything else, so the router can 404.
      *
      * @return ?array{page:string,slug?:string}
@@ -339,7 +352,7 @@ final class SiteResolver {
             case 0:
                 return ['page' => 'home'];
             case 1:
-                $pages = ['puzzles' => 'archive', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'lightning' => 'lightning', 'algebra' => 'algebra'];
+                $pages = ['puzzles' => 'archive', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'lightning' => 'lightning', 'algebra' => 'algebra', 'puzzle-game' => 'puzzle_game'];
                 return isset($pages[$segments[0]]) ? ['page' => $pages[$segments[0]]] : null;
             case 2:
                 if ($segments[0] === 'puzzles' && Slugger::isValid($segments[1])) {
@@ -350,6 +363,9 @@ final class SiteResolver {
                 }
                 if ($segments[0] === 'lightning' && in_array($segments[1], ['game', 'levels', 'leaderboard', 'history', 'learn', 'worksheet', 'trophies'], true)) {
                     return ['page' => 'lightning_' . $segments[1]];
+                }
+                if ($segments[0] === 'puzzle-game' && $segments[1] === 'levels') {
+                    return ['page' => 'puzzle_game_levels'];
                 }
                 if ($segments[0] === 'algebra' && in_array($segments[1], ['learn', 'levels', 'worksheet'], true)) {
                     return ['page' => 'algebra_' . $segments[1]];

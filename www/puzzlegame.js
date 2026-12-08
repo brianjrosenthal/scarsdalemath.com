@@ -1,0 +1,187 @@
+// The Puzzle Game: plays a level inside [data-puzzle-game] (PuzzleGameUI).
+//
+//   Start      -> POST /puzzlegame_start_eval.php  -> the first puzzle's words
+//   an answer  -> POST /puzzlegame_answer_eval.php -> right or wrong, and the
+//                 next puzzle; the answer itself only once the tries are used up
+//
+// Nothing here knows an answer: the server checks every one, and times the
+// level itself. The clock on the page is only for show.
+// lightningTimeLabel(), celebrate() and showTrophies() are not needed to play:
+// each is used only if the page has it.
+
+function puzzleGameTimeLabel(ms) {
+  var tenths = Math.floor((Math.max(0, ms) + 50) / 100);
+  var seconds = Math.floor(tenths / 10);
+  if (seconds < 60) return seconds + '.' + (tenths % 10) + ' s';
+  return Math.floor(seconds / 60) + ':' + ('0' + (seconds % 60)).slice(-2) + '.' + (tenths % 10);
+}
+
+function setupPuzzleGame(root) {
+  var intro = root.querySelector('[data-pg-intro]');
+  var play = root.querySelector('[data-pg-play]');
+  var resultBox = root.querySelector('[data-pg-result]');
+  var introError = root.querySelector('[data-pg-error]');
+  var startButton = root.querySelector('[data-pg-start]');
+  var card = root.querySelector('[data-pg-card]');
+  var promptEl = root.querySelector('[data-pg-prompt]');
+  var answerRow = root.querySelector('[data-pg-answer-row]');
+  var input = root.querySelector('[data-pg-input]');
+  var answerButton = answerRow.querySelector('button');
+  var feedback = root.querySelector('[data-pg-feedback]');
+  var nextRow = root.querySelector('[data-pg-next-row]');
+  var nextButton = root.querySelector('[data-pg-next]');
+  var countEl = root.querySelector('[data-pg-count]');
+  var clockEl = root.querySelector('[data-pg-clock]');
+  var penaltyMs = (parseInt(root.getAttribute('data-penalty'), 10) || 60) * 1000;
+  var goal = parseInt(root.getAttribute('data-goal'), 10) || 5;
+  var penaltyWords = penaltyMs === 60000 ? '1 minute' : (penaltyMs / 1000) + ' seconds';
+
+  var round = null;       // {token, right, wrong, startedAt, ticker, waiting (the puzzle to show after "Next puzzle"), busy}
+
+  function show(which) {
+    intro.hidden = which !== 'intro';
+    play.hidden = which !== 'play';
+    resultBox.hidden = which !== 'result';
+  }
+
+  function post(url, fields) {
+    var body = new URLSearchParams();
+    body.append('csrf', root.getAttribute('data-csrf'));
+    Object.keys(fields).forEach(function (name) { body.append(name, fields[name]); });
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json' }, body: body })
+      .then(function (r) { return r.json(); });
+  }
+
+  function friendly(error, fallback) {
+    return error && error.message && !/JSON|fetch|Network/i.test(error.message) ? error.message : fallback;
+  }
+
+  function drawClock() {
+    if (round) clockEl.textContent = puzzleGameTimeLabel(Date.now() - round.startedAt + round.wrong * penaltyMs);
+  }
+
+  function drawCount() {
+    countEl.textContent = 'Solved ' + round.right + ' of ' + goal;
+  }
+
+  function say(text, kind) {
+    feedback.textContent = text;
+    feedback.className = 'lt-feedback' + (kind ? ' ' + kind : '');
+  }
+
+  function showPuzzle(prompt, keepFeedback) {
+    promptEl.textContent = prompt;
+    if (!keepFeedback) say('', '');
+    answerRow.hidden = false;
+    nextRow.hidden = true;
+    input.value = '';
+    input.focus();
+    drawCount();
+    drawClock();
+  }
+
+  function endRound() {
+    if (round && round.ticker) clearInterval(round.ticker);
+    round = null;
+  }
+
+  function start() {
+    introError.textContent = '';
+    startButton.disabled = true;
+    post(root.getAttribute('data-start-url'), { skill: root.getAttribute('data-skill') }).then(function (reply) {
+      if (!reply.ok) throw new Error(reply.message || 'That did not work. Please try again.');
+      endRound();
+      round = { token: reply.token, right: 0, wrong: 0, startedAt: Date.now(), ticker: null, waiting: null, busy: false };
+      round.ticker = setInterval(drawClock, 100);
+      show('play');
+      showPuzzle(reply.prompt, false);
+    }).catch(function (error) {
+      show('intro');
+      introError.textContent = friendly(error, 'That did not go through. Check your connection and try again.');
+    }).finally(function () {
+      startButton.disabled = false;
+    });
+  }
+
+  function answer() {
+    if (!round || round.busy || round.waiting !== null) return;
+    var given = input.value.trim();
+    if (given === '') { input.focus(); return; }
+    round.busy = true;
+    answerButton.disabled = true;
+    post(root.getAttribute('data-answer-url'), { token: round.token, answer: given, base: root.getAttribute('data-base') || '' }).then(function (reply) {
+      if (!reply.ok) throw new Error(reply.message || 'That did not work.');
+      round.right = reply.right;
+      round.wrong = reply.wrong;
+      if (reply.status === 'unread') {
+        say('Type a number, like 12, 4.5 or 3/4.', 'wrong');
+        input.select();
+      } else if (reply.status === 'wrong') {
+        say('Not that. +' + penaltyWords + '. ' + (reply.tries_left === 1 ? 'One try left.' : reply.tries_left + ' tries left.'), 'wrong');
+        card.classList.remove('shake');
+        void card.offsetWidth;
+        card.classList.add('shake');
+        input.value = '';
+        input.focus();
+      } else if (reply.status === 'out') {
+        // Out of tries: the answer, and a button to go on to the puzzle that takes this one's place.
+        say('Not that. +' + penaltyWords + '. The answer was ' + reply.answer + '.', 'wrong');
+        round.waiting = reply.prompt;
+        answerRow.hidden = true;
+        nextRow.hidden = false;
+        nextButton.focus();
+      } else if (reply.status === 'right') {
+        showPuzzle(reply.prompt, false);
+        say('Correct!', 'right');
+      } else if (reply.status === 'done') {
+        endRound();
+        resultBox.innerHTML = reply.result_html;
+        show('result');
+        if (reply.trophies && reply.trophies.length && typeof showTrophies === 'function') showTrophies(reply.trophies, resultBox.firstChild);
+        if ((reply.is_best || (reply.trophies && reply.trophies.length)) && typeof celebrate === 'function') celebrate();
+        var again = resultBox.querySelector('[data-pg-again]');
+        if (again) again.focus();
+        return;
+      }
+      drawCount();
+      drawClock();
+    }).catch(function (error) {
+      // The round cannot go on (it ran out, or the connection dropped for good): back to the start.
+      var message = friendly(error, 'Your answer could not be sent. Check your connection and try again.');
+      if (error && error.message && !/JSON|fetch|Network/i.test(error.message)) {
+        endRound();
+        show('intro');
+        introError.textContent = message;
+      } else {
+        say(message, 'wrong');
+      }
+    }).finally(function () {
+      if (round) round.busy = false;
+      answerButton.disabled = false;
+    });
+  }
+
+  startButton.addEventListener('click', start);
+  card.addEventListener('submit', function (e) {
+    e.preventDefault();
+    answer();
+  });
+  nextButton.addEventListener('click', function () {
+    if (!round || round.waiting === null) return;
+    var prompt = round.waiting;
+    round.waiting = null;
+    showPuzzle(prompt, false);
+  });
+  root.querySelector('[data-pg-quit]').addEventListener('click', function () {
+    endRound();
+    show('intro');
+  });
+  resultBox.addEventListener('click', function (e) {
+    if (e.target.closest('[data-pg-again]')) start();
+  });
+  show('intro');
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-puzzle-game]').forEach(setupPuzzleGame);
+});

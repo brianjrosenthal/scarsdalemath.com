@@ -17,6 +17,7 @@ require_once __DIR__ . '/UserManagement.php';
 require_once __DIR__ . '/Avatars.php';
 require_once __DIR__ . '/LightningUI.php';
 require_once __DIR__ . '/AlgebraUI.php';
+require_once __DIR__ . '/PuzzleGameUI.php';
 
 /**
  * Chrome and reusable fragments for the PUBLIC pages: a child's puzzle site
@@ -501,8 +502,8 @@ final class SiteUI {
     }
 
     /**
-     * "Team Puzzles | Individual Puzzles | Individual Lightning | Lightning Levels | Algebra Levels": the boards, with the one being shown
-     * ($current: 'everyone', 'teams', 'lightning', 'levels' or 'algebra') marked. Teams is there
+     * "Team Puzzles | Individual Puzzles | Puzzle Levels | Individual Lightning | Lightning Levels | Algebra Levels": the boards, with the one being shown
+     * ($current: 'everyone', 'teams', 'puzzle_game', 'lightning', 'levels' or 'algebra') marked. Teams is there
      * only once there is a team to have a board for.
      */
     public static function leaderboardTabsHtml(string $basePath, string $current): string {
@@ -511,6 +512,7 @@ final class SiteUI {
             $tabs['teams'] = ['Team Puzzles', SiteResolver::teamLeaderboardUrl($basePath)];
         }
         $tabs['everyone'] = ['Individual Puzzles', SiteResolver::leaderboardUrl($basePath)];
+        $tabs['puzzle_game'] = ['Puzzle Levels', SiteResolver::puzzleGameLevelsUrl($basePath)];
         $tabs['lightning'] = ['Individual Lightning', SiteResolver::lightningLeaderboardUrl($basePath)];
         $tabs['levels'] = ['Lightning Levels', SiteResolver::lightningLevelsUrl($basePath)];
         $tabs['algebra'] = ['Algebra Levels', SiteResolver::algebraLevelsUrl($basePath)];
@@ -597,9 +599,10 @@ final class SiteUI {
         return $html . '</ol><p class="small">A team\'s points are its members\' points added together.</p>' . self::pointsRulesHtml();
     }
 
-    /** The lightning links every header has, the game (a level per skill) and free practice, and Algebra after them. */
+    /** The games every header links to, after "Puzzles": the Puzzle Game, the lightning game (a level per skill) and free practice, and Algebra. */
     private static function lightningNavHtml(string $basePath): string {
-        return '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills Game</a>'
+        return '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzle Game</a>'
+             . '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills Game</a>'
              . '<a href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Lightning Skills Practice</a>'
              . '<a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Algebra</a>';
     }
@@ -616,15 +619,15 @@ final class SiteUI {
            . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>'
            . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav>' . $headerExtraHtml . '</header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
-        // Signed out here only on the Lightning Skills Game and Algebra, which a guest may play.
+        // Signed out here only on the games a guest may play (the Lightning Skills Game, Algebra, the Puzzle Game).
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">'
            . (current_user() ? '<a href="/manage/">Manage</a><a href="/logout.php">Log out</a>' : '<a href="/login.php">Log in</a>') . '</span></footer>';
         echo ApplicationUI::jsScript('/main.js') . '</body></html>';
     }
 
     /**
-     * The main site's front page: just four big buttons, to the puzzles (the
-     * list of everyone's sites), the lightning game, lightning practice and Algebra.
+     * The main site's front page: just five big buttons, to the puzzles (the
+     * list of everyone's sites), the Puzzle Game, the lightning game, lightning practice and Algebra.
      * No links in the header: the buttons are the page.
      */
     public static function frontPage(): void {
@@ -643,6 +646,7 @@ final class SiteUI {
            . '<p class="front-tagline">A scoop of puzzles. A bolt of lightning.</p></div>';
         echo '<nav class="front-buttons" aria-label="Where to go">'
            . '<a class="front-puzzles" href="/puzzles/"><em aria-hidden="true">🧩</em><b>Puzzles</b><span>Solve puzzles written for kids, and get your own.</span></a>'
+           . '<a class="front-puzzle-game" href="' . self::h(SiteResolver::puzzleGameUrl('')) . '"><em aria-hidden="true">🎯</em><b>Puzzle Game</b><span>A new kind of puzzle on every level.</span></a>'
            . '<a class="front-game" href="' . self::h(SiteResolver::lightningGameUrl('')) . '"><em aria-hidden="true">⚡</em><b>Lightning Skills Game</b><span>Learn the tricks one level at a time.</span></a>'
            . '<a class="front-practice" href="' . self::h(SiteResolver::lightningUrl('')) . '"><em aria-hidden="true">⏱️</em><b>Lightning Skills Practice</b><span>Pick any skills and race the clock.</span></a>'
            . '<a class="front-algebra" href="' . self::h(SiteResolver::algebraUrl('')) . '"><em aria-hidden="true">🧮</em><b>Algebra</b><span>From your first x to the quadratic formula.</span></a>'

@@ -529,8 +529,11 @@ final class LightningUI {
 
     // ---- one person's history -------------------------------------------------
 
-    /** A round's set of skills in words; an algebra level (its rounds are in the same history) by its name. */
+    /** A round's set of skills in words; an algebra or Puzzle Game level (their rounds are in the same history) by its name. */
     private static function setLabel(string $setKey): string {
+        if (PuzzleGameSkills::isSkill($setKey)) {
+            return 'Puzzle Game level ' . PuzzleGameSkills::levelOf($setKey) . ': ' . PuzzleGameSkills::SKILLS[$setKey]['title'];
+        }
         return AlgebraSkills::isSkill($setKey)
             ? 'Algebra level ' . AlgebraSkills::levelOf($setKey) . ': ' . AlgebraSkills::SKILLS[$setKey]['title']
             : LightningSkills::label($setKey);
@@ -555,9 +558,11 @@ final class LightningUI {
             $skills = LightningSkills::selection($set['skills']);
             $html .= '<tr><td>' . self::h(self::setLabel($set['skills'])) . '</td><td>' . $set['rounds'] . '</td>'
                    . '<td><b>' . self::timeLabel($set['best_ms']) . '</b></td><td>' . self::timeLabel($set['latest_ms']) . '</td>'
-                   . '<td>' . (AlgebraSkills::isSkill($set['skills'])
+                   . '<td>' . (PuzzleGameSkills::isSkill($set['skills'])
+                        ? '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath, PuzzleGameSkills::levelOf($set['skills']))) . '">Play</a>'
+                        : (AlgebraSkills::isSkill($set['skills'])
                         ? '<a href="' . self::h(SiteResolver::algebraUrl($basePath, AlgebraSkills::levelOf($set['skills']))) . '">Play</a>'
-                        : ($skills !== [] ? '<a href="' . self::h(self::playUrl($basePath, $set['skills'])) . '">Play</a>' : '')) . '</td></tr>';
+                        : ($skills !== [] ? '<a href="' . self::h(self::playUrl($basePath, $set['skills'])) . '">Play</a>' : ''))) . '</td></tr>';
         }
         $html .= '</tbody></table></div>';
 

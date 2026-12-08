@@ -7,6 +7,7 @@ require_once __DIR__ . '/UserContext.php';
 require_once __DIR__ . '/ActivityLog.php';
 require_once __DIR__ . '/LightningSkills.php';
 require_once __DIR__ . '/AlgebraSkills.php';
+require_once __DIR__ . '/PuzzleGameSkills.php';
 
 /**
  * Lightning arithmetic: rounds people play, their times, and the boards.
@@ -36,6 +37,10 @@ require_once __DIR__ . '/AlgebraSkills.php';
  * (they all start with AlgebraSkills::PREFIX). Its levels have boards and
  * bests like any set of skills; the lightning trophies and the Lightning
  * Skills Game leave those rounds out.
+ *
+ * The Puzzle Game (PuzzleGameSkills) keeps its times here as well, under
+ * keys that start with PuzzleGameSkills::PREFIX, but plays its levels its
+ * own way (PuzzleGameManagement), which ends in recordRound().
  *
  * The table arrives with migration 006. Until it has been applied
  * isAvailable() is false: people can still play, and nothing is saved.
@@ -220,20 +225,35 @@ final class LightningManagement {
             return $result;
         }
 
-        $previous = self::bestOf($ctx->id, $skills);
+        return self::recordRound($ctx, $skills, $timeMs, $wrong) + $result;
+    }
+
+    /**
+     * Save a finished round and say how it stands: a time for $setKey (a set
+     * of lightning skills, an algebra level or a Puzzle Game level), with
+     * $wrong wrong answers on the way. Gives out any trophies it wins.
+     * With the table missing nothing is saved ('saved' => false).
+     * @return array{saved:bool,round_id:int,is_best:bool,previous_best_ms:?int,place:?int,trophies:array}
+     */
+    public static function recordRound(UserContext $ctx, string $setKey, int $timeMs, int $wrong): array {
+        $result = ['saved' => false, 'round_id' => 0, 'is_best' => false, 'previous_best_ms' => null, 'place' => null, 'trophies' => []];
+        if (!self::isAvailable()) {
+            return $result;
+        }
+        $previous = self::bestOf($ctx->id, $setKey);
         $st = self::pdo()->prepare(
             'INSERT INTO lightning_rounds (user_id, skills, skill_count, is_all, time_ms, wrong_count) VALUES (?, ?, ?, ?, ?, ?)'
         );
         $st->execute([
-            $ctx->id, $skills, AlgebraSkills::isSkill($skills) ? 1 : count(LightningSkills::selection($skills)),
-            $skills === LightningSkills::allKey() ? 1 : 0, $timeMs, $wrong,
+            $ctx->id, $setKey, AlgebraSkills::isSkill($setKey) || PuzzleGameSkills::isSkill($setKey) ? 1 : count(LightningSkills::selection($setKey)),
+            $setKey === LightningSkills::allKey() ? 1 : 0, $timeMs, $wrong,
         ]);
         $result['round_id'] = (int)self::pdo()->lastInsertId();
         $result['saved'] = true;
         $result['previous_best_ms'] = $previous;
         $result['is_best'] = $previous === null || $timeMs < $previous;
-        $result['place'] = self::standingOf($ctx->id, $skills)['place'];
-        self::log($ctx, 'lightning.round', ['round_id' => $result['round_id'], 'skills' => $skills, 'time_ms' => $timeMs, 'wrong' => $wrong]);
+        $result['place'] = self::standingOf($ctx->id, $setKey)['place'];
+        self::log($ctx, 'lightning.round', ['round_id' => $result['round_id'], 'skills' => $setKey, 'time_ms' => $timeMs, 'wrong' => $wrong]);
 
         // Trophies are given out by TrophyManagement, which reads trophyCounts() below.
         if (class_exists('TrophyManagement')) {
@@ -370,6 +390,11 @@ final class LightningManagement {
         return self::progressThrough(AlgebraSkills::levels(), $userId);
     }
 
+    /** How far a person is in the Puzzle Game: the same as gameProgress(), over PuzzleGameSkills::levels(). */
+    public static function puzzleGameProgress(int $userId): array {
+        return self::progressThrough(PuzzleGameSkills::levels(), $userId);
+    }
+
     /** gameProgress() for any list of levels (skill keys, level 1 first). */
     private static function progressThrough(array $levelSkills, int $userId): array {
         $rounds = [];
@@ -452,7 +477,7 @@ final class LightningManagement {
 
     /**
      * The numbers lightning trophies watch for one person (every lightning round ever,
-     * whatever has been reset since; algebra's rounds are not lightning rounds). All zero before migration 006.
+     * whatever has been reset since; algebra's and the Puzzle Game's rounds are not lightning rounds). All zero before migration 006.
      * @return array{lightning_rounds:int,lightning_clean:int,lightning_quick:int,lightning_very_quick:int,lightning_all_quick:int}
      */
     public static function trophyCounts(int $userId): array {
@@ -464,9 +489,9 @@ final class LightningManagement {
                         COALESCE(SUM(time_ms < ' . self::QUICK_MS . '), 0) AS lightning_quick,
                         COALESCE(SUM(time_ms < ' . self::VERY_QUICK_MS . '), 0) AS lightning_very_quick,
                         COALESCE(SUM(is_all = 1 AND time_ms < ' . self::ALL_SKILLS_QUICK_MS . '), 0) AS lightning_all_quick
-                 FROM lightning_rounds WHERE user_id = ? AND skills NOT LIKE ?'
+                 FROM lightning_rounds WHERE user_id = ? AND skills NOT LIKE ? AND skills NOT LIKE ?'
             );
-            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%']);
+            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%', addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%']);
             $row = $st->fetch();
         } catch (\Throwable $e) {
             return $zero;                   // the table is not there yet
@@ -625,6 +650,31 @@ final class LightningManagement {
             if (AlgebraSkills::isSkill((string)$key)) {
                 $counts['algebra_levels']++;
                 $counts['algebra_unit_' . AlgebraSkills::SKILLS[$key]['unit']]++;
+            }
+        }
+        return $counts;
+    }
+
+    /**
+     * The numbers the Puzzle Game's trophies watch for one person: different
+     * levels finished (pzgame_levels, of pzgame_levels_of), and how many of
+     * them were once finished with no wrong answer (pzgame_clean_levels).
+     * Every round ever counts. All 0 but the total with the table missing.
+     * @return array<string,int>
+     */
+    public static function puzzleGameTrophyCounts(int $userId): array {
+        $counts = ['pzgame_levels' => 0, 'pzgame_levels_of' => count(PuzzleGameSkills::SKILLS), 'pzgame_clean_levels' => 0];
+        try {
+            $st = self::pdo()->prepare('SELECT skills, MIN(wrong_count) AS fewest FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 AND skills LIKE ? GROUP BY skills');
+            $st->execute([$userId, addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%']);
+            $done = $st->fetchAll();
+        } catch (\Throwable $e) {
+            return $counts;                 // the table is not there yet
+        }
+        foreach ($done as $row) {
+            if (PuzzleGameSkills::isSkill((string)$row['skills'])) {
+                $counts['pzgame_levels']++;
+                $counts['pzgame_clean_levels'] += (int)((int)$row['fewest'] === 0);
             }
         }
         return $counts;

@@ -1,0 +1,152 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/UserContext.php';
+require_once __DIR__ . '/PuzzleGameSkills.php';
+require_once __DIR__ . '/LightningManagement.php';
+
+/**
+ * The Puzzle Game: playing a level.
+ *
+ * A level is finished by solving PuzzleGameSkills::ROUND_GOAL puzzles of its
+ * kind. Each puzzle gets PuzzleGameSkills::TRIES tries; after the last wrong
+ * one its answer is shown and another puzzle takes its place, so it is
+ * always ROUND_GOAL right answers that end the level. The time is the
+ * SERVER's clock from start to finish plus WRONG_PENALTY_MS for every wrong
+ * answer.
+ *
+ * Unlike a lightning round, every answer is sent here to be checked
+ * (answer()): the browser never holds an answer, not even hashed, and is
+ * given one only when the tries are used up. The round under way lives in
+ * the session ($store). A finished level is saved by
+ * LightningManagement::recordRound() in lightning_rounds, under the level's
+ * key, so its boards, bests and progress are LightningManagement's
+ * (board(), puzzleGameProgress()). There is no SQL here.
+ *
+ * A guest ($ctx null, nobody signed in) may play any level; nothing is saved.
+ */
+final class PuzzleGameManagement {
+
+    /** Added to a level's time for every wrong answer. */
+    public const WRONG_PENALTY_MS = 60000;
+    /** A level started longer ago than this can no longer be finished. */
+    public const ROUND_EXPIRES_SECONDS = 7200;
+    /** Nobody solves five puzzles faster than this; a quicker finish is refused. */
+    public const FASTEST_BELIEVABLE_MS = 5000;
+    /** Puzzles one round will hand out before it gives up (someone missing every one). */
+    public const MAX_PUZZLES = 30;
+
+    /** Session key (in the store handed to start()/answer()) for the round under way. One at a time. */
+    private const STORE_KEY = 'puzzle_game_round';
+
+    /**
+     * Start a level, and remember it in $store (the session). A new round replaces one under way.
+     * @param ?UserContext $ctx null for a guest; someone signed in must have reached the level
+     * @return array{token:string,skill:string,prompt:string,right:int,goal:int,tries:int}
+     * @throws InvalidArgumentException when it cannot be played (the message says why)
+     */
+    public static function start(?UserContext $ctx, string $skill, array &$store, ?float $now = null): array {
+        if (!PuzzleGameSkills::isSkill($skill)) {
+            throw new InvalidArgumentException('There is no level by that name.');
+        }
+        if ($ctx !== null && !LightningManagement::puzzleGameProgress($ctx->id)['levels'][PuzzleGameSkills::levelOf($skill) - 1]['open']) {
+            throw new InvalidArgumentException('That level is not open yet.');
+        }
+        $seen = [];
+        $round = [
+            'token' => bin2hex(random_bytes(16)),
+            'user_id' => $ctx->id ?? 0,
+            'skill' => $skill,
+            'started' => $now ?? microtime(true),
+            'right' => 0,           // puzzles solved
+            'wrong' => 0,           // wrong answers in all
+            'tries' => 0,           // wrong answers at the puzzle now showing
+            'dealt' => 1,
+            'puzzle' => PuzzleGameSkills::unseenPuzzle($skill, $seen),
+            'seen' => $seen,
+        ];
+        $store[self::STORE_KEY] = $round;
+        return [
+            'token' => $round['token'], 'skill' => $skill, 'prompt' => $round['puzzle']['prompt'],
+            'right' => 0, 'goal' => PuzzleGameSkills::ROUND_GOAL, 'tries' => PuzzleGameSkills::TRIES,
+        ];
+    }
+
+    /**
+     * Check an answer to the puzzle now showing. 'status' says what happened:
+     *   'unread' what was typed is not a number: nothing counted, try again
+     *   'wrong'  not it: a penalty, and 'tries_left' more tries at the same puzzle
+     *   'out'    not it, and that was the last try: 'answer' is the answer, and 'prompt' the puzzle that takes its place
+     *   'right'  solved: 'prompt' is the next puzzle
+     *   'done'   solved, and that was the last one needed: the level is over, with the keys of 'result' below
+     * Always there: 'right' (solved so far) and 'wrong' (wrong answers so far).
+     * When done, 'result' is what the level came to: skills, time_ms, elapsed_ms, wrong, guest, and
+     * what LightningManagement::recordRound() gives (saved, is_best, previous_best_ms, place, trophies, round_id).
+     *
+     * @throws InvalidArgumentException when the round cannot go on (the message says why)
+     */
+    public static function answer(?UserContext $ctx, string $token, string $given, array &$store, ?float $now = null): array {
+        $now = $now ?? microtime(true);
+        $round = $store[self::STORE_KEY] ?? null;
+        if (!is_array($round) || !hash_equals((string)$round['token'], $token) || (int)$round['user_id'] !== ($ctx->id ?? 0)) {
+            throw new InvalidArgumentException('That level is not under way any more. Start it again.');
+        }
+        if ($now - (float)$round['started'] > self::ROUND_EXPIRES_SECONDS) {
+            unset($store[self::STORE_KEY]);
+            throw new InvalidArgumentException('That level was started too long ago. Start it again.');
+        }
+        $skill = (string)$round['skill'];
+        $state = static fn(array $r): array => ['right' => (int)$r['right'], 'wrong' => (int)$r['wrong']];
+
+        if (PuzzleGameSkills::normalize($given) === '') {
+            return ['status' => 'unread'] + $state($round);
+        }
+
+        if (!PuzzleGameSkills::isRight($round['puzzle'], $given)) {
+            $round['wrong']++;
+            $round['tries']++;
+            if ($round['tries'] < PuzzleGameSkills::TRIES) {
+                $store[self::STORE_KEY] = $round;
+                return ['status' => 'wrong', 'tries_left' => PuzzleGameSkills::TRIES - $round['tries']] + $state($round);
+            }
+            // Out of tries: show the answer, and put another puzzle in its place.
+            $answer = (string)$round['puzzle']['show'];
+            if ($round['dealt'] >= self::MAX_PUZZLES) {
+                unset($store[self::STORE_KEY]);
+                throw new InvalidArgumentException('The answer was ' . $answer . '. That is a lot of puzzles for one go. Have a look at what to know, and start the level again.');
+            }
+            $round['tries'] = 0;
+            $round['dealt']++;
+            $round['puzzle'] = PuzzleGameSkills::unseenPuzzle($skill, $round['seen']);
+            $store[self::STORE_KEY] = $round;
+            return ['status' => 'out', 'answer' => $answer, 'prompt' => $round['puzzle']['prompt']] + $state($round);
+        }
+
+        $round['right']++;
+        if ($round['right'] < PuzzleGameSkills::ROUND_GOAL) {
+            $round['tries'] = 0;
+            $round['dealt']++;
+            $round['puzzle'] = PuzzleGameSkills::unseenPuzzle($skill, $round['seen']);
+            $store[self::STORE_KEY] = $round;
+            return ['status' => 'right', 'prompt' => $round['puzzle']['prompt']] + $state($round);
+        }
+
+        // The last one needed.
+        $elapsedMs = (int)round(($now - (float)$round['started']) * 1000);
+        unset($store[self::STORE_KEY]);         // a level is finished once
+        if ($elapsedMs < self::FASTEST_BELIEVABLE_MS) {
+            throw new InvalidArgumentException('That was too fast to be true, so it does not count.');
+        }
+        $wrong = (int)$round['wrong'];
+        $timeMs = $elapsedMs + $wrong * self::WRONG_PENALTY_MS;
+        $result = [
+            'skills' => $skill, 'time_ms' => $timeMs, 'elapsed_ms' => $elapsedMs, 'wrong' => $wrong, 'guest' => $ctx === null,
+            'saved' => false, 'round_id' => 0, 'is_best' => false, 'previous_best_ms' => null, 'place' => null, 'trophies' => [],
+        ];
+        if ($ctx !== null) {
+            $result = LightningManagement::recordRound($ctx, $skill, $timeMs, $wrong) + $result;
+        }
+        return ['status' => 'done', 'result' => $result] + $state($round);
+    }
+}

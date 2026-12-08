@@ -88,6 +88,11 @@ final class TrophyManagement {
         'algebra_solving' => ['title' => 'Root Hunter', 'how' => 'Finish every level of the Algebra unit "Quadratics: solving"', 'counts' => 'algebra_unit_solving', 'needs' => 0, 'icon' => 'cup'],
         'algebra_formula' => ['title' => 'Formula Master', 'how' => 'Finish every level of the Algebra unit "The quadratic formula"', 'counts' => 'algebra_unit_formula', 'needs' => 0, 'icon' => 'crown'],
         'algebra_all' => ['title' => 'Algebra Ace', 'how' => 'Finish every level of Algebra', 'counts' => 'algebra_levels', 'needs' => 0, 'icon' => 'crown'],
+        // The Puzzle Game (LightningManagement::puzzleGameTrophyCounts()).
+        'pzgame_first' => ['title' => 'Puzzle Pioneer',  'how' => 'Finish a level of the Puzzle Game',                      'counts' => 'pzgame_levels',       'needs' => 1,  'icon' => 'star'],
+        'pzgame_clean' => ['title' => 'Sharp Eyes',      'how' => 'Finish a Puzzle Game level with no wrong answers',       'counts' => 'pzgame_clean_levels', 'needs' => 1,  'icon' => 'rosette'],
+        'pzgame_10'    => ['title' => 'Halfway Hero',    'how' => 'Finish 10 levels of the Puzzle Game',                    'counts' => 'pzgame_levels',       'needs' => 10, 'icon' => 'cup'],
+        'pzgame_all'   => ['title' => 'Puzzle Champion', 'how' => 'Finish every level of the Puzzle Game',                  'counts' => 'pzgame_levels',       'needs' => 0,  'icon' => 'crown'],
     ];
 
     /**
@@ -133,7 +138,7 @@ final class TrophyManagement {
         $row = $st->fetch() ?: ['posted' => 0, 'solved' => 0, 'visited' => 0];
         return ['posted' => (int)$row['posted'], 'solved' => (int)$row['solved'], 'visited' => (int)$row['visited']]
              + LightningManagement::trophyCounts($userId) + LightningManagement::gameTrophyCounts($userId)
-             + LightningManagement::algebraTrophyCounts($userId);
+             + LightningManagement::algebraTrophyCounts($userId) + LightningManagement::puzzleGameTrophyCounts($userId);
     }
 
     /** Keys of the trophies a user has won, as key => awarded_at. */

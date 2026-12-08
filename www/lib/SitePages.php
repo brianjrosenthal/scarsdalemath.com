@@ -43,14 +43,14 @@ final class SitePages {
                 SiteUI::directoryPage(SiteManagement::listPublicSitesForDirectory());
             } elseif (in_array(SiteResolver::parseSitePath((string)$resolved['path'])['page'] ?? '', self::SHARED_PAGES, true)) {
                 // The same boards and lightning pages as on every site; like the sites, for signed-in people only,
-                // except the Lightning Skills Game and Algebra, which a guest may play (every level open, no time saved).
+                // except the Lightning Skills Game, Algebra and the Puzzle Game, which a guest may play (every level open, no time saved).
                 $sharedPage = SiteResolver::parseSitePath((string)$resolved['path'])['page'];
                 if (!current_user() && $sharedPage === 'lightning') {
                     // Practice needs an account; signed out, /lightning/ goes to the game instead of the login form.
                     header('Location: ' . SiteResolver::lightningGameUrl(''));
                     return;
                 }
-                if (!current_user() && !in_array($sharedPage, ['lightning_game', 'algebra', 'algebra_learn'], true)) {
+                if (!current_user() && !in_array($sharedPage, ['lightning_game', 'algebra', 'algebra_learn', 'puzzle_game'], true)) {
                     header('Location: /login.php?next=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? '/' . trim((string)$resolved['path'], '/') . '/')));
                     return;
                 }
@@ -129,6 +129,8 @@ final class SitePages {
             case 'algebra_learn':
             case 'algebra_levels':
             case 'algebra_worksheet':
+            case 'puzzle_game':
+            case 'puzzle_game_levels':
                 $shared = self::sharedPage($route['page'], $basePath);
                 self::open($view, $shared['title'], $shared['path'], [], $shared['header'] ?? '');
                 echo $shared['html'];
@@ -154,6 +156,7 @@ final class SitePages {
         'leaderboard', 'team_leaderboard',
         'lightning', 'lightning_game', 'lightning_levels', 'lightning_leaderboard', 'lightning_history', 'lightning_learn', 'lightning_worksheet', 'lightning_trophies',
         'algebra', 'algebra_learn', 'algebra_levels', 'algebra_worksheet',
+        'puzzle_game', 'puzzle_game_levels',
     ];
 
     /**
@@ -202,6 +205,13 @@ final class SitePages {
             case 'algebra_learn':
                 return ['title' => 'Learn algebra', 'path' => '/algebra/learn/',
                         'html' => AlgebraUI::learnHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '', $me)];
+            case 'puzzle_game':
+                return ['title' => 'Puzzle Game', 'path' => '/puzzle-game/',
+                        'html' => PuzzleGameUI::gameHtml($basePath, $me, (int)($_GET['level'] ?? 0)),
+                        'header' => $me > 0 ? SiteUI::trophyStripHtml(TrophyManagement::shelfFor($me), SiteResolver::lightningTrophiesUrl($basePath)) : ''];
+            case 'puzzle_game_levels':
+                return ['title' => 'Puzzle Levels', 'path' => '/puzzle-game/levels/',
+                        'html' => PuzzleGameUI::boardHtml($basePath, $me, SiteUI::leaderboardTabsHtml($basePath, 'puzzle_game'), (int)($_GET['level'] ?? 0))];
             case 'algebra_worksheet':
                 return ['title' => 'Algebra worksheet', 'path' => '/algebra/worksheet/',
                         'html' => AlgebraUI::worksheetFormHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '')];
