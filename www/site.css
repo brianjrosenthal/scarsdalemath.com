@@ -104,7 +104,7 @@ summary::marker { color: var(--accent); }
 /* ===== Owner bar (the signed-in owner or an admin) ===== */
 
 /* Top right of the header for someone signed in: what they can do to this page, "Admin", "Log out". The menu goes on a row of its own below. */
-.site-account { margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: .4rem; flex-wrap: wrap; }
+.site-account { margin-left: auto; max-width: 100%; display: flex; align-items: center; justify-content: flex-end; gap: .4rem; flex-wrap: wrap; }
 .site-account ~ .site-nav { flex-basis: 100%; }
 .site-account-form { display: inline; margin: 0; }
 .site-account-link {
@@ -114,8 +114,11 @@ summary::marker { color: var(--accent); }
   border: 1.5px solid var(--line);
   border-radius: 999px;
   padding: .2rem .8rem;
-  font: 700 .85rem/1.4 inherit;
   font-family: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
   cursor: pointer;
 }
 .site-account-link:hover { border-color: var(--accent); color: var(--accent); }

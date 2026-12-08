@@ -80,7 +80,8 @@ final class SiteUI {
 
         $owner = UserManagement::findById((int)$site['user_id']);
         echo '<header class="site-header">';
-        echo '<a class="brand" href="' . self::h(SiteResolver::homeUrl($basePath)) . '">'
+        // The name goes to the front page of the address we are on (a class's, or the main one), not to this site's puzzles.
+        echo '<a class="brand" href="/">'
            . Avatars::svg((string)($owner['avatar'] ?? ''), 44, (string)($owner['first_name'] ?? ''))
            . '<span>' . self::h($siteTitle)
            . '<small class="brand-grade">' . self::h(UserManagement::gradeLabel(UserManagement::gradeOf($owner))) . '</small></span></a>';
