@@ -78,16 +78,13 @@ final class SiteUI {
                    . '<link rel="alternate" type="application/rss+xml" title="' . self::h($siteTitle) . '" href="' . self::h(SiteResolver::feedUrl($basePath)) . '">';
         echo self::headHtml($title === '' ? $siteTitle : $title . ' · ' . $siteTitle, $extraHead);
 
-        if ($canEdit) {
-            echo self::ownerToolbarHtml($site, $ownerActions);
-        }
-
         $owner = UserManagement::findById((int)$site['user_id']);
         echo '<header class="site-header">';
         echo '<a class="brand" href="' . self::h(SiteResolver::homeUrl($basePath)) . '">'
            . Avatars::svg((string)($owner['avatar'] ?? ''), 44, (string)($owner['first_name'] ?? ''))
            . '<span>' . self::h($siteTitle)
            . '<small class="brand-grade">' . self::h(UserManagement::gradeLabel(UserManagement::gradeOf($owner))) . '</small></span></a>';
+        echo self::accountLinksHtml($canEdit ? $ownerActions : []);
         echo '<nav class="site-nav">'
            . self::gamesNavHtml($basePath, SiteResolver::homeUrl($basePath))
            . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Leaderboard</a>'
@@ -308,16 +305,23 @@ final class SiteUI {
         echo '</body></html>';
     }
 
-    /** The slim bar an owner/admin sees above their own site. */
-    public static function ownerToolbarHtml(array $site, array $actions): string {
-        $html = '<div class="owner-bar"><div class="owner-bar-inner">';
-        $html .= '<span class="owner-bar-label">Your site</span>';
-        $html .= '<a class="owner-bar-link" href="/manage/?user_id=' . (int)$site['user_id'] . '">Manage</a>';
+    /**
+     * The top right of the header for someone signed in: on their own site the things they can do to
+     * this page ($actions: "Site settings", "Publish"...), then "Admin" for an administrator, then
+     * "Log out". '' for a visitor who is not signed in. ("Manage" is in the footer.)
+     * @param array $actions [['label' => ..., 'url' => ..., 'method' => 'get'|'post', 'fields' => [...], 'confirm' => ?, 'danger' => bool], ...]
+     */
+    public static function accountLinksHtml(array $actions = []): string {
+        $user = current_user();
+        if (!$user) {
+            return '';
+        }
+        $html = '<div class="site-account">';
         foreach ($actions as $a) {
             $label = self::h($a['label']);
-            $cls = 'owner-bar-link' . (!empty($a['danger']) ? ' danger' : '');
+            $cls = 'site-account-link' . (!empty($a['danger']) ? ' danger' : '');
             if (($a['method'] ?? 'get') === 'post') {
-                $html .= '<form method="post" action="' . self::h($a['url']) . '" class="owner-bar-form">'
+                $html .= '<form method="post" action="' . self::h($a['url']) . '" class="site-account-form">'
                        . '<input type="hidden" name="csrf" value="' . self::h(csrf_token()) . '">';
                 foreach ($a['fields'] ?? [] as $name => $value) {
                     $html .= '<input type="hidden" name="' . self::h($name) . '" value="' . self::h($value) . '">';
@@ -327,9 +331,10 @@ final class SiteUI {
                 $html .= '<a class="' . $cls . '" href="' . self::h($a['url']) . '">' . $label . '</a>';
             }
         }
-        $html .= '<a class="owner-bar-link owner-bar-right" href="/logout.php">Log out</a>';
-        $html .= '</div></div>';
-        return $html;
+        if (!empty($user['is_admin'])) {
+            $html .= '<a class="site-account-link" href="/admin/users.php">Admin</a>';
+        }
+        return $html . '<a class="site-account-link" href="/logout.php">Log out</a></div>';
     }
 
     /** Rendered Markdown, or '' when empty. $extraClass adds to the wrapper's class. */
@@ -657,8 +662,8 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a>'
-           . (current_user() ? '<a href="/manage/">Manage</a>' : '') . '</nav>' . $headerExtraHtml . '</header>';
+           . self::accountLinksHtml()
+           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a></nav>' . $headerExtraHtml . '</header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         // Signed out here only on the games a guest may play (the Lightning Skills Game, Algebra, the Puzzle Game).
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">'
@@ -709,7 +714,8 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a>' . (current_user() ? '<a href="/manage/">Manage</a>' : '') . '</nav>' . $headerExtraHtml . '</header>';
+           . self::accountLinksHtml()
+           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a></nav>' . $headerExtraHtml . '</header>';
         echo '<main class="site-main">';
         echo '<h1>' . self::h($appTitle) . '</h1>';
         echo '<p>Puzzles written by kids, for anyone who enjoys figuring things out. Pick a site, grab a pencil and some scrap paper, and try one.</p>';

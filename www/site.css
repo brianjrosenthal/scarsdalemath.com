@@ -103,24 +103,23 @@ summary::marker { color: var(--accent); }
 
 /* ===== Owner bar (the signed-in owner or an admin) ===== */
 
-.owner-bar { background: var(--ink); color: var(--paper); font-size: .85rem; }
-.owner-bar-inner { max-width: 48rem; margin: auto; padding: .4rem clamp(1rem, 4vw, 2.6rem); display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
-.owner-bar-label { font-weight: 700; opacity: .7; margin-right: .4rem; text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; }
-.owner-bar-form { display: inline; margin: 0; }
-.owner-bar-link {
-  color: inherit;
+/* Top right of the header for someone signed in: what they can do to this page, "Admin", "Log out". The menu goes on a row of its own below. */
+.site-account { margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: .4rem; flex-wrap: wrap; }
+.site-account ~ .site-nav { flex-basis: 100%; }
+.site-account-form { display: inline; margin: 0; }
+.site-account-link {
+  color: var(--ink);
   text-decoration: none;
-  background: color-mix(in srgb, var(--paper) 14%, transparent);
-  border: 0;
+  background: transparent;
+  border: 1.5px solid var(--line);
   border-radius: 999px;
-  padding: .25rem .8rem;
+  padding: .2rem .8rem;
   font: 700 .85rem/1.4 inherit;
   font-family: inherit;
   cursor: pointer;
 }
-.owner-bar-link:hover { background: color-mix(in srgb, var(--paper) 28%, transparent); color: inherit; }
-.owner-bar-link.danger { background: color-mix(in srgb, #ff6b6b 45%, transparent); }
-.owner-bar-right { margin-left: auto; }
+.site-account-link:hover { border-color: var(--accent); color: var(--accent); }
+.site-account-link.danger { border-color: color-mix(in srgb, #d33 60%, var(--line)); }
 
 /* ===== Not found ===== */
 
@@ -130,7 +129,7 @@ summary::marker { color: var(--accent); }
 
 @media print {
   body.site { font-size: 12pt; background: white; color: black; }
-  .site-header, .site-footer, .owner-bar, details, .notice, .archive, .older-newer, .badge-draft, .answer-box, .trophies, .trophy-banner, .fireworks, .level-filter, .another-like-this { display: none; }
+  .site-header, .site-footer, details, .notice, .archive, .older-newer, .badge-draft, .answer-box, .trophies, .trophy-banner, .fireworks, .level-filter, .another-like-this { display: none; }
   .site-main { max-width: none; }
   h1 { font-size: 26pt; }
 }
