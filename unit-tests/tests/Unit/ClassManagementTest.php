@@ -51,16 +51,20 @@ final class ClassManagementTest extends TestCase
         $this->assertNull(ClassManagement::classTaughtBy($this->eve->id));
         $this->assertSame($this->harbor, ClassManagement::classTaughtBy($this->dean->id));
 
-        // The whole table at once: only what differs is written.
-        $changed = ClassManagement::assignMany($this->admin,
-            [$this->eve->id => $this->scarsdale, $this->dean->id => $this->scarsdale, $this->admin->id => 0],
-            [$this->eve->id => '1']);
-        $this->assertSame(2, $changed);
+        // A member becomes a teacher of the class they are in, or a student again; moving someone makes them a student.
+        ClassManagement::setTeacher($this->admin, $this->eve->id, true);
+        ClassManagement::move($this->admin, $this->dean->id, $this->scarsdale);
         $this->assertSame($this->scarsdale, ClassManagement::classTaughtBy($this->eve->id));
         $this->assertSame($this->scarsdale, ClassManagement::classIdOf($this->dean->id));
         $this->assertNull(ClassManagement::classTaughtBy($this->dean->id));
-        $this->assertNull(ClassManagement::classIdOf($this->admin->id));
-        $this->assertSame(0, ClassManagement::assignMany($this->admin, [$this->eve->id => $this->scarsdale], [$this->eve->id => '1']));
+        ClassManagement::setTeacher($this->admin, $this->dean->id, true);
+        ClassManagement::setTeacher($this->admin, $this->dean->id, false);
+        $this->assertNull(ClassManagement::classTaughtBy($this->dean->id));
+        try {
+            ClassManagement::setTeacher($this->admin, $this->admin->id, true);
+            $this->fail('someone in no class cannot teach one');
+        } catch (InvalidArgumentException $e) {
+        }
 
         $byName = array_column(ClassManagement::listClasses(), null, 'name');
         $this->assertSame([1, 1], [(int)$byName['Scarsdale Math']['student_count'], (int)$byName['Scarsdale Math']['teacher_count']]);

@@ -316,38 +316,6 @@ final class ClassManagement {
     }
 
     /**
-     * Save the admin's whole table of who is in which class and who teaches:
-     * $classOf is user id => class id (0 or a class that is not there: left
-     * alone), $teachers is user id => anything for those ticked as teachers.
-     * Only what differs from now is written. Returns how many people changed.
-     */
-    public static function assignMany(?UserContext $ctx, array $classOf, array $teachers): int {
-        self::assertAdmin($ctx);
-        $now = self::classesByUser();
-        $changed = 0;
-        foreach ($classOf as $userId => $classId) {
-            $userId = (int)$userId;
-            $classId = (int)$classId;
-            if ($userId <= 0 || $classId <= 0) {
-                continue;
-            }
-            $asTeacher = !empty($teachers[$userId]);
-            $is = $now[$userId] ?? null;
-            if ($is !== null && $is['class_id'] === $classId && $is['is_teacher'] === $asTeacher) {
-                continue;
-            }
-            if ($is !== null && $is['class_id'] === $classId) {
-                self::setTeacher($ctx, $userId, $asTeacher);
-            } else {
-                self::place($ctx, $userId, $classId, $asTeacher);
-            }
-            $changed++;
-        }
-        self::forget();
-        return $changed;
-    }
-
-    /**
      * Write a person's place in a class. No permission check of its own: the
      * callers (move(), and UserManagement when it makes an account for a
      * class) have made theirs. A class holds MAX_STUDENTS students.

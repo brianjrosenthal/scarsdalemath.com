@@ -1,7 +1,9 @@
 <?php
 // Evaluates the forms on manage/class.php: add someone to the class, save a
-// student's name and grade, or give a student a new password. For the
-// class's teachers and admins; UserManagement checks each one.
+// student's name and grade, or give a student a new password (the class's
+// teachers and admins; UserManagement checks each one); and, for admins only,
+// make a member a teacher or a student again, or move an account into the
+// class (ClassManagement checks those).
 require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/ClassManagement.php';
 require_once __DIR__ . '/../lib/UserManagement.php';
@@ -40,6 +42,19 @@ try {
             UserManagement::setStudentPassword($ctx, $userId, (string)($_POST['password'] ?? ''));
             $student = UserManagement::findById($userId);
             $msg = 'New password set for ' . ($student['first_name'] ?? 'the student') . '.';
+            break;
+        case 'teacher':
+            if (ClassManagement::classIdOf($userId) !== $classId) {
+                throw new InvalidArgumentException('That person is not in this class.');
+            }
+            ClassManagement::setTeacher($ctx, $userId, !empty($_POST['is_teacher']));
+            $person = UserManagement::findById($userId);
+            $msg = ($person['first_name'] ?? 'They') . (!empty($_POST['is_teacher']) ? ' is now a teacher of the class.' : ' is now a student.');
+            break;
+        case 'move':
+            ClassManagement::move($ctx, $userId, $classId, !empty($_POST['is_teacher']));
+            $person = UserManagement::findById($userId);
+            $msg = ($person['first_name'] ?? 'They') . ' is now in this class.';
             break;
         default:
             throw new InvalidArgumentException('Unknown action.');

@@ -1,7 +1,8 @@
 <?php
 // A class's roster, for its teachers (and for admins, who can open any class
 // with ?class_id=): who is in it, add a student or another teacher, and set a
-// student's name, grade and password. Evaluates to manage/class_eval.php.
+// student's name, grade and password. An admin also says here who is a
+// teacher, and moves an account in from another class. Evaluates to manage/class_eval.php.
 require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/ClassManagement.php';
 require_once __DIR__ . '/../lib/UserManagement.php';
@@ -87,7 +88,7 @@ header_html($class['name']);
     <p class="small">No students yet. Add the first one above.</p>
   <?php else: ?>
     <div class="table-scroll"><table class="list">
-      <thead><tr><th></th><th>Name and grade</th><th>New password</th></tr></thead>
+      <thead><tr><th></th><th>Name and grade</th><th>New password</th><?= $ctx->admin ? '<th></th>' : '' ?></tr></thead>
       <tbody>
         <?php foreach ($students as $s): $mine = ClassManagement::canManageStudent($ctx, $s['id']); ?>
           <tr>
@@ -124,6 +125,18 @@ header_html($class['name']);
               </form>
               <?php endif; ?>
             </td>
+            <?php if ($ctx->admin): ?>
+            <td>
+              <form method="post" action="/manage/class_eval.php">
+                <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+                <input type="hidden" name="action" value="teacher">
+                <input type="hidden" name="class_id" value="<?= $classId ?>">
+                <input type="hidden" name="user_id" value="<?= $s['id'] ?>">
+                <input type="hidden" name="is_teacher" value="1">
+                <button type="submit" class="button small">Make a teacher</button>
+              </form>
+            </td>
+            <?php endif; ?>
           </tr>
         <?php endforeach; ?>
       </tbody>
@@ -137,12 +150,53 @@ header_html($class['name']);
   <?php if ($teachers === []): ?>
     <p class="small">This class has no teacher yet.</p>
   <?php else: ?>
-    <ul>
+    <div class="table-scroll"><table class="list">
+      <tbody>
       <?php foreach ($teachers as $t): ?>
-        <li><?=h($t['first_name'] . ' ' . $t['last_name'])?><?= $t['id'] === $ctx->id ? ' <span class="small">(you)</span>' : '' ?></li>
+        <tr>
+          <td><?=h($t['first_name'] . ' ' . $t['last_name'])?><?= $t['id'] === $ctx->id ? ' <span class="small">(you)</span>' : '' ?><?= $t['is_admin'] ? ' <span class="small">(admin)</span>' : '' ?></td>
+          <?php if ($ctx->admin): ?>
+          <td>
+            <form method="post" action="/manage/class_eval.php">
+              <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+              <input type="hidden" name="action" value="teacher">
+              <input type="hidden" name="class_id" value="<?= $classId ?>">
+              <input type="hidden" name="user_id" value="<?= $t['id'] ?>">
+              <input type="hidden" name="is_teacher" value="0">
+              <button type="submit" class="button small">Make a student</button>
+            </form>
+          </td>
+          <?php endif; ?>
+        </tr>
       <?php endforeach; ?>
-    </ul>
+      </tbody>
+    </table></div>
   <?php endif; ?>
-  <p class="small">A teacher changes their own name and password under their profile. Only an admin can remove someone from the class.</p>
+  <p class="small">A teacher changes their own name and password under their profile. <?= $ctx->admin ? 'Only an admin (you) can say who is a teacher.' : 'Only an admin can say who is a teacher, or move someone out of the class.' ?></p>
 </div>
+
+<?php if ($ctx->admin):
+    $inClass = array_column($members, 'id');
+    $classOfUser = ClassManagement::classesByUser();
+    $others = array_values(array_filter(UserManagement::listUsers(), static fn(array $u): bool => !in_array((int)$u['id'], $inClass, true)));
+    usort($others, static fn(array $a, array $b): int => strcasecmp($a['first_name'] . ' ' . $a['last_name'], $b['first_name'] . ' ' . $b['last_name']));
+    if ($others !== []): ?>
+<div class="card">
+  <h3>Move someone into this class</h3>
+  <form method="post" action="/manage/class_eval.php" class="inline-form">
+    <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+    <input type="hidden" name="action" value="move">
+    <input type="hidden" name="class_id" value="<?= $classId ?>">
+    <select name="user_id" required aria-label="Who to move">
+      <option value="">Choose an account</option>
+      <?php foreach ($others as $o): ?>
+        <option value="<?= (int)$o['id'] ?>"><?=h(trim($o['first_name'] . ' ' . $o['last_name']))?> (<?=h($classOfUser[(int)$o['id']]['name'] ?? 'no class')?>)</option>
+      <?php endforeach; ?>
+    </select>
+    <label class="inline"><input type="checkbox" name="is_teacher" value="1"> as a teacher</label>
+    <button type="submit" class="button">Move here</button>
+  </form>
+  <p class="small">An account is in one class at a time, so this takes them out of the class they are in now. Their puzzles, times and trophies come with them.</p>
+</div>
+<?php endif; endif; ?>
 <?php footer_html();

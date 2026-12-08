@@ -1,6 +1,5 @@
 <?php
-// Evaluates the forms on admin/classes.php: add, change or delete a class,
-// and save who is in which class and who teaches.
+// Evaluates the forms on admin/classes.php: add, change or delete a class.
 require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/ClassManagement.php';
 Application::init();
@@ -19,7 +18,7 @@ try {
     switch ((string)($_POST['action'] ?? '')) {
         case 'create':
             ClassManagement::create($ctx, (string)($_POST['name'] ?? ''), (string)($_POST['code'] ?? ''));
-            $msg = 'Class added. Open it to add students, or tick its teacher below.';
+            $msg = 'Class added. Open it to add its teacher and students.';
             break;
         case 'update':
             ClassManagement::update($ctx, $id, (string)($_POST['name'] ?? ''), (string)($_POST['code'] ?? ''));
@@ -28,12 +27,6 @@ try {
         case 'delete':
             ClassManagement::delete($ctx, $id);
             $msg = 'Class deleted.';
-            break;
-        case 'assign':
-            $changed = ClassManagement::assignMany($ctx,
-                is_array($_POST['class'] ?? null) ? $_POST['class'] : [],
-                is_array($_POST['teacher'] ?? null) ? $_POST['teacher'] : []);
-            $msg = $changed === 0 ? 'Nothing changed.' : ($changed === 1 ? '1 person changed.' : $changed . ' people changed.');
             break;
         default:
             throw new InvalidArgumentException('Unknown action.');
