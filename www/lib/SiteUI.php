@@ -18,6 +18,7 @@ require_once __DIR__ . '/ClassManagement.php';
 require_once __DIR__ . '/Avatars.php';
 require_once __DIR__ . '/LightningUI.php';
 require_once __DIR__ . '/AlgebraUI.php';
+require_once __DIR__ . '/PuzzleGameManagement.php';
 require_once __DIR__ . '/PuzzleGameUI.php';
 
 /**
@@ -87,7 +88,7 @@ final class SiteUI {
            . '<small class="brand-grade">' . self::h(UserManagement::gradeLabel(UserManagement::gradeOf($owner))) . '</small></span></a>';
         echo self::accountLinksHtml($canEdit ? $ownerActions : []);
         echo '<nav class="site-nav">'
-           . self::gamesNavHtml($basePath, SiteResolver::homeUrl($basePath))
+           . self::gamesNavHtml($basePath, SiteResolver::myPuzzlesUrl($basePath))
            . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Leaderboard</a>'
            . '</nav>' . $headerExtraHtml;      // e.g. trophyStripHtml(), a row of its own above the header's line
         echo '</header>';
@@ -732,6 +733,51 @@ final class SiteUI {
             echo '<a href="/login.php">Log in</a>';
         }
         echo '</span></footer>' . ApplicationUI::jsScript('/main.js') . '</body></html>';
+    }
+
+    /**
+     * What someone sees on their own site's front page: "Welcome, Mika!" over the storm of the main front page,
+     * a button for each of their games saying how far they are in it (their own: First Grade Lightning for a
+     * first grader, their grade's puzzles, Algebra or Algebra II), and what they have done so far in numbers.
+     * @param array $user their users row
+     */
+    public static function welcomeHtml(array $user, string $basePath): string {
+        $userId = (int)$user['id'];
+        $lightningCourse = self::lightningCourseFor($user);
+        $lightning = $lightningCourse !== null ? LightningManagement::algebraProgress($userId, $lightningCourse) : LightningManagement::gameProgress($userId);
+        $puzzleSet = PuzzleGameManagement::curriculaFor($user)[0];
+        $puzzles = LightningManagement::puzzleGameProgress($userId, $puzzleSet);
+        $algebraCourse = self::algebraCourseFor($user);
+        $algebra = LightningManagement::algebraProgress($userId, $algebraCourse);
+        $rounds = LightningManagement::roundsFinished($userId, $lightningCourse);
+        $trophies = count(array_filter(TrophyManagement::shelfFor($userId), static fn(array $t): bool => !empty($t['won'])));
+
+        $done = static fn(array $progress): string => $progress['done'] . ' of ' . count($progress['levels']) . ' levels done';
+        $button = static fn(string $class, string $url, string $sign, string $name, array $progress): string =>
+            '<a class="' . $class . '" href="' . self::h($url) . '"><em aria-hidden="true">' . $sign . '</em><b>' . self::h($name) . '</b><span>' . $done($progress) . '</span></a>';
+        $stat = static fn(int $n, string $one, string $many): string => '<li><b>' . $n . '</b> ' . ($n === 1 ? $one : $many) . '</li>';
+
+        return '<div class="front welcome">'
+             . '<div class="front-hero"><div class="front-sky" aria-hidden="true">'
+             . '<svg class="front-bolt" viewBox="0 0 120 260"><path d="M78 0 18 138h38L30 260l76-156H66L96 0z"/></svg>'
+             . '<span class="front-dragon">🐉</span><span class="front-unicorn">🦄</span>'
+             . '<span class="front-ice front-ice-left">🍦</span><span class="front-ice front-ice-right">🍨</span>'
+             . '<i></i><i></i><i></i><i></i><i></i><i></i></div>'
+             . '<h1>Welcome, ' . self::h($user['first_name'] ?? '') . '!</h1>'
+             . '<p class="front-tagline">What will you play today?</p></div>'
+             . '<nav class="front-buttons" aria-label="Your games">'
+             . $button('front-game', $lightningCourse !== null ? SiteResolver::algebraUrl($basePath, 0, $lightningCourse) : SiteResolver::lightningGameUrl($basePath), '⚡', 'Lightning Math', $lightning)
+             . $button('front-puzzle-game', SiteResolver::puzzleGameUrl($basePath), '🧩', 'Puzzle Math', $puzzles)
+             . $button('front-algebra', SiteResolver::algebraUrl($basePath, 0, $algebraCourse), '🧮', AlgebraCourses::name($algebraCourse), $algebra)
+             . '</nav>'
+             . '<section class="welcome-stats" aria-label="What you have done so far"><h2>So far</h2><ul>'
+             . $stat($rounds, 'lightning round finished', 'lightning rounds finished')
+             . $stat($lightning['done'], 'lightning level done', 'lightning levels done')
+             . $stat($puzzles['done'], 'puzzle level done', 'puzzle levels done')
+             . $stat($algebra['done'], 'algebra level done', 'algebra levels done')
+             . $stat($trophies, 'trophy won', 'trophies won')
+             . '</ul></section>'
+             . '<p class="welcome-more"><a href="' . self::h(SiteResolver::myPuzzlesUrl($basePath)) . '">My puzzles</a></p></div>';
     }
 
     /**

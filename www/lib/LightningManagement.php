@@ -396,6 +396,23 @@ final class LightningManagement {
     }
 
     /**
+     * How many rounds a person has finished, ever: of a course ($course, an AlgebraCourses key), or with
+     * $course null of lightning arithmetic itself (the Lightning Skills Game and practice). 0 before migration 006.
+     */
+    public static function roundsFinished(int $userId, ?string $course = null): int {
+        if ($course === null) {
+            return self::trophyCounts($userId)['lightning_rounds'];
+        }
+        try {
+            $st = self::pdo()->prepare('SELECT COUNT(*) FROM lightning_rounds WHERE user_id = ? AND skills LIKE ?');
+            $st->execute([$userId, addcslashes(AlgebraCourses::prefix($course), '_%') . '%']);
+            return (int)$st->fetchColumn();
+        } catch (\Throwable $e) {
+            return 0;                       // the table is not there yet
+        }
+    }
+
+    /**
      * How far a person is in an algebra course (AlgebraCourses): the same as
      * gameProgress(), over the course's levels. In a course whose levels are
      * all open from the start (Algebra II) every level is 'open', and

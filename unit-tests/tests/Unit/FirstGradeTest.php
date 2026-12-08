@@ -239,4 +239,49 @@ final class FirstGradeTest extends TestCase
         $this->assertStringContainsString('href="/eve/lightning1/levels/" aria-current="page">Lightning Levels</a>', $tabs);
         $this->assertSame(1, substr_count($tabs, 'Lightning Levels'));
     }
+
+    public function testYourOwnFrontPageWelcomesYouWithYourGamesAndWhatYouHaveDone(): void
+    {
+        $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
+        // Dean, a fourth grader: the Lightning Skills Game, his grade's puzzles, Algebra.
+        $html = SiteUI::welcomeHtml($user($this->dean), '/dean');
+        $this->assertStringContainsString('<h1>Welcome, Dean!</h1>', $html);
+        $this->assertStringContainsString('href="/dean/lightning/game/"', $html);
+        $this->assertStringContainsString('href="/dean/puzzle-game/"', $html);
+        $this->assertStringContainsString('href="/dean/algebra/"', $html);
+        $this->assertStringContainsString('<span>0 of ' . count(LightningSkills::gameLevels()) . ' levels done</span>', $html);
+        $this->assertStringContainsString('<span>0 of 20 levels done</span>', $html);
+        $this->assertStringContainsString('<span>0 of 69 levels done</span>', $html);
+        $this->assertStringContainsString('<li><b>0</b> lightning rounds finished</li>', $html);
+        $this->assertStringContainsString('href="/dean/my_puzzles/">My puzzles</a>', $html);
+
+        LightningManagement::recordRound($this->dean, LightningSkills::gameLevels()[0], 30000, 0);
+        LightningManagement::recordRound($this->dean, LightningSkills::gameLevels()[0], 31000, 1);
+        $this->play($this->dean, 'alg_plug_in', 30.0);
+        LightningManagement::recordRound($this->dean, 'pz_fractions', 60000, 0);
+        $html = SiteUI::welcomeHtml($user($this->dean), '/dean');
+        $this->assertStringContainsString('<li><b>2</b> lightning rounds finished</li>', $html);
+        $this->assertStringContainsString('<li><b>1</b> lightning level done</li>', $html);
+        $this->assertStringContainsString('<li><b>1</b> puzzle level done</li>', $html);
+        $this->assertStringContainsString('<li><b>1</b> algebra level done</li>', $html);
+        $this->assertStringContainsString('<span>1 of 20 levels done</span>', $html);
+        $this->assertDoesNotMatchRegularExpression('/<li><b>0<\/b> trophies won/', $html);
+
+        // Eve in first grade gets her own lightning game and puzzles; in eighth, Algebra II.
+        pdo()->prepare('UPDATE users SET grade = 1 WHERE id = ?')->execute([$this->eve->id]);
+        $this->play($this->eve, 'g1_one_more', 20.0);
+        $html = SiteUI::welcomeHtml($user($this->eve), '/eve');
+        $this->assertStringContainsString('href="/eve/lightning1/"', $html);
+        $this->assertStringContainsString('<span>1 of 24 levels done</span>', $html);
+        $this->assertStringContainsString('<span>0 of 19 levels done</span>', $html);
+        $this->assertStringContainsString('<li><b>1</b> lightning round finished</li>', $html);
+        pdo()->prepare('UPDATE users SET grade = 8 WHERE id = ?')->execute([$this->eve->id]);
+        $html = SiteUI::welcomeHtml($user($this->eve), '/eve');
+        $this->assertStringContainsString('href="/eve/algebra2/"', $html);
+        $this->assertStringContainsString('<b>Algebra II</b><span>0 of 101 levels done</span>', $html);
+        $this->assertStringContainsString('<li><b>0</b> lightning rounds finished</li>', $html, 'her first grade rounds are not rounds of the Lightning Skills Game');
+
+        $this->assertSame(['page' => 'my_puzzles'], SiteResolver::parseSitePath('my_puzzles/'));
+        $this->assertSame('/eve/my_puzzles/', SiteResolver::myPuzzlesUrl('/eve'));
+    }
 }

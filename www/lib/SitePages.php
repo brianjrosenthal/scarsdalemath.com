@@ -116,6 +116,9 @@ final class SitePages {
             case 'home':
                 self::home($view);
                 return;
+            case 'my_puzzles':
+                self::home($view, true);
+                return;
             case 'archive':
                 self::archive($view);
                 return;
@@ -320,11 +323,24 @@ final class SitePages {
     // ---- pages ------------------------------------------------------------
 
     /** The newest published puzzle in full, then links to the ones before it. */
-    private static function home(array $view): void {
+    /**
+     * A site's front page. To its owner: a welcome, their games and what they have done (SiteUI::welcomeHtml()).
+     * To anyone else, and to everyone at /my_puzzles/ ($puzzles true): the site's puzzles.
+     */
+    private static function home(array $view, bool $puzzles = false): void {
         $site = $view['site'];
-        $here = SiteResolver::homeUrl($view['base']);
+        $here = $puzzles ? SiteResolver::myPuzzlesUrl($view['base']) : SiteResolver::homeUrl($view['base']);
         // "Write me a puzzle" is on My Puzzles (Manage), and offered after a right answer; "Site settings" is in the footer.
-        self::open($view, '', '/', []);
+        self::open($view, $puzzles ? 'Puzzles' : '', $puzzles ? '/my_puzzles/' : '/', []);
+
+        // Your own front page welcomes you and leads to your games; your puzzles are at /my_puzzles/.
+        // Anyone else who comes here sees the site's puzzles, as before.
+        if (!$puzzles && (int)($view['owner']['id'] ?? 0) === (int)(current_user()['id'] ?? -1)) {
+            echo SiteUI::welcomeHtml((array)current_user(), $view['base']);
+            echo SiteUI::trophyShelfHtml(TrophyManagement::shelfFor((int)$site['user_id']), 'My trophies');
+            self::close($view);
+            return;
+        }
 
         $all = PuzzleManagement::listForUser((int)$site['user_id'], $view['can_edit']);
         $drafts = array_values(array_filter($all, static fn(array $p): bool => empty($p['is_published'])));

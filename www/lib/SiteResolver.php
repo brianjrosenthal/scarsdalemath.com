@@ -231,6 +231,11 @@ final class SiteResolver {
         return $basePath . '/';
     }
 
+    /** A site's puzzles as its front page used to show them: the newest, the earlier ones, the owner's drafts. */
+    public static function myPuzzlesUrl(string $basePath): string {
+        return $basePath . '/my_puzzles/';
+    }
+
     public static function archiveUrl(string $basePath): string {
         return $basePath . '/puzzles/';
     }
@@ -366,6 +371,7 @@ final class SiteResolver {
      *   'puzzles'         -> ['page' => 'archive']
      *   'puzzles/{slug}'  -> ['page' => 'puzzle', 'slug' => ...]
      *   'about'           -> ['page' => 'about']
+     *   'my_puzzles'      -> ['page' => 'my_puzzles']  (the site's puzzles, as its front page shows them to a visitor)
      *   'rss.xml'         -> ['page' => 'feed']
      *   'leaderboard'     -> ['page' => 'leaderboard']  (the boards, the same on every site: it shows the first of them, Lightning Levels)
      *   'leaderboard/puzzles' -> ['page' => 'puzzle_leaderboard']  (the puzzle points board)
@@ -386,7 +392,7 @@ final class SiteResolver {
             case 0:
                 return ['page' => 'home'];
             case 1:
-                $pages = ['puzzles' => 'archive', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'lightning' => 'lightning', 'algebra' => 'algebra', 'algebra2' => 'algebra2', 'lightning1' => 'lightning1', 'puzzle-game' => 'puzzle_game'];
+                $pages = ['puzzles' => 'archive', 'my_puzzles' => 'my_puzzles', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'lightning' => 'lightning', 'algebra' => 'algebra', 'algebra2' => 'algebra2', 'lightning1' => 'lightning1', 'puzzle-game' => 'puzzle_game'];
                 return isset($pages[$segments[0]]) ? ['page' => $pages[$segments[0]]] : null;
             case 2:
                 if ($segments[0] === 'puzzles' && Slugger::isValid($segments[1])) {
