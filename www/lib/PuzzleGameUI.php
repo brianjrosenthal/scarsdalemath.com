@@ -65,10 +65,17 @@ final class PuzzleGameUI {
         return $html . '</nav>';
     }
 
+    /**
+     * Whether a teacher or an admin is given buttons to switch curriculum ("Grade 4 puzzles | AMC 8–10").
+     * Off for now: everyone starts on their own (their class's, else their grade's; for a teacher, the one of the
+     * class whose address they are on), and a teacher or admin can still open another with ?set=amc or ?set=g4.
+     */
+    public const CURRICULUM_BUTTONS = false;
+
     /** For someone who may open more than one curriculum: which one this is, and links to the others. '' for a student. */
     private static function curriculumTabsHtml(string $basePath, int $userId, string $set, bool $board = false): string {
         $allowed = self::allowed($userId);
-        if (count($allowed) < 2) {
+        if (!self::CURRICULUM_BUTTONS || count($allowed) < 2) {
             return '';
         }
         $html = '<p class="pg-sets">';
