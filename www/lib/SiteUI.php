@@ -284,13 +284,11 @@ final class SiteUI {
         $titleNamesOwner = $by !== '' && mb_stripos((string)$site['title'], $by) !== false;
         echo '<span>' . self::h($site['title']) . ($by !== '' && !$titleNamesOwner ? ' by ' . self::h($by) : '') . '</span>';
         echo '<span class="site-footer-links">';
-        echo '<a href="' . self::h(SiteResolver::feedUrl($basePath)) . '">RSS</a>';
-        if ($directoryUrl !== null) {
-            echo '<a href="' . self::h($directoryUrl) . '">More puzzle sites</a>';
-        }
+        // No "RSS" and no "More puzzle sites" here any more ($directoryUrl is unused): the feed is still in the page's <head>.
         if (current_user()) {
             if ($canEdit) {
                 echo '<a href="/manage/?user_id=' . (int)$site['user_id'] . '">Manage</a>';
+                echo '<a href="/manage/site_settings.php?site_id=' . (int)$site['id'] . '&amp;next=' . self::h(urlencode($here)) . '">Site settings</a>';
             }
             echo '<a href="/profile/look.php">My look</a>';
             echo '<a href="/logout.php">Log out</a>';

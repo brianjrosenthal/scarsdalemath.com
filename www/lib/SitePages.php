@@ -296,11 +296,8 @@ final class SitePages {
     private static function home(array $view): void {
         $site = $view['site'];
         $here = SiteResolver::homeUrl($view['base']);
-        // "Write me a puzzle" is on My Puzzles (Manage), and offered after a right answer; it is not in the header.
-        $actions = $view['can_edit'] ? [
-            ['label' => 'Site settings', 'url' => '/manage/site_settings.php?site_id=' . (int)$site['id'] . '&next=' . urlencode($here)],
-        ] : [];
-        self::open($view, '', '/', $actions);
+        // "Write me a puzzle" is on My Puzzles (Manage), and offered after a right answer; "Site settings" is in the footer.
+        self::open($view, '', '/', []);
 
         $all = PuzzleManagement::listForUser((int)$site['user_id'], $view['can_edit']);
         $drafts = array_values(array_filter($all, static fn(array $p): bool => empty($p['is_published'])));
