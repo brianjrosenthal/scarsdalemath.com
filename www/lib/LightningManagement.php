@@ -412,15 +412,36 @@ final class LightningManagement {
         }
     }
 
+    /** From this grade up, a student may play the levels of Algebra in any order (see courseAllOpenFor()). */
+    public const ALGEBRA_SKIP_FROM_GRADE = 6;
+
+    /**
+     * Whether every level of a course is open to a person from the start: always in a course that is so for
+     * everyone (Algebra II), and in Algebra for an account in sixth grade or above, a teacher and an admin,
+     * who may skip what they already know. In First Grade Lightning levels open in order for everyone.
+     */
+    public static function courseAllOpenFor(int $userId, string $course): bool {
+        if (AlgebraCourses::allOpen($course)) {
+            return true;
+        }
+        if ($course !== 'algebra') {
+            return false;
+        }
+        require_once __DIR__ . '/UserManagement.php';
+        require_once __DIR__ . '/ClassManagement.php';
+        $user = UserManagement::findById($userId);
+        return $user !== null && (UserManagement::gradeOf($user) >= self::ALGEBRA_SKIP_FROM_GRADE || !empty($user['is_admin']) || ClassManagement::isTeacher($userId));
+    }
+
     /**
      * How far a person is in an algebra course (AlgebraCourses): the same as
-     * gameProgress(), over the course's levels. In a course whose levels are
-     * all open from the start (Algebra II) every level is 'open', and
+     * gameProgress(), over the course's levels. Where every level is open to
+     * them from the start (courseAllOpenFor()) every level is 'open', and
      * 'current' is only the first one not done yet.
      */
     public static function algebraProgress(int $userId, string $course = AlgebraCourses::DEFAULT_COURSE): array {
         $progress = self::progressThrough(AlgebraCourses::levels($course), $userId);
-        if (AlgebraCourses::allOpen($course)) {
+        if (self::courseAllOpenFor($userId, $course)) {
             foreach ($progress['levels'] as &$level) {
                 $level['open'] = true;
             }

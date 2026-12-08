@@ -284,4 +284,34 @@ final class FirstGradeTest extends TestCase
         $this->assertSame(['page' => 'my_puzzles'], SiteResolver::parseSitePath('my_puzzles/'));
         $this->assertSame('/eve/my_puzzles/', SiteResolver::myPuzzlesUrl('/eve'));
     }
+
+    public function testFromSixthGradeUpAlgebrasLevelsCanBePlayedInAnyOrder(): void
+    {
+        $open = fn(UserContext $who): int => count(array_filter(LightningManagement::algebraProgress($who->id)['levels'], static fn(array $l): bool => $l['open']));
+        foreach ([0 => 1, 4 => 1, 5 => 1, 6 => 69, 7 => 69, 10 => 69] as $grade => $levels) {
+            pdo()->prepare('UPDATE users SET grade = ? WHERE id = ?')->execute([$grade, $this->dean->id]);
+            $this->assertSame($levels, $open($this->dean), "grade $grade");
+        }
+        // A sixth grader plays the last level first; a fifth grader may not.
+        $this->assertTrue($this->play($this->dean, 'alg_formula_full', 60.0)['saved']);
+        $this->assertSame(1, LightningManagement::algebraProgress($this->dean->id)['current'], 'where to go next is still the first level not done');
+        $map = AlgebraUI::gameHtml('/dean', $this->dean->id);
+        $this->assertStringNotContainsString('Not open yet', $map);
+        $this->assertStringContainsString('Every level is open', $map);
+        $this->assertStringNotContainsString('New levels have been added', $map);
+        $this->assertStringNotContainsString('open the next level', AlgebraUI::gameHtml('/dean', $this->dean->id, 30));
+        pdo()->prepare('UPDATE users SET grade = 5 WHERE id = ?')->execute([$this->eve->id]);
+        try {
+            $this->play($this->eve, 'alg_formula_full', 60.0);
+            $this->fail('a fifth grader skipped to the last level');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('not open yet', $e->getMessage());
+        }
+        $this->assertStringContainsString('Finish a level to open the next one.', AlgebraUI::gameHtml('/eve', $this->eve->id));
+        // An admin may skip too, whatever grade is on the account. First Grade Lightning stays in order for everyone.
+        $admin = (int)pdo()->query('SELECT id FROM users WHERE is_admin = 1')->fetchColumn();
+        $this->assertTrue(LightningManagement::courseAllOpenFor($admin, 'algebra'));
+        $this->assertFalse(LightningManagement::courseAllOpenFor($this->dean->id, 'lightning1'));
+        $this->assertTrue(LightningManagement::courseAllOpenFor($this->eve->id, 'algebra2'));
+    }
 }

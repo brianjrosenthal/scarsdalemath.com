@@ -76,7 +76,7 @@ final class AlgebraUI {
     public static function gameHtml(string $basePath, int $userId, int $level = 0, string $course = AlgebraCourses::DEFAULT_COURSE): string {
         $guest = $userId <= 0;
         $name = AlgebraCourses::name($course);
-        $allOpen = AlgebraCourses::allOpen($course);
+        $allOpen = $guest ? AlgebraCourses::allOpen($course) : LightningManagement::courseAllOpenFor($userId, $course);
         if ($guest) {
             // Every level is open to a guest.
             $levels = [];
@@ -92,7 +92,7 @@ final class AlgebraUI {
         $notice = '';
         if ($level > 0) {
             if ($level <= $total && $levels[$level - 1]['open']) {
-                return self::levelHtml($basePath, $levels[$level - 1], $total, $guest, $course);
+                return self::levelHtml($basePath, $levels[$level - 1], $total, $guest, $course, $allOpen);
             }
             $notice = $level > $total ? '<p class="notice">There is no level ' . $level . '.</p>'
                 : '<p class="notice">Level ' . $level . ' opens when you have finished level ' . $progress['current'] . '.</p>';
@@ -139,7 +139,7 @@ final class AlgebraUI {
     }
 
     /** One level, ready to play: what to know, and Start. $level is a row of algebraProgress()['levels']. */
-    private static function levelHtml(string $basePath, array $level, int $total, bool $guest, string $course): string {
+    private static function levelHtml(string $basePath, array $level, int $total, bool $guest, string $course, bool $allOpen = false): string {
         $key = $level['skill'];
         $skill = AlgebraCourses::info($key);
         $learn = SiteResolver::algebraLearnUrl($basePath, $key);
@@ -151,7 +151,7 @@ final class AlgebraUI {
              . ($level['best_ms'] !== null ? ' · Your best: <b>' . LightningUI::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
              . '<div class="lt-trick"><h2>What to know</h2><p>' . self::h($skill['trick']) . '</p></div>'
              . '<p>' . AlgebraCourses::roundLength($course) . ' problems, as fast as you can.' . ($penalty > 0 ? ' Every wrong answer adds ' . $penalty . ' seconds.' : ' If you get one wrong, just try again.')
-             . ($level['done'] || $guest || AlgebraCourses::allOpen($course) ? '' : ' Finish them all to open the next level.') . '</p>'
+             . ($level['done'] || $guest || $allOpen ? '' : ' Finish them all to open the next level.') . '</p>'
              // What lightning.js reads on the practice page, here fixed to this level's one skill.
              . '<div hidden><ul><li><input type="checkbox" name="skills[]" value="' . self::h($key) . '" checked>'
              . '<span class="lt-skill-name">' . self::h($skill['title']) . '</span></li></ul>'
