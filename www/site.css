@@ -449,6 +449,16 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 .pg-figure-svg { display: block; width: 100%; max-width: 22rem; height: auto; background: var(--paper); border: 1px solid var(--muted); border-radius: .7rem; }
 .pg-figure-ask { fill: var(--accent); }
 .pg-figure figcaption { font-size: .85rem; color: var(--muted); margin-top: .3rem; }
+/* first grade (PuzzleGameUI, .pg-young): a big picture, big words, big answers to tap */
+.pg-young .pg-prompt { font-size: clamp(1.35rem, 4.6vw, 1.8rem); line-height: 1.35; text-align: center; margin-bottom: .8rem; }
+.pg-young .pg-figure { margin: 0 0 1rem; }
+.pg-young .pg-figure-svg { max-width: 30rem; margin: 0 auto; }
+.pg-young .pg-choices { grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); max-width: 30rem; margin: 0 auto .6rem; }
+.pg-young .pg-choices button { font-size: 1.7rem; text-align: center; padding: .7rem .5rem; }
+.pg-choice-svg { display: block; height: 3rem; width: 3rem; margin: 0 auto; color: var(--ink); }
+.pg-speak { text-align: center; margin: -.2rem 0 .8rem; }
+.pg-speak button { font: inherit; font-size: .95rem; font-weight: 700; cursor: pointer; color: var(--ink); background: var(--paper); border: 1.5px solid var(--muted); border-radius: 2rem; padding: .3rem .9rem; }
+.pg-speak button[hidden] { display: none; }
 .pg-card .lt-feedback, .pg-card .pg-next { text-align: center; justify-content: center; }
 .lt-quit { text-align: right; margin: .6rem 0 0; }
 .lt-quit button { font: inherit; font-size: .9rem; cursor: pointer; color: var(--muted); background: none; border: 0; text-decoration: underline; }

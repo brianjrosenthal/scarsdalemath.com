@@ -727,8 +727,8 @@ final class AmcCurriculumTest extends TestCase
         $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
         $this->assertSame(['amc'], PuzzleGameManagement::curriculaFor($user($this->eve)));
         $this->assertSame(['g4'], PuzzleGameManagement::curriculaFor($user($this->dean)));
-        $this->assertSame(['g4', 'amc'], PuzzleGameManagement::curriculaFor($user($this->admin)));
-        $this->assertSame(['g4', 'amc'], PuzzleGameManagement::curriculaFor(null), 'a guest may open either');
+        $this->assertSame(['g4', 'amc', 'g1'], PuzzleGameManagement::curriculaFor($user($this->admin)));
+        $this->assertSame(['g4', 'amc', 'g1'], PuzzleGameManagement::curriculaFor(null), 'a guest may open either');
 
         $store = [];
         foreach ([[$this->eve, 'pz_measurement'], [$this->dean, 'amc_compute']] as [$who, $skill]) {
@@ -746,7 +746,7 @@ final class AmcCurriculumTest extends TestCase
         // A teacher of a class is not a student: any curriculum.
         $class = ClassManagement::create($this->admin, 'Harbor School');
         ClassManagement::move($this->admin, $this->dean->id, $class, true);
-        $this->assertSame(['g4', 'amc'], PuzzleGameManagement::curriculaFor($user($this->dean)));
+        $this->assertSame(['g4', 'amc', 'g1'], PuzzleGameManagement::curriculaFor($user($this->dean)));
         PuzzleGameManagement::start($this->dean, 'amc_compute', $store, 1000.0);
     }
 
@@ -768,7 +768,7 @@ final class AmcCurriculumTest extends TestCase
         $this->assertSame(['amc'], PuzzleGameManagement::curriculaFor($user($this->eve)));
         $teacher = test_seed_user('kim@example.com', 'Kim');
         ClassManagement::move($this->admin, $teacher->id, $class, true);
-        $this->assertSame(['amc', 'g4'], PuzzleGameManagement::curriculaFor($user($teacher)));
+        $this->assertSame(['amc', 'g4', 'g1'], PuzzleGameManagement::curriculaFor($user($teacher)));
 
         // Back to "by each student's grade"; not a made-up curriculum; and only an admin.
         ClassManagement::update($this->admin, $class, 'Grade 8 Math', 'GRADE8', '');

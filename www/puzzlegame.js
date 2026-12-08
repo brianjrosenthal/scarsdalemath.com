@@ -34,9 +34,13 @@ function setupPuzzleGame(root) {
   var nextButton = root.querySelector('[data-pg-next]');
   var countEl = root.querySelector('[data-pg-count]');
   var clockEl = root.querySelector('[data-pg-clock]');
-  var penaltyMs = (parseInt(root.getAttribute('data-penalty'), 10) || 60) * 1000;
+  var penaltySeconds = parseInt(root.getAttribute('data-penalty'), 10);
+  var penaltyMs = (isNaN(penaltySeconds) ? 60 : penaltySeconds) * 1000;       // 0 (first grade): a wrong answer costs nothing but the time it took
+  var young = root.getAttribute('data-young') === '1';     // first grade: answers shown without their letters, and a button that reads the puzzle aloud
+  var speakButton = root.querySelector('[data-pg-speak]');
+  var canSpeak = !!(speakButton && window.speechSynthesis && window.SpeechSynthesisUtterance);
   var goal = parseInt(root.getAttribute('data-goal'), 10) || 5;
-  var penaltyWords = penaltyMs === 60000 ? '1 minute' : (penaltyMs / 1000) + ' seconds';
+  var penaltyWords = penaltyMs === 0 ? '' : ' +' + (penaltyMs === 60000 ? '1 minute' : (penaltyMs / 1000) + ' seconds') + '.';
 
   var round = null;       // {token, right, wrong, startedAt, ticker, waiting (the puzzle to show after "Next puzzle"), busy}
 
@@ -74,6 +78,10 @@ function setupPuzzleGame(root) {
   // puzzle: {prompt, figure?: an SVG, choices?: [five answers as shown], tries}
   function showPuzzle(puzzle, keepFeedback) {
     promptEl.textContent = puzzle.prompt;
+    if (speakButton) {
+      speakButton.hidden = !canSpeak;
+      if (canSpeak) window.speechSynthesis.cancel();
+    }
     if (figureEl) {
       // the drawing is SVG built on the server from the problem's numbers (AmcFigures), nothing a person typed
       figureEl.hidden = !puzzle.figure;
@@ -91,10 +99,18 @@ function setupPuzzleGame(root) {
         var letter = String.fromCharCode(65 + i);
         var button = document.createElement('button');
         button.type = 'button';
-        var tag = document.createElement('small');
-        tag.textContent = '(' + letter + ')';
-        button.appendChild(tag);
-        button.appendChild(document.createTextNode(' ' + text));
+        if (young && puzzle.choice_figures && puzzle.choice_figures[i]) {
+          // a picture for an answer: SVG built on the server (FirstGradeFigures), nothing a person typed
+          button.innerHTML = puzzle.choice_figures[i];
+          button.setAttribute('aria-label', text);
+        } else if (young) {
+          button.appendChild(document.createTextNode(text));
+        } else {
+          var tag = document.createElement('small');
+          tag.textContent = '(' + letter + ')';
+          button.appendChild(tag);
+          button.appendChild(document.createTextNode(' ' + text));
+        }
         button.addEventListener('click', function () { answer(letter); });
         choicesEl.appendChild(button);
       });
@@ -150,7 +166,7 @@ function setupPuzzleGame(root) {
         say(round.choosing ? 'Choose one of the answers.' : 'Type a number, like 12, 4.5 or 3/4.', 'wrong');
         if (!round.choosing) input.select();
       } else if (reply.status === 'wrong') {
-        say('Not that. +' + penaltyWords + '. ' + (reply.tries_left === 1 ? 'One try left.' : reply.tries_left + ' tries left.'), 'wrong');
+        say('Not that.' + penaltyWords + ' ' + (reply.tries_left === 1 ? 'One try left.' : reply.tries_left + ' tries left.'), 'wrong');
         card.classList.remove('shake');
         void card.offsetWidth;
         card.classList.add('shake');
@@ -158,7 +174,7 @@ function setupPuzzleGame(root) {
         input.focus();
       } else if (reply.status === 'out') {
         // Out of tries: the answer, and a button to go on to the puzzle that takes this one's place.
-        say('Not that. +' + penaltyWords + '. The answer was ' + reply.answer + '.', 'wrong');
+        say('Not that.' + penaltyWords + ' The answer was ' + reply.answer + '.', 'wrong');
         round.waiting = reply;
         answerRow.hidden = true;
         if (choicesEl) choicesEl.hidden = true;
@@ -196,6 +212,18 @@ function setupPuzzleGame(root) {
     });
   }
 
+  if (speakButton) {
+    speakButton.addEventListener('click', function () {
+      if (!canSpeak) return;
+      window.speechSynthesis.cancel();
+      // the signs a puzzle is written with, said as words
+      var words = promptEl.textContent.replace(/\u2212/g, ' minus ').replace(/\+/g, ' plus ').replace(/=/g, ' equals ')
+        .replace(/\u25cf/g, ' circle ').replace(/\u25a0/g, ' square ').replace(/\u25b2/g, ' triangle ').replace(/\u2605/g, ' star ').replace(/\u25c6/g, ' diamond ');
+      var saying = new window.SpeechSynthesisUtterance(words);
+      saying.rate = 0.85;
+      window.speechSynthesis.speak(saying);
+    });
+  }
   startButton.addEventListener('click', start);
   card.addEventListener('submit', function (e) {
     e.preventDefault();

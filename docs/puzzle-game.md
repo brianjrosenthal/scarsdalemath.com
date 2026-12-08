@@ -138,3 +138,39 @@ Every problem is our own, in the style of the contests; none is copied.
 Some AMC geometry problems come with a drawing: the generator adds `'figure' => AmcFigures::...()` to the puzzle, an SVG built on the server from the problem's own numbers (given lengths and angles written on, "?" where the answer goes, never the answer). `PuzzleGameManagement::shown()` sends it with the puzzle, a mixed set keeps the drawing of the problem it borrows, and `puzzlegame.js` puts it under the words. Only numbers and letters chosen in `AmcFigures` go into a drawing, never anything a person typed. The hand-written bank questions (`AmcBanks`) have no drawings.
 
 To give another problem a drawing, add a function to `AmcFigures` (work in ordinary coordinates and let `fit()` place them) and attach it in the `gen_...()`.
+
+## First grade: picture puzzles
+
+The curriculum `g1` ("First grade puzzles", `PuzzleGameSkills::CURRICULA`), for
+accounts in first grade only (kindergarten and second grade stay on `g4`).
+19 levels in `www/lib/FirstGradePuzzles.php` (keys start `p1_`), drawn by
+`www/lib/FirstGradeFigures.php`.
+
+Most first graders cannot read a word problem alone, so nearly every puzzle
+is a picture with one short sentence, and many are answered by tapping one of
+two to four answers. What is different from the other curricula, all of it
+set on the curriculum (`'goal'`, `'penalty_ms'`, `'tries'`, `'young'`):
+
+- **Three right answers** finish a level (`goalFor()`), each puzzle gets
+  **two tries** (`'tries' => 2` on the puzzle), and a wrong answer **adds no
+  time** (`PuzzleGameManagement::penaltyMsFor()`).
+- The page is laid out for a small child (`.pg-young`, `data-young`): a big
+  picture, big words, answers shown without their letters, no "pencil and
+  paper", and a **"Read it to me"** button that speaks the puzzle with the
+  browser's own voice (shown only where the browser can speak).
+- An answer to tap can be a picture: a puzzle's `'choice_figures'` are small
+  SVGs shown on the buttons in place of the words of `'choices'`.
+- Here the picture IS the puzzle and is exact: the child answers by counting
+  and looking. A hidden number is drawn as "?". Everything drawn carries
+  `data-g1="..."` so that `FirstGradePuzzlesTest` can read a picture back out
+  of its SVG and work the puzzle out from that and the words alone. A new
+  level needs a case in that test's `workedOut()`.
+- A round does not repeat a picture: `unseenPuzzle()` tells puzzles apart by
+  words and picture together, since many share their words ("What comes
+  next?").
+- Trophies: the first level and all of them (`pzgame1_...`).
+
+A guest is offered it among the sets on `/puzzle-game/`. The first grade
+Lightning game is a separate thing: see "First Grade Lightning" in
+`docs/algebra.md`.
+

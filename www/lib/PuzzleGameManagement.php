@@ -78,10 +78,16 @@ final class PuzzleGameManagement {
         return array_values(array_unique(array_merge([$own], $all)));
     }
 
+    /** What a wrong answer adds to the time of a level: WRONG_PENALTY_MS, unless its curriculum sets its own (first grade: nothing). */
+    public static function penaltyMsFor(string $skill): int {
+        return PuzzleGameSkills::penaltyMsIn((string)PuzzleGameSkills::curriculumOf($skill), self::WRONG_PENALTY_MS);
+    }
+
     /** What the browser is told about the puzzle now showing: its words, its drawing and its choices if it has them, and how many tries it gets. Never its answer. */
     private static function shown(array $puzzle): array {
         return ['prompt' => $puzzle['prompt'], 'tries' => (int)($puzzle['tries'] ?? PuzzleGameSkills::TRIES)]
              + (isset($puzzle['choices']) ? ['choices' => array_values($puzzle['choices'])] : [])
+             + (isset($puzzle['choice_figures']) ? ['choice_figures' => array_values($puzzle['choice_figures'])] : [])   // SVGs made by FirstGradeFigures
              + (isset($puzzle['figure']) ? ['figure' => (string)$puzzle['figure']] : []);          // an SVG made by AmcFigures
     }
 
@@ -190,7 +196,7 @@ final class PuzzleGameManagement {
             throw new InvalidArgumentException('That was too fast to be true, so it does not count.');
         }
         $wrong = (int)$round['wrong'];
-        $timeMs = $elapsedMs + $wrong * self::WRONG_PENALTY_MS;
+        $timeMs = $elapsedMs + $wrong * self::penaltyMsFor($skill);
         $result = [
             'skills' => $skill, 'time_ms' => $timeMs, 'elapsed_ms' => $elapsedMs, 'wrong' => $wrong, 'guest' => $ctx === null,
             'saved' => false, 'round_id' => 0, 'is_best' => false, 'previous_best_ms' => null, 'place' => null, 'trophies' => [],

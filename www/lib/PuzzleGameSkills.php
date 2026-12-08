@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/LightningSkills.php';
+require_once __DIR__ . '/FirstGradePuzzles.php';
 
 /**
  * The Puzzle Game: its levels, and the puzzles made for them.
@@ -183,11 +184,21 @@ final class PuzzleGameSkills {
      * The Puzzle Game has a curriculum for each stretch of grades, and a
      * player gets the one for their grade (users.grade). id => its name, the
      * grades it is for, and a line about it. SKILLS above is 'g4'; 'amc' is
-     * AmcSkills (levels in stages, with lessons and mixed sets).
+     * AmcSkills (levels in stages, with lessons and mixed sets); 'g1' is
+     * FirstGradePuzzles (picture puzzles, for first grade only).
+     * A curriculum may set its own rules: 'goal' (right answers that finish a
+     * level, read with goalFor()), 'penalty_ms' (what a wrong answer adds to
+     * the time, read with penaltyMsFor()), 'tries' (at one puzzle, for the
+     * words on the page; each puzzle carries its own), and 'young' (the page
+     * is laid out for a small child: big pictures, answers without letters,
+     * a button that reads the puzzle aloud).
      */
     public const CURRICULA = [
-        'g4' => ['title' => 'Grade 4 puzzles', 'grades' => [0, 1, 2, 3, 4, 5], 'about' => 'A different kind of puzzle on every level.'],
+        'g4' => ['title' => 'Grade 4 puzzles', 'grades' => [0, 2, 3, 4, 5], 'about' => 'A different kind of puzzle on every level.'],
         'amc' => ['title' => 'AMC 8–10', 'grades' => [6, 7, 8, 9, 10], 'about' => 'Problems in the style of the AMC 8 and AMC 10 contests, from the first questions to the last.'],
+        // Last, so that a guest, who may open them all, starts on the first of the others.
+        'g1' => ['title' => 'First grade puzzles', 'grades' => [1], 'about' => 'Picture puzzles: look, count and think.',
+                 'goal' => 3, 'penalty_ms' => 0, 'tries' => FirstGradePuzzles::TRIES, 'young' => true],
     ];
     public const DEFAULT_CURRICULUM = 'g4';
 
@@ -208,7 +219,7 @@ final class PuzzleGameSkills {
     /** The curriculum a level belongs to, or null if it is not a level. */
     public static function curriculumOf(string $skill): ?string {
         require_once __DIR__ . '/AmcSkills.php';
-        return isset(self::SKILLS[$skill]) ? 'g4' : (AmcSkills::isSkill($skill) ? 'amc' : null);
+        return isset(self::SKILLS[$skill]) ? 'g4' : (AmcSkills::isSkill($skill) ? 'amc' : (FirstGradePuzzles::isSkill($skill) ? 'g1' : null));
     }
 
     /** True for a level of any curriculum. */
@@ -218,19 +229,33 @@ final class PuzzleGameSkills {
 
     /** How many puzzles must be solved to finish a level: ROUND_GOAL, or HARD_ROUND_GOAL on the hardest stages. */
     public static function goalFor(string $skill): int {
+        $ofCurriculum = self::CURRICULA[(string)self::curriculumOf($skill)]['goal'] ?? null;
+        if ($ofCurriculum !== null) {
+            return $ofCurriculum;
+        }
         return (int)(self::info($skill)['stage'] ?? 0) >= self::HARD_FROM_STAGE ? self::HARD_ROUND_GOAL : self::ROUND_GOAL;
+    }
+
+    /** What a wrong answer adds to the time in a curriculum, in ms: its own 'penalty_ms', else $usual (PuzzleGameManagement::WRONG_PENALTY_MS). */
+    public static function penaltyMsIn(string $curriculum, int $usual): int {
+        return self::CURRICULA[$curriculum]['penalty_ms'] ?? $usual;
+    }
+
+    /** Whether a curriculum's pages are laid out for a small child. */
+    public static function isYoung(string $curriculum): bool {
+        return !empty(self::CURRICULA[$curriculum]['young']);
     }
 
     /** What a level is: ['title', 'trick', and for 'amc' also 'stage', 'cat', 'mixed'?]. Null if it is not a level. */
     public static function info(string $skill): ?array {
         require_once __DIR__ . '/AmcSkills.php';
-        return self::SKILLS[$skill] ?? (AmcSkills::SKILLS[$skill] ?? null);
+        return self::SKILLS[$skill] ?? (AmcSkills::SKILLS[$skill] ?? (FirstGradePuzzles::SKILLS[$skill] ?? null));
     }
 
     /** A curriculum's levels in order: level 1 is $levels[0]. @return string[] skill keys */
     public static function levels(string $curriculum = self::DEFAULT_CURRICULUM): array {
         require_once __DIR__ . '/AmcSkills.php';
-        return $curriculum === 'amc' ? AmcSkills::levels() : array_keys(self::SKILLS);
+        return $curriculum === 'amc' ? AmcSkills::levels() : ($curriculum === 'g1' ? FirstGradePuzzles::levels() : array_keys(self::SKILLS));
     }
 
     /** Which level of its curriculum a skill is, from 1; 0 if it is not one. */
@@ -275,6 +300,9 @@ final class PuzzleGameSkills {
         if (self::curriculumOf($skill) === 'amc') {
             return AmcSkills::puzzle($skill);
         }
+        if (self::curriculumOf($skill) === 'g1') {
+            return FirstGradePuzzles::puzzle($skill);
+        }
         $puzzle = self::{'gen_' . substr($skill, strlen(self::PREFIX))}();
         $puzzle['skill'] = $skill;
         return $puzzle;
@@ -292,9 +320,11 @@ final class PuzzleGameSkills {
         for ($try = 0; ; $try++) {
             $puzzle = self::puzzle($skill);
             $kind = "\0kind:" . ($puzzle['kind'] ?? self::shapeOf((string)$puzzle['prompt']));
-            $fresh = !isset($seen[$puzzle['prompt']]) && (!isset($seen[$kind]) || $try >= 30);
+            // A puzzle is its words and its picture: the first grade ones often share their words ("What comes next?").
+            $itself = isset($puzzle['figure']) ? $puzzle['prompt'] . "\0" . md5((string)$puzzle['figure']) : $puzzle['prompt'];
+            $fresh = !isset($seen[$itself]) && (!isset($seen[$kind]) || $try >= 30);
             if ($fresh || $try >= 60) {
-                $seen[$puzzle['prompt']] = true;
+                $seen[$itself] = true;
                 $seen[$kind] = true;
                 return $puzzle;
             }

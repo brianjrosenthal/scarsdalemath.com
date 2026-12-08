@@ -99,6 +99,9 @@ final class TrophyManagement {
         'lightning1_first' => ['title' => 'Counting Star', 'how' => 'Finish a level of First Grade Lightning', 'counts' => 'lightning1_levels', 'needs' => 1, 'icon' => 'star'],
         'lightning1_10' => ['title' => 'Ten Frame', 'how' => 'Finish 10 levels of First Grade Lightning', 'counts' => 'lightning1_levels', 'needs' => 10, 'icon' => 'medal'],
         'lightning1_all' => ['title' => 'First Grade Flash', 'how' => 'Finish every level of First Grade Lightning', 'counts' => 'lightning1_levels', 'needs' => 0, 'icon' => 'cup'],
+        // The first grade picture puzzles (LightningManagement::puzzleGameTrophyCounts()).
+        'pzgame1_first' => ['title' => 'Picture Detective', 'how' => 'Finish a level of the first grade puzzles', 'counts' => 'pzgame1_levels', 'needs' => 1, 'icon' => 'star'],
+        'pzgame1_all' => ['title' => 'Puzzle Whiz', 'how' => 'Finish every level of the first grade puzzles', 'counts' => 'pzgame1_levels', 'needs' => 0, 'icon' => 'cup'],
         // The Puzzle Game (LightningManagement::puzzleGameTrophyCounts()).
         'pzgame_first' => ['title' => 'Puzzle Pioneer',  'how' => 'Finish a level of the Puzzle Game',                      'counts' => 'pzgame_levels',       'needs' => 1,  'icon' => 'star'],
         'pzgame_clean' => ['title' => 'Sharp Eyes',      'how' => 'Finish a Puzzle Game level with no wrong answers',       'counts' => 'pzgame_clean_levels', 'needs' => 1,  'icon' => 'rosette'],
