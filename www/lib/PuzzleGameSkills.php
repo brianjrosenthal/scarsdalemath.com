@@ -201,7 +201,7 @@ final class PuzzleGameSkills {
     public const CURRICULA = [
         'g4' => ['title' => '4th–6th Grade Puzzles', 'grades' => [0, 4, 5, 6], 'about' => 'A different kind of puzzle on every level.'],
         'g6' => ['title' => 'Pre-AMC8 Puzzles', 'grades' => [], 'about' => 'A bridge to the contest problems: probability, angles, solid shapes, careful counting and reading charts.', 'all_open' => true],
-        'amc' => ['title' => 'AMC 8–10', 'grades' => [7, 8, 9, 10], 'about' => 'Problems in the style of the AMC 8 and AMC 10 contests, from the first questions to the last.'],
+        'amc' => ['title' => 'AMC 8–10', 'grades' => [7, 8, 9, 10, 11, 12], 'about' => 'Problems in the style of the AMC 8 and AMC 10 contests, from the first questions to the last.'],
         // Last, so that a guest, who may open them all, starts on the first of the others.
         'g1' => ['title' => 'First grade puzzles', 'grades' => [1], 'about' => 'Picture puzzles: look, count and think.',
                  'goal' => 3, 'penalty_ms' => 0, 'tries' => FirstGradePuzzles::TRIES, 'young' => true],
@@ -217,7 +217,7 @@ final class PuzzleGameSkills {
      * order it is offered: a sixth grader plays the 4th–6th Grade Puzzles, then the Pre-AMC8 Puzzles (the bridge),
      * then AMC 8–10; from seventh grade the bridge is there to go back to.
      */
-    public const ALSO_FOR_GRADE = [6 => ['g6', 'amc'], 7 => ['g6'], 8 => ['g6'], 9 => ['g6'], 10 => ['g6']];
+    public const ALSO_FOR_GRADE = [6 => ['g6', 'amc'], 7 => ['g6'], 8 => ['g6'], 9 => ['g6'], 10 => ['g6'], 11 => ['g6'], 12 => ['g6']];
 
     /** Every curriculum a student of a grade may open, their grade's own first. @return string[] */
     public static function curriculaForGrade(int $grade): array {

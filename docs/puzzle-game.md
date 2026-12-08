@@ -73,7 +73,8 @@ The Puzzle Game has a curriculum for each stretch of grades
 | id | Grades | What | Where |
 |---|---|---|---|
 | `g2` | 2 | "Second grade puzzles", see below | `SecondGradePuzzles` |
-| `g4` | K, 3 to 6 | "4th–6th Grade Puzzles": the 22 levels described above (Percents and Ratios were added for the upper grades) | `PuzzleGameSkills` |
+| `g3` | 3 | "Third grade puzzles", see below | `ThirdGradePuzzles` |
+| `g4` | K, 4 to 6 | "4th–6th Grade Puzzles": the 22 levels described above (Percents and Ratios were added for the upper grades) | `PuzzleGameSkills` |
 | `g6` | offered to 6 and up, beside their own | "Pre-AMC8 Puzzles": the bridge to AMC 8–10, see below | `SixthGradePuzzles` |
 | `amc` | 6 to 8 | "AMC 8–10": problems in the style of the AMC 8 and AMC 10 | `AmcSkills`, `AmcLessons` |
 
@@ -214,4 +215,21 @@ ruler, a bar graph, fraction shapes, clocks to five minutes), with the same
 `data-g1` marks; `SecondGradePuzzlesTest` reads them back. The last five
 levels are short word problems (two-step stories, "how many more", who has
 what, how many ways, mystery numbers), which a second grader can read.
+
+## Third grade puzzles
+
+`g3` ("Third grade puzzles"), for accounts in third grade only: 22 levels in
+`www/lib/ThirdGradePuzzles.php` (keys start `p3_`). The content turns to
+multiplying (arrays and area, leftovers), fractions (named, on a number line,
+equal, compared), measuring (perimeter, area, time to the minute, a jug's
+scale, money), data (bar graphs with a scale, pictographs with a key, tally
+charts), numbers (rounding, patterns, odd and even, mystery numbers) and
+stories and logic. Its rules are its own, set on the curriculum: four right
+answers a level, the usual three tries, 15 seconds for a wrong answer. The
+page is the ordinary one with the "Read it to me" button added (`'speak'`,
+`PuzzleGameSkills::readsAloud()`). An answer can be a fraction, typed any way
+that is equal. New pictures are in `ThirdGradeFigures` (grid shapes, a
+fraction line, fraction bars, a jug, a tally chart, a rounding line); all its
+pictures are `'exact'`. `ThirdGradePuzzlesTest` reads them back, several by
+where things are drawn (which mark the dot or the water line sits on).
 

@@ -537,6 +537,7 @@ class UserManagement {
     public const GRADES = [
         0 => 'Kindergarten', 1 => '1st grade', 2 => '2nd grade', 3 => '3rd grade', 4 => '4th grade',
         5 => '5th grade', 6 => '6th grade', 7 => '7th grade', 8 => '8th grade', 9 => '9th grade', 10 => '10th grade',
+        11 => '11th grade', 12 => '12th grade',
     ];
     /** What everyone is until an admin says otherwise, and what puzzles were written for before grades existed. */
     public const DEFAULT_GRADE = 4;

@@ -140,3 +140,17 @@ a round is 6 problems, levels open in order and answers are whole numbers on
 the number pad; unlike it a wrong answer adds 2 seconds. First Grade
 Lightning links on to it, and it links on to the Lightning Skills Game.
 
+## Third Grade Lightning
+
+The fifth course, `AlgebraCourses::COURSES['lightning3']` at `/lightning3/`,
+for an account in third grade. 34 levels in 8 units (`ThirdGradeSkills`, keys
+start `g3_`; lessons in `ThirdGradeLessons`). Its heart is the times tables
+to 10 × 10, a table to a level with the easy ones first (2, 10, 5, 0 and 1,
+then 3, 4, 6, 9, 7, 8, the squares, and all of them), and the division facts;
+around that, adding and taking away to 1,000, rounding, two fraction levels
+and two of time. A round is 8 problems, a wrong answer adds 10 seconds, levels
+open in order. One level ("Which fraction is bigger") is answered with a
+fraction and so sets `'input' => 'fraction'`; every other answer is a whole
+number on the number pad. Second Grade Lightning links on to it, and it links
+on to the Lightning Skills Game.
+
