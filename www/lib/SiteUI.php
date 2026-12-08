@@ -81,7 +81,6 @@ final class SiteUI {
            . self::gamesNavHtml($basePath, SiteResolver::homeUrl($basePath))
            . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Leaderboard</a>'
            . '<a href="' . self::h(SiteResolver::aboutUrl($basePath)) . '">About</a>'
-           . self::writeMeAPuzzleLinkHtml()
            . self::viewerChipHtml($site)
            . '</nav>' . $headerExtraHtml;      // e.g. trophyStripHtml(), a row of its own above the header's line
         echo '</header>';
@@ -96,17 +95,6 @@ final class SiteUI {
     private static function viewerCanAskForPuzzles(): bool {
         $me = current_user();
         return $me !== null && PuzzleGenerationManagement::isEnabled() && SiteManagement::findByUserId((int)$me['id']) !== null;
-    }
-
-    /**
-     * "Write me a puzzle", for the top of every page: it leads to the form on
-     * the visitor's own My Puzzles page, whichever site they are looking at.
-     * '' when they cannot ask for one.
-     */
-    public static function writeMeAPuzzleLinkHtml(): string {
-        return self::viewerCanAskForPuzzles()
-            ? '<a class="nav-write" href="/manage/#write-me-a-puzzle">✦ Write me a puzzle</a>'
-            : '';
     }
 
     /**
@@ -626,7 +614,7 @@ final class SiteUI {
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
            . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a>'
-           . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav>' . $headerExtraHtml . '</header>';
+           . (current_user() ? '<a href="/manage/">Manage</a>' : '') . '</nav>' . $headerExtraHtml . '</header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         // Signed out here only on the games a guest may play (the Lightning Skills Game, Algebra, the Puzzle Game).
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">'
@@ -677,7 +665,7 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a>' . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav>' . $headerExtraHtml . '</header>';
+           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a>' . (current_user() ? '<a href="/manage/">Manage</a>' : '') . '</nav>' . $headerExtraHtml . '</header>';
         echo '<main class="site-main">';
         echo '<h1>' . self::h($appTitle) . '</h1>';
         echo '<p>Puzzles written by kids, for anyone who enjoys figuring things out. Pick a site, grab a pencil and some scrap paper, and try one.</p>';

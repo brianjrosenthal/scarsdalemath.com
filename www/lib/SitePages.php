@@ -282,7 +282,7 @@ final class SitePages {
     private static function home(array $view): void {
         $site = $view['site'];
         $here = SiteResolver::homeUrl($view['base']);
-        // "Write me a puzzle" is in the header of every page (SiteUI::headerHtml).
+        // "Write me a puzzle" is on My Puzzles (Manage), and offered after a right answer; it is not in the header.
         $actions = $view['can_edit'] ? [
             ['label' => 'Site settings', 'url' => '/manage/site_settings.php?site_id=' . (int)$site['id'] . '&next=' . urlencode($here)],
         ] : [];

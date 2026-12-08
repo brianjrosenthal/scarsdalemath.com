@@ -130,7 +130,7 @@ summary::marker { color: var(--accent); }
 
 @media print {
   body.site { font-size: 12pt; background: white; color: black; }
-  .site-header, .site-footer, .owner-bar, details, .notice, .archive, .older-newer, .badge-draft, .answer-box, .trophies, .trophy-banner, .fireworks, .nav-write, .level-filter, .another-like-this { display: none; }
+  .site-header, .site-footer, .owner-bar, details, .notice, .archive, .older-newer, .badge-draft, .answer-box, .trophies, .trophy-banner, .fireworks, .level-filter, .another-like-this { display: none; }
   .site-main { max-width: none; }
   h1 { font-size: 26pt; }
 }
@@ -291,9 +291,7 @@ summary::marker { color: var(--accent); }
 .team-member { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .6rem .1rem .15rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
 .team-member.you { border-color: var(--accent); }
 
-/* ===== "Write me a puzzle": the header button and the form after a right answer ===== */
-.nav-write { text-decoration: none; font-weight: 700; padding: .2rem .8rem; border-radius: 999px; background: var(--accent); color: var(--paper); white-space: nowrap; }
-.nav-write:hover { color: var(--paper); filter: brightness(1.08); }
+/* ===== "Write me a puzzle": the form after a right answer ===== */
 .write-next { margin-top: 1rem; padding-top: .2rem; border-top: 1px solid var(--line); }
 .write-next-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .write-next-levels { display: inline-flex; border: 2px solid var(--line); border-radius: .6rem; overflow: hidden; background: var(--paper); }
