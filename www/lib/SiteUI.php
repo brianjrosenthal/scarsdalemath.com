@@ -28,6 +28,13 @@ require_once __DIR__ . '/PuzzleGameUI.php';
  */
 final class SiteUI {
 
+    /**
+     * Links that are switched off for now: the pages are all still there and still work, only the way to them
+     * is not shown. 'practice' is the header's Practice menu (Puzzle Practice, Lightning Skills Practice); the
+     * rest are leaderboard tabs, by their keys in leaderboardTabsHtml(). Take a name out to bring its link back.
+     */
+    public const HIDDEN_LINKS = ['practice', 'lightning', 'everyone', 'teams'];
+
     /** The grades whose students are shown the way to Algebra (see algebraOffered()). */
     public const ALGEBRA_GRADES = [4, 5, 6];
 
@@ -511,6 +518,11 @@ final class SiteUI {
         if (TeamManagement::hasTeams()) {
             $tabs['teams'] = ['Team Leaderboard', SiteResolver::teamLeaderboardUrl($basePath)];
         }
+        foreach (self::HIDDEN_LINKS as $hidden) {
+            if ($hidden !== $current) {          // someone who is on a hidden board still sees where they are
+                unset($tabs[$hidden]);
+            }
+        }
         $html = '<nav class="lb-tabs" aria-label="Leaderboards">';
         foreach ($tabs as $key => [$label, $url]) {
             $html .= '<a href="' . self::h($url) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>' . $label . '</a>';
@@ -633,10 +645,11 @@ final class SiteUI {
         return '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills Game</a>'
              . '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzle Game</a>'
              . (self::algebraOffered() ? '<a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Algebra Game</a>' : '')
-             . '<details class="nav-menu"><summary>Practice</summary><div class="nav-menu-list">'
-             . '<a href="' . self::h($puzzlesUrl) . '">Puzzle Practice</a>'
-             . '<a href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Lightning Skills Practice</a>'
-             . '</div></details>';
+             . (in_array('practice', self::HIDDEN_LINKS, true) ? ''
+                : '<details class="nav-menu"><summary>Practice</summary><div class="nav-menu-list">'
+                . '<a href="' . self::h($puzzlesUrl) . '">Puzzle Practice</a>'
+                . '<a href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Lightning Skills Practice</a>'
+                . '</div></details>');
     }
 
     /**

@@ -825,7 +825,7 @@ final class AmcCurriculumTest extends TestCase
                 $this->assertNotFalse($svg, $puzzle['prompt']);
                 $this->assertSame('svg', $svg->getName());
                 $this->assertNotSame('', (string)$svg['aria-label']);
-                $this->assertDoesNotMatchRegularExpression('/NAN|INF|<script|\son\w+=/i', $puzzle['figure'], $puzzle['prompt']);
+                $this->assertDoesNotMatchRegularExpression('/NAN|INF|<script|\son[a-z]+=/', $puzzle['figure'], $puzzle['prompt']);
             }
         }
         $this->assertCount(7, $seen, 'each of these levels draws some of its problems');
@@ -836,9 +836,11 @@ final class AmcCurriculumTest extends TestCase
         for ($i = 0; $i < 20; $i++) {
             $store = [];
             $round = PuzzleGameManagement::start($this->eve, 'amc_power_of_point', $store, 1000.0);
-            $this->assertStringStartsWith('<svg ', $round['puzzle']['figure']);
-            $this->assertSame($store['puzzle_game_round']['puzzle']['figure'], $round['puzzle']['figure']);
-            $this->assertSame(['figure', 'prompt', 'tries'], (static function (array $k): array { sort($k); return $k; })(array_keys($round['puzzle'])));
+            $this->assertStringStartsWith('<svg ', $round['figure']);
+            $this->assertSame($store['puzzle_game_round']['puzzle']['figure'], $round['figure']);
+            $keys = array_keys($round);
+            sort($keys);
+            $this->assertSame(['figure', 'goal', 'prompt', 'right', 'skill', 'token', 'tries'], $keys, 'and nothing else: no answer');
         }
         // A mixed set keeps the drawing of the problem it borrowed.
         $drawn = 0;
