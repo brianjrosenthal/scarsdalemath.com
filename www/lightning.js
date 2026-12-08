@@ -67,13 +67,15 @@ function lightningSha256(text) {
 // trailing zeros, a 0 before a bare point. '' when it is not a number.
 // Exactly what LightningSkills::normalizeNumber does.
 function lightningNormalizeNumber(raw) {
-  var s = String(raw).replace(/[\s,]/g, '');
+  var s = String(raw).replace(/[\s,]/g, '').replace(/\u2212/g, '-');
+  var sign = '';                                 // a number below zero (algebra): the sign is put back at the end, except on a zero
+  if (s.charAt(0) === '-') { sign = '-'; s = s.slice(1); }
   var f = /^(\d{1,9})\/(\d{1,9})$/.exec(s);     // a fraction: "3/4", in lowest terms (so 6/8 and 75/100 are 3/4 too)
   if (f) {
     var n = parseInt(f[1], 10), d = parseInt(f[2], 10), a = n, b = d, t;
     if (d === 0) return '';
     while (b !== 0) { t = a % b; a = b; b = t; }
-    return (n / a) + '/' + (d / a);
+    return (n === 0 ? '' : sign) + (n / a) + '/' + (d / a);
   }
   var m = /^(\d*)(?:\.(\d*))?$/.exec(s);
   if (s.length > 30 || !m) return '';
@@ -81,7 +83,78 @@ function lightningNormalizeNumber(raw) {
   if (whole === '' && frac === '') return '';
   whole = whole.replace(/^0+/, '');
   frac = frac.replace(/0+$/, '');
-  return (whole === '' ? '0' : whole) + (frac === '' ? '' : '.' + frac);
+  var number = (whole === '' ? '0' : whole) + (frac === '' ? '' : '.' + frac);
+  return (number === '0' ? '' : sign) + number;
+}
+
+// What a typed expression is worth, in thousandths, rounded: "2+sqrt(3)",
+// "√3 + 2" and "3.732" all give "3732". '' when it cannot be read. Step for
+// step what LightningSkills::normalizeValue does, so both get the same number.
+function lightningNormalizeValue(raw) {
+  var s = String(raw).replace(/[\s,]/g, '').toLowerCase()
+    .replace(/\u2212/g, '-').replace(/[\u00d7\u00b7]/g, '*').replace(/\u00f7/g, '/').replace(/sqrt|\u221a/g, 'r');
+  if (s === '' || s.length > 40 || !/^[0-9.+\-*\/()r]+$/.test(s)) return '';
+  var at = 0;
+
+  function sum(depth) {                          // term (('+' | '-') term)*
+    var value = product(depth);
+    while (value !== null && at < s.length && (s[at] === '+' || s[at] === '-')) {
+      var minus = s[at] === '-';
+      at++;
+      var next = product(depth);
+      if (next === null) return null;
+      value = minus ? value - next : value + next;
+    }
+    return value;
+  }
+  function product(depth) {                      // factor (('*' | '/') factor | a bracket or a root straight after)*
+    var value = factor(depth);
+    while (value !== null && at < s.length) {
+      var c = s[at], next;
+      if (c === '*' || c === '/') {
+        at++;
+        next = factor(depth);
+        if (next === null || (c === '/' && next === 0)) return null;
+        value = c === '/' ? value / next : value * next;
+      } else if (c === '(' || c === 'r') {
+        next = factor(depth);
+        if (next === null) return null;
+        value *= next;
+      } else {
+        break;
+      }
+    }
+    return value;
+  }
+  function factor(depth) {                       // a number, a bracket, a root, or one of those with a sign in front
+    if (depth > 12 || at >= s.length) return null;
+    var c = s[at], value;
+    if (c === '-' || c === '+') {
+      at++;
+      value = factor(depth + 1);
+      return value === null ? null : (c === '-' ? -value : value);
+    }
+    if (c === '(') {
+      at++;
+      value = sum(depth + 1);
+      if (value === null || at >= s.length || s[at] !== ')') return null;
+      at++;
+      return value;
+    }
+    if (c === 'r') {
+      at++;
+      value = factor(depth + 1);
+      return value === null || value < 0 ? null : Math.sqrt(value);
+    }
+    var m = /^(?:\d+(?:\.\d*)?|\.\d+)/.exec(s.slice(at));
+    if (!m) return null;
+    at += m[0].length;
+    return parseFloat(m[0]);
+  }
+
+  var value = sum(0);
+  if (value === null || at !== s.length || !isFinite(value) || Math.abs(value) > 1e9) return '';
+  return String(Math.floor(value * 1000 + 0.5) + 0);     // + 0: no "-0"
 }
 
 // "23.4 s", or "1:05.2" from a minute up. As LightningUI::timeLabel.
@@ -103,6 +176,7 @@ function setupLightning(root) {
   var promptEl = root.querySelector('[data-lt-prompt]');
   var tilesEl = root.querySelector('[data-lt-tiles]');
   var input = root.querySelector('[data-lt-input]');
+  var rootKey = root.querySelector('[data-lt-root]');       // a "√" to press, on problems answered with a square root
   var feedback = root.querySelector('[data-lt-feedback]');
   var countEl = root.querySelector('[data-lt-count]');
   var clockEl = root.querySelector('[data-lt-clock]');
@@ -220,13 +294,17 @@ function setupLightning(root) {
       });
       tilesEl.hidden = false;
       input.hidden = true;
+      if (rootKey) rootKey.hidden = true;
     } else {
-      // "47 × 100 =", but no "=" after words: "3/4 as a decimal"
-      promptEl.textContent = problem.prompt + (/[a-z]$/i.test(problem.prompt) || problem.prompt.indexOf('=') !== -1 ? '' : ' =');
-      input.setAttribute('inputmode', problem.input === 'fraction' ? 'text' : 'decimal');
-      input.placeholder = problem.input === 'fraction' ? 'like 3/4' : '';
-      // "Digit root of 86,420" is too long for the big size
-      promptEl.classList.toggle('lt-prompt-words', problem.prompt.length > 14);
+      // "47 × 100 =", but no "=" after words or a question: "3/4 as a decimal", "What is the number?"
+      promptEl.textContent = problem.prompt + (/[a-z?]$/i.test(problem.prompt) || problem.prompt.indexOf('=') !== -1 ? '' : ' =');
+      // The number pad has no "/" and no minus sign: anything but a plain number (problem.input says) gets the full keyboard.
+      input.setAttribute('inputmode', problem.input ? 'text' : 'decimal');
+      input.placeholder = problem.input === 'fraction' ? 'like 3/4' : (problem.input === 'sqrt' ? 'like 2+sqrt(3)' : '');
+      input.classList.toggle('lt-wide', problem.input === 'sqrt');
+      if (rootKey) rootKey.hidden = problem.input !== 'sqrt';
+      // "Digit root of 86,420" is too long for the big size; of a problem with several lines (algebra), the longest counts
+      promptEl.classList.toggle('lt-prompt-words', Math.max.apply(null, problem.prompt.split('\n').map(function (line) { return line.length; })) > 14);
       tilesEl.hidden = true;
       input.hidden = false;
       input.value = '';
@@ -252,7 +330,8 @@ function setupLightning(root) {
       if (problem.type !== 'pick') input.focus();
       return;                                         // nothing to check yet
     }
-    var normalized = problem.type === 'pick' ? given : lightningNormalizeNumber(given);
+    var normalized = problem.type === 'pick' ? given
+      : (problem.type === 'value' ? lightningNormalizeValue(given) : lightningNormalizeNumber(given));
     round.attempts.push({ i: round.index, a: given });
     if (normalized !== '' && lightningSha256(round.salt + ':' + round.index + ':' + normalized) === problem.hash) {
       round.index++;
@@ -369,6 +448,15 @@ function setupLightning(root) {
     e.preventDefault();
     answer();
   });
+  if (rootKey) {
+    rootKey.addEventListener('click', function () {
+      var from = input.selectionStart == null ? input.value.length : input.selectionStart;
+      var to = input.selectionEnd == null ? from : input.selectionEnd;
+      input.value = input.value.slice(0, from) + '\u221a' + input.value.slice(to);
+      input.focus();
+      input.setSelectionRange(from + 1, from + 1);
+    });
+  }
   // On a grid of numbers, 1 to 4 tick the tiles and Enter answers.
   document.addEventListener('keydown', function (e) {
     if (!round || play.hidden || round.problems[round.index].type !== 'pick' || e.metaKey || e.ctrlKey || e.altKey) return;

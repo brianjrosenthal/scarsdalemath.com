@@ -618,10 +618,17 @@ final class LightningSkills {
     /**
      * A typed number in one agreed form, so "4,700", "4700" and "04700.0" are
      * the same answer, and so are ".5", "0.5" and "0.50". A fraction is kept
-     * as "3/4". '' when it is not a number at all. lightning.js does exactly the same (normalizeNumber).
+     * as "3/4". A minus sign in front (typed "-" or "−") is kept: "-5". '' when it is not a number at all.
+     * lightning.js does exactly the same (normalizeNumber).
      */
     public static function normalizeNumber(string $raw): string {
-        $s = (string)preg_replace('/[\s,]/', '', $raw);
+        $s = str_replace('−', '-', (string)preg_replace('/[\s,]/u', '', $raw));
+        // A number below zero (algebra asks for them): the sign is set aside and put back, except on a zero.
+        $sign = '';
+        if (strncmp($s, '-', 1) === 0) {
+            $sign = '-';
+            $s = substr($s, 1);
+        }
         // A fraction, for the skills that ask for one: "3 / 4" -> "3/4". It is
         // put in lowest terms, so 6/8 and 75/100 are right when 3/4 is the answer.
         if (preg_match('/^(\d{1,9})\/(\d{1,9})$/', $s, $f) === 1) {
@@ -631,7 +638,7 @@ final class LightningSkills {
                 return '';
             }
             for ($a = $n, $b = $d; $b !== 0; [$a, $b] = [$b, $a % $b]);
-            return intdiv($n, $a) . '/' . intdiv($d, $a);
+            return ($n === 0 ? '' : $sign) . intdiv($n, $a) . '/' . intdiv($d, $a);
         }
         if (strlen($s) > 30 || preg_match('/^(\d*)(?:\.(\d*))?$/', $s, $m) !== 1) {
             return '';
@@ -643,7 +650,104 @@ final class LightningSkills {
         }
         $int = ltrim($int, '0');
         $frac = rtrim($frac, '0');
-        return ($int === '' ? '0' : $int) . ($frac === '' ? '' : '.' . $frac);
+        $number = ($int === '' ? '0' : $int) . ($frac === '' ? '' : '.' . $frac);
+        return ($number === '0' ? '' : $sign) . $number;
+    }
+
+    /**
+     * What a typed expression is worth, for answers that can be written many
+     * ways (algebra's fractions and square roots): "2+sqrt(3)", "√3 + 2",
+     * "(4+sqrt(12))/2" and "3.732" all give "3732", the value in thousandths,
+     * rounded. It reads numbers, + − × ÷ (also * and /), brackets, sqrt(...) or
+     * √, and a number written against a bracket or a root as multiplying
+     * ("2sqrt(3)"). '' when it cannot be read. lightning.js does exactly the
+     * same (lightningNormalizeValue), step for step, so both get the same number.
+     */
+    public static function normalizeValue(string $raw): string {
+        $s = strtolower((string)preg_replace('/[\s,]/u', '', $raw));
+        $s = str_replace(['−', '×', '÷', '·', 'sqrt', '√'], ['-', '*', '/', '*', 'r', 'r'], $s);
+        if ($s === '' || strlen($s) > 40 || preg_match('/^[0-9.+\-*\/()r]+$/', $s) !== 1) {
+            return '';
+        }
+        $at = 0;
+        $value = self::valueSum($s, $at, 0);
+        if ($value === null || $at !== strlen($s) || !is_finite($value) || abs($value) > 1e9) {
+            return '';
+        }
+        $thousandths = (int)floor($value * 1000 + 0.5);
+        return (string)$thousandths;
+    }
+
+    /** term (('+' | '-') term)* . Null when it cannot be read. */
+    private static function valueSum(string $s, int &$at, int $depth): ?float {
+        $value = self::valueProduct($s, $at, $depth);
+        while ($value !== null && $at < strlen($s) && ($s[$at] === '+' || $s[$at] === '-')) {
+            $minus = $s[$at] === '-';
+            $at++;
+            $next = self::valueProduct($s, $at, $depth);
+            if ($next === null) {
+                return null;
+            }
+            $value = $minus ? $value - $next : $value + $next;
+        }
+        return $value;
+    }
+
+    /** factor (('*' | '/') factor | a bracket, a root or a number straight after)* */
+    private static function valueProduct(string $s, int &$at, int $depth): ?float {
+        $value = self::valueFactor($s, $at, $depth);
+        while ($value !== null && $at < strlen($s)) {
+            $c = $s[$at];
+            if ($c === '*' || $c === '/') {
+                $at++;
+                $next = self::valueFactor($s, $at, $depth);
+                if ($next === null || ($c === '/' && $next == 0.0)) {
+                    return null;
+                }
+                $value = $c === '/' ? $value / $next : $value * $next;
+            } elseif ($c === '(' || $c === 'r') {
+                $next = self::valueFactor($s, $at, $depth);
+                if ($next === null) {
+                    return null;
+                }
+                $value *= $next;
+            } else {
+                break;
+            }
+        }
+        return $value;
+    }
+
+    /** A number, a bracket, a root (of a bracket or of the number after it), or one of those with a sign in front. */
+    private static function valueFactor(string $s, int &$at, int $depth): ?float {
+        if ($depth > 12 || $at >= strlen($s)) {
+            return null;
+        }
+        $c = $s[$at];
+        if ($c === '-' || $c === '+') {
+            $at++;
+            $value = self::valueFactor($s, $at, $depth + 1);
+            return $value === null ? null : ($c === '-' ? -$value : $value);
+        }
+        if ($c === '(') {
+            $at++;
+            $value = self::valueSum($s, $at, $depth + 1);
+            if ($value === null || $at >= strlen($s) || $s[$at] !== ')') {
+                return null;
+            }
+            $at++;
+            return $value;
+        }
+        if ($c === 'r') {
+            $at++;
+            $value = self::valueFactor($s, $at, $depth + 1);
+            return $value === null || $value < 0 ? null : sqrt($value);
+        }
+        if (preg_match('/\G(?:\d+(?:\.\d*)?|\.\d+)/', $s, $m, 0, $at) !== 1) {
+            return null;
+        }
+        $at += strlen($m[0]);
+        return (float)$m[0];
     }
 
     /** Ticked tiles in one agreed form: their places, 1 to GRID_SIZE, each once, in order. '' for none. */
@@ -661,7 +765,14 @@ final class LightningSkills {
 
     /** What someone answered to $problem, in the form its 'answer' is kept in. */
     public static function normalizeAnswer(array $problem, string $raw): string {
-        return ($problem['type'] ?? '') === 'pick' ? self::normalizePick($raw) : self::normalizeNumber($raw);
+        switch ($problem['type'] ?? '') {
+            case 'pick':
+                return self::normalizePick($raw);
+            case 'value':
+                return self::normalizeValue($raw);
+            default:
+                return self::normalizeNumber($raw);
+        }
     }
 
     public static function isRight(array $problem, string $raw): bool {

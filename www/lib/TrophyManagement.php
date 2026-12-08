@@ -73,6 +73,21 @@ final class TrophyManagement {
         'game_podium'    => ['title' => 'Podium',           'how' => "Be in the top three on a level's leaderboard", 'counts' => 'game_podiums', 'needs' => 1, 'icon' => 'medal',  'keep' => true],
         'game_record'    => ['title' => 'Record Holder',    'how' => "Be first on a level's leaderboard",            'counts' => 'game_firsts',  'needs' => 1, 'icon' => 'cup',    'keep' => true],
         'game_records_5' => ['title' => 'Record Collector', 'how' => 'Be first on 5 level leaderboards at once',     'counts' => 'game_firsts',  'needs' => 5, 'icon' => 'crown',  'keep' => true],
+        // Algebra (LightningManagement::algebraTrophyCounts()): the first level, each unit, and all of it.
+        'algebra_first' => ['title' => 'X Marks the Spot', 'how' => 'Finish a level of Algebra', 'counts' => 'algebra_levels', 'needs' => 1, 'icon' => 'star'],
+        'algebra_expressions' => ['title' => 'Expression Expert', 'how' => 'Finish every level of the Algebra unit "Expressions"', 'counts' => 'algebra_unit_expressions', 'needs' => 0, 'icon' => 'medal'],
+        'algebra_one_step' => ['title' => 'Equation Solver', 'how' => 'Finish every level of the Algebra unit "One-step equations"', 'counts' => 'algebra_unit_one_step', 'needs' => 0, 'icon' => 'medal'],
+        'algebra_two_step' => ['title' => 'Two-Step Champ', 'how' => 'Finish every level of the Algebra unit "Two-step equations"', 'counts' => 'algebra_unit_two_step', 'needs' => 0, 'icon' => 'medal'],
+        'algebra_negatives' => ['title' => 'Below Zero Hero', 'how' => 'Finish every level of the Algebra unit "Negative numbers"', 'counts' => 'algebra_unit_negatives', 'needs' => 0, 'icon' => 'rosette'],
+        'algebra_harder' => ['title' => 'Balance Master', 'how' => 'Finish every level of the Algebra unit "Harder equations"', 'counts' => 'algebra_unit_harder', 'needs' => 0, 'icon' => 'rosette'],
+        'algebra_rules' => ['title' => 'Rule Finder', 'how' => 'Finish every level of the Algebra unit "Rules and lines"', 'counts' => 'algebra_unit_rules', 'needs' => 0, 'icon' => 'rosette'],
+        'algebra_exponents' => ['title' => 'Power Player', 'how' => 'Finish every level of the Algebra unit "Exponents"', 'counts' => 'algebra_unit_exponents', 'needs' => 0, 'icon' => 'rosette'],
+        'algebra_systems' => ['title' => 'Double Agent', 'how' => 'Finish every level of the Algebra unit "Two unknowns"', 'counts' => 'algebra_unit_systems', 'needs' => 0, 'icon' => 'cup'],
+        'algebra_quad_factor' => ['title' => 'Factor Finder', 'how' => 'Finish every level of the Algebra unit "Quadratics: multiplying and factoring"', 'counts' => 'algebra_unit_quad_factor', 'needs' => 0, 'icon' => 'cup'],
+        'algebra_grouping' => ['title' => 'Group Leader', 'how' => 'Finish every level of the Algebra unit "Factoring by grouping"', 'counts' => 'algebra_unit_grouping', 'needs' => 0, 'icon' => 'cup'],
+        'algebra_solving' => ['title' => 'Root Hunter', 'how' => 'Finish every level of the Algebra unit "Quadratics: solving"', 'counts' => 'algebra_unit_solving', 'needs' => 0, 'icon' => 'cup'],
+        'algebra_formula' => ['title' => 'Formula Master', 'how' => 'Finish every level of the Algebra unit "The quadratic formula"', 'counts' => 'algebra_unit_formula', 'needs' => 0, 'icon' => 'crown'],
+        'algebra_all' => ['title' => 'Algebra Ace', 'how' => 'Finish every level of Algebra', 'counts' => 'algebra_levels', 'needs' => 0, 'icon' => 'crown'],
     ];
 
     /**
@@ -117,7 +132,8 @@ final class TrophyManagement {
         $st->execute([$userId, $userId, $userId]);
         $row = $st->fetch() ?: ['posted' => 0, 'solved' => 0, 'visited' => 0];
         return ['posted' => (int)$row['posted'], 'solved' => (int)$row['solved'], 'visited' => (int)$row['visited']]
-             + LightningManagement::trophyCounts($userId) + LightningManagement::gameTrophyCounts($userId);
+             + LightningManagement::trophyCounts($userId) + LightningManagement::gameTrophyCounts($userId)
+             + LightningManagement::algebraTrophyCounts($userId);
     }
 
     /** Keys of the trophies a user has won, as key => awarded_at. */

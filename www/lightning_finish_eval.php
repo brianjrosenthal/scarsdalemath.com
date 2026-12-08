@@ -9,6 +9,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/lib/Application.php';
 require_once __DIR__ . '/lib/LightningManagement.php';
 require_once __DIR__ . '/lib/LightningUI.php';
+require_once __DIR__ . '/lib/AlgebraUI.php';
 require_once __DIR__ . '/lib/SiteUI.php';
 Application::init();
 
@@ -37,9 +38,12 @@ try {
         'ok' => true,
         'time_ms' => $result['time_ms'],
         'is_best' => $result['saved'] && $result['is_best'],
-        'result_html' => ($_POST['mode'] ?? '') === 'game' || $ctx === null
-            ? LightningUI::gameResultHtml($basePath, $result, $me)
-            : LightningUI::resultHtml($basePath, $result, $me),
+        // An algebra level has its own result (and its own "Next level"), whoever played it.
+        'result_html' => AlgebraSkills::isSkill($result['skills'])
+            ? AlgebraUI::resultHtml($basePath, $result, $me)
+            : (($_POST['mode'] ?? '') === 'game' || $ctx === null
+                ? LightningUI::gameResultHtml($basePath, $result, $me)
+                : LightningUI::resultHtml($basePath, $result, $me)),
         'trophies' => array_map(static fn(array $t): array => [
             'title' => $t['title'], 'how' => $t['how'], 'icon_svg' => SiteUI::trophyIconSvg($t['icon'], (int)($t['number'] ?? 0)),
         ], $result['trophies']),

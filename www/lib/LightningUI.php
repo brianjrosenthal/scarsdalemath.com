@@ -74,7 +74,7 @@ final class LightningUI {
              . ' to keep your times and get on the leaderboard.</p>';
     }
 
-    private static function notSavedYetHtml(): string {
+    public static function notSavedYetHtml(): string {
         return LightningManagement::isAvailable() ? ''
             : '<p class="notice">Times are not being saved yet, so the boards are empty for now. You can still play.</p>';
     }
@@ -155,7 +155,7 @@ final class LightningUI {
     }
 
     /** Opens the box lightning.js runs a round in. $mode is '' (practice) or 'game'. Then comes the form [data-lt-pick]. */
-    private static function roundOpenHtml(string $basePath, string $mode): string {
+    public static function roundOpenHtml(string $basePath, string $mode): string {
         return '<div class="lt" data-lightning data-start-url="/lightning_start_eval.php" data-finish-url="/lightning_finish_eval.php"'
              . ' data-csrf="' . self::h(csrf_token()) . '" data-base="' . self::h($basePath) . '" data-mode="' . self::h($mode) . '"'
              . ' data-penalty="' . intdiv(LightningManagement::WRONG_PENALTY_MS, 1000) . '">'
@@ -163,13 +163,14 @@ final class LightningUI {
     }
 
     /** The rest of that box: where the problems are shown, and where the result goes. */
-    private static function roundCloseHtml(): string {
+    public static function roundCloseHtml(): string {
         return '<div class="lt-play" data-lt-play hidden>'
              . '<p class="lt-status"><span data-lt-count></span><span class="lt-clock" data-lt-clock>0.0 s</span></p>'
              . '<form class="lt-card" data-lt-card autocomplete="off">'
              . '<p class="lt-prompt" data-lt-prompt></p>'
              . '<div class="lt-tiles" data-lt-tiles hidden></div>'
              . '<p class="lt-answer-row"><input type="text" data-lt-input inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">'
+             . '<button type="button" class="lt-root-key" data-lt-root hidden aria-label="Square root sign">√</button>'
              . '<button type="submit">Answer</button></p>'
              . '<p class="lt-feedback" data-lt-feedback role="status"></p>'
              . '</form>'
@@ -419,7 +420,7 @@ final class LightningUI {
      * @param array $rows   from LightningManagement::board()
      * @param bool  $remove give an admin a button to take a time away
      */
-    private static function boardRowsHtml(array $rows, string $basePath, int $viewerId, bool $remove, string $extraClass = ''): string {
+    public static function boardRowsHtml(array $rows, string $basePath, int $viewerId, bool $remove, string $extraClass = ''): string {
         if ($rows === []) {
             return '';
         }
@@ -450,7 +451,7 @@ final class LightningUI {
     }
 
     /** "Your best: 23.4 s (4th of 9)" for someone the rows shown do not include; '' otherwise. */
-    private static function ownStandingHtml(array $shownRows, string $setKey, int $viewerId): string {
+    public static function ownStandingHtml(array $shownRows, string $setKey, int $viewerId): string {
         if (in_array($viewerId, array_column($shownRows, 'user_id'), true)) {
             return '';
         }
@@ -528,6 +529,13 @@ final class LightningUI {
 
     // ---- one person's history -------------------------------------------------
 
+    /** A round's set of skills in words; an algebra level (its rounds are in the same history) by its name. */
+    private static function setLabel(string $setKey): string {
+        return AlgebraSkills::isSkill($setKey)
+            ? 'Algebra level ' . AlgebraSkills::levelOf($setKey) . ': ' . AlgebraSkills::SKILLS[$setKey]['title']
+            : LightningSkills::label($setKey);
+    }
+
     /** @param array $person users row of whose history it is */
     public static function historyHtml(string $basePath, array $person, int $viewerId): string {
         $userId = (int)$person['id'];
@@ -545,9 +553,11 @@ final class LightningUI {
         $html .= '<h2>Best times</h2><div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Skills</th><th>Rounds</th><th>Best</th><th>Latest</th><th></th></tr></thead><tbody>';
         foreach ($summary['sets'] as $set) {
             $skills = LightningSkills::selection($set['skills']);
-            $html .= '<tr><td>' . self::h(LightningSkills::label($set['skills'])) . '</td><td>' . $set['rounds'] . '</td>'
+            $html .= '<tr><td>' . self::h(self::setLabel($set['skills'])) . '</td><td>' . $set['rounds'] . '</td>'
                    . '<td><b>' . self::timeLabel($set['best_ms']) . '</b></td><td>' . self::timeLabel($set['latest_ms']) . '</td>'
-                   . '<td>' . ($skills !== [] ? '<a href="' . self::h(self::playUrl($basePath, $set['skills'])) . '">Play</a>' : '') . '</td></tr>';
+                   . '<td>' . (AlgebraSkills::isSkill($set['skills'])
+                        ? '<a href="' . self::h(SiteResolver::algebraUrl($basePath, AlgebraSkills::levelOf($set['skills']))) . '">Play</a>'
+                        : ($skills !== [] ? '<a href="' . self::h(self::playUrl($basePath, $set['skills'])) . '">Play</a>' : '')) . '</td></tr>';
         }
         $html .= '</tbody></table></div>';
 
@@ -556,7 +566,7 @@ final class LightningUI {
                . '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>When</th><th>Skills</th><th>Time</th><th>Wrong</th></tr></thead><tbody>';
         foreach ($rounds as $round) {
             $html .= '<tr><td>' . self::h(date('M j, g:i a', (int)strtotime($round['created_at']))) . '</td>'
-                   . '<td>' . self::h(LightningSkills::label($round['skills'])) . '</td>'
+                   . '<td>' . self::h(self::setLabel($round['skills'])) . '</td>'
                    . '<td><b>' . self::timeLabel($round['time_ms']) . '</b></td><td>' . $round['wrong_count'] . '</td></tr>';
         }
         return $html . '</tbody></table></div>';

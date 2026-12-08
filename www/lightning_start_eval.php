@@ -16,8 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['ok' => false, 'message' => 'Start a round from the lightning page.']);
     exit;
 }
-// Signed out, only a level of the Lightning Skills Game can be played (and its time is not saved).
-if (!current_user() && !LightningManagement::guestMayPlay(LightningSkills::selection($_POST['skills'] ?? []))) {
+// What was asked for: lightning skills, or one level of Algebra (LightningManagement::startRound sorts out which).
+$asked = is_array($_POST['skills'] ?? null) ? $_POST['skills'] : [];
+// Signed out, only a level of the Lightning Skills Game or of Algebra can be played (and its time is not saved).
+if (!current_user() && !LightningManagement::guestMayPlay($asked)) {
     http_response_code(403);
     echo json_encode(['ok' => false, 'message' => 'Please sign in to play that.']);
     exit;
@@ -25,7 +27,7 @@ if (!current_user() && !LightningManagement::guestMayPlay(LightningSkills::selec
 require_csrf();
 
 try {
-    $round = LightningManagement::startRound(UserContext::getLoggedInUserContext(), LightningSkills::selection($_POST['skills'] ?? []), $_SESSION);
+    $round = LightningManagement::startRound(UserContext::getLoggedInUserContext(), $asked, $_SESSION);
     echo json_encode(['ok' => true] + $round);
 } catch (InvalidArgumentException $e) {
     echo json_encode(['ok' => false, 'message' => $e->getMessage()]);

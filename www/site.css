@@ -265,7 +265,7 @@ summary::marker { color: var(--accent); }
 .lb-rules h2 { font-size: 1.4rem; }
 
 /* ===== Leaderboard: Everyone | Teams, and the team board ===== */
-.lb-tabs { display: flex; gap: .5rem; margin: -0.6rem 0 1.4rem; }
+.lb-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: -0.6rem 0 1.4rem; }
 .lb-tabs a { text-decoration: none; font-weight: 700; padding: .3rem 1rem; border: 2px solid var(--line); border-radius: 999px; }
 .lb-tabs a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .team-board li { align-items: flex-start; }
@@ -362,13 +362,14 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .front-bolt, .front-dragon, .front-unicorn, .front-sky i { animation: none; } }
 
 .front-buttons { display: grid; gap: 1.1rem; margin: 1.4rem 0 3rem; }
-@media (min-width: 46rem) { .front-buttons { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 46rem) { .front-buttons { grid-template-columns: repeat(2, 1fr); } }
 .front-buttons a { display: flex; flex-direction: column; align-items: center; gap: .3rem; text-decoration: none; text-align: center; padding: 1.4rem 1.1rem 1.6rem; border-radius: 1.3rem; color: #fff; box-shadow: 0 .35rem 0 rgba(0, 0, 0, .28); transition: transform .12s, box-shadow .12s; }
 .front-buttons a:hover, .front-buttons a:focus-visible { color: #fff; transform: translateY(-.25rem); box-shadow: 0 .6rem 0 rgba(0, 0, 0, .28); }
 .front-buttons a:active { transform: translateY(.15rem); box-shadow: 0 .15rem 0 rgba(0, 0, 0, .28); }
 .front-buttons .front-puzzles { background: linear-gradient(160deg, #1f8a5b, #14613f); }
 .front-buttons .front-game { background: linear-gradient(160deg, #6a3fd0, #3f2496); }
 .front-buttons .front-practice { background: linear-gradient(160deg, #c2410c, #96300a); }
+.front-buttons .front-algebra { background: linear-gradient(160deg, #0e7490, #0b4f63); }
 .front-buttons em { font-style: normal; font-size: 2.8rem; line-height: 1.1; }
 .front-buttons b { font-family: 'DM Serif Text', Georgia, serif; font-weight: 400; font-size: clamp(1.6rem, 5vw, 2rem); line-height: 1.15; }
 .front-buttons span { font-size: 1.02rem; opacity: .95; }
@@ -391,7 +392,15 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 .lt-card { border: 2px solid var(--ink); border-radius: 1rem; padding: 1.6rem clamp(.8rem, 4vw, 2rem) 1.2rem; text-align: center; background: var(--soft); }
 .lt-card.shake { animation: answer-shake .35s; }
 .lt-prompt { font-family: 'DM Serif Text', Georgia, serif; font-size: clamp(2.2rem, 9vw, 3.6rem); line-height: 1.2; margin: 0 0 1.1rem; }
+.lt-prompt { white-space: pre-line; }    /* an algebra problem can have more than one line */
 .lt-prompt.lt-prompt-words { font-size: clamp(1.4rem, 5vw, 2rem); }
+.lt-answer-row input.lt-wide { width: min(100%, 16rem); font-size: 1.5rem; }
+.lt-answer-row .lt-root-key { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); padding: .5rem 1rem; font-size: 1.3rem; }
+.alg-levels { table-layout: fixed; width: 100%; }      /* the same columns in every unit's table */
+.alg-levels th:first-child { width: 4rem; }
+.alg-levels th:nth-child(3) { width: 8rem; }
+.alg-levels th:last-child { width: 7rem; }
+.alg-shut td { color: var(--muted); }
 .lt-answer-row { display: flex; gap: .6rem; justify-content: center; align-items: stretch; margin: 0; flex-wrap: wrap; }
 .lt-answer-row input { font: inherit; font-size: 1.9rem; font-weight: 700; text-align: center; width: min(100%, 11rem); padding: .35rem .5rem; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: .7rem; }
 .lt-answer-row input:focus { outline: 3px solid var(--accent); outline-offset: 1px; }

@@ -6,6 +6,7 @@ require_once __DIR__ . '/../settings.php';
 require_once __DIR__ . '/UserContext.php';
 require_once __DIR__ . '/ActivityLog.php';
 require_once __DIR__ . '/LightningSkills.php';
+require_once __DIR__ . '/AlgebraSkills.php';
 
 /**
  * Lightning arithmetic: rounds people play, their times, and the boards.
@@ -29,6 +30,12 @@ require_once __DIR__ . '/LightningSkills.php';
  * added. An admin can also zero every board (resetTimes()): nothing is
  * deleted, the moment is remembered and only rounds since then are on the
  * boards. Trophies and each person's history keep counting everything.
+ *
+ * Algebra (AlgebraSkills) runs on the same rounds: a level of it is a round
+ * of one algebra skill, filed in lightning_rounds under that skill's key
+ * (they all start with AlgebraSkills::PREFIX). Its levels have boards and
+ * bests like any set of skills; the lightning trophies and the Lightning
+ * Skills Game leave those rounds out.
  *
  * The table arrives with migration 006. Until it has been applied
  * isAvailable() is false: people can still play, and nothing is saved.
@@ -85,8 +92,11 @@ final class LightningManagement {
         return hash('sha256', $salt . ':' . $index . ':' . $normalizedAnswer);
     }
 
-    /** What someone who is not signed in may play: one level of the Lightning Skills Game, so one skill. */
+    /** What someone who is not signed in may play: one level of the Lightning Skills Game or of Algebra, so one skill. */
     public static function guestMayPlay(array $skills): bool {
+        if (AlgebraSkills::only($skills) !== null) {
+            return true;
+        }
         $skills = LightningSkills::selection($skills);
         return count($skills) === 1 && LightningSkills::gameLevelOf($skills[0]) > 0;
     }
@@ -96,18 +106,29 @@ final class LightningManagement {
      *
      * @param ?UserContext $ctx null for a guest: someone not signed in, who may play a level of the game
      *                          (guestMayPlay()) but whose time finishRound() will not save
-     * @param string[] $skills what was ticked
+     * @param string[] $skills what was ticked: lightning skills, or one algebra level (AlgebraSkills::only()),
+     *                          which someone signed in must have reached (algebraProgress())
      * @param array    $store  the session, or an array standing in for it
      * @return array{token:string,salt:string,skills:string,problems:array<int,array{type:string,prompt:string,choices?:string[],hash:string}>}
      *         what the browser may know: no answers
      */
     public static function startRound(?UserContext $ctx, array $skills, array &$store, ?float $now = null): array {
-        $skills = LightningSkills::selection($skills);
-        if ($skills === []) {
-            throw new InvalidArgumentException('Pick at least one skill.');
+        $algebra = AlgebraSkills::only($skills);
+        if ($algebra !== null) {
+            if ($ctx !== null && !self::algebraProgress($ctx->id)['levels'][AlgebraSkills::levelOf($algebra) - 1]['open']) {
+                throw new InvalidArgumentException('That level is not open yet.');
+            }
+            $setKey = $algebra;
+            $problems = AlgebraSkills::dealRound($algebra);
+        } else {
+            $skills = LightningSkills::selection($skills);
+            if ($skills === []) {
+                throw new InvalidArgumentException('Pick at least one skill.');
+            }
+            $setKey = LightningSkills::setKey($skills);
+            $problems = LightningSkills::dealRound($skills);
         }
         $now = $now ?? microtime(true);
-        $problems = LightningSkills::dealRound($skills);
         $token = bin2hex(random_bytes(16));
         $salt = bin2hex(random_bytes(8));
 
@@ -118,7 +139,7 @@ final class LightningManagement {
         $open = array_slice($open, -(self::MAX_OPEN_ROUNDS - 1), null, true);
         $open[$token] = [
             'user_id' => $ctx->id ?? 0,         // 0: nobody signed in (a guest playing a level of the game)
-            'skills' => LightningSkills::setKey($skills),
+            'skills' => $setKey,
             'problems' => $problems,
             'started' => $now,
         ];
@@ -131,11 +152,11 @@ final class LightningManagement {
                 $one['choices'] = $problem['choices'];
             }
             if (isset($problem['input'])) {
-                $one['input'] = $problem['input'];      // 'fraction': says what to type with, not what the answer is
+                $one['input'] = $problem['input'];      // 'fraction', 'text', 'sqrt': says what to type with, not what the answer is
             }
             $shown[] = $one;
         }
-        return ['token' => $token, 'salt' => $salt, 'skills' => LightningSkills::setKey($skills), 'problems' => $shown];
+        return ['token' => $token, 'salt' => $salt, 'skills' => $setKey, 'problems' => $shown];
     }
 
     /**
@@ -204,7 +225,7 @@ final class LightningManagement {
             'INSERT INTO lightning_rounds (user_id, skills, skill_count, is_all, time_ms, wrong_count) VALUES (?, ?, ?, ?, ?, ?)'
         );
         $st->execute([
-            $ctx->id, $skills, count(LightningSkills::selection($skills)),
+            $ctx->id, $skills, AlgebraSkills::isSkill($skills) ? 1 : count(LightningSkills::selection($skills)),
             $skills === LightningSkills::allKey() ? 1 : 0, $timeMs, $wrong,
         ]);
         $result['round_id'] = (int)self::pdo()->lastInsertId();
@@ -341,6 +362,16 @@ final class LightningManagement {
      * @return array{current:int,done:int,levels:array<int,array{level:int,skill:string,done:bool,open:bool,rounds:int,best_ms:?int}>}
      */
     public static function gameProgress(int $userId): array {
+        return self::progressThrough(LightningSkills::gameLevels(), $userId);
+    }
+
+    /** How far a person is in Algebra: the same as gameProgress(), over AlgebraSkills::levels(). */
+    public static function algebraProgress(int $userId): array {
+        return self::progressThrough(AlgebraSkills::levels(), $userId);
+    }
+
+    /** gameProgress() for any list of levels (skill keys, level 1 first). */
+    private static function progressThrough(array $levelSkills, int $userId): array {
         $rounds = [];
         if (self::isAvailable()) {
             $st = self::pdo()->prepare('SELECT skills, COUNT(*) AS n FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 GROUP BY skills');
@@ -349,7 +380,7 @@ final class LightningManagement {
         }
         $bests = self::personalBests($userId);
         $progress = ['current' => 0, 'done' => 0, 'levels' => []];
-        foreach (LightningSkills::gameLevels() as $i => $skill) {
+        foreach ($levelSkills as $i => $skill) {
             $done = ($rounds[$skill] ?? 0) > 0;
             $progress['levels'][] = ['level' => $i + 1, 'skill' => $skill, 'done' => $done, 'open' => $done, 'rounds' => $rounds[$skill] ?? 0, 'best_ms' => $bests[$skill] ?? null];
             $progress['done'] += (int)$done;
@@ -420,8 +451,8 @@ final class LightningManagement {
     }
 
     /**
-     * The numbers lightning trophies watch for one person (every round ever,
-     * whatever has been reset since). All zero before migration 006.
+     * The numbers lightning trophies watch for one person (every lightning round ever,
+     * whatever has been reset since; algebra's rounds are not lightning rounds). All zero before migration 006.
      * @return array{lightning_rounds:int,lightning_clean:int,lightning_quick:int,lightning_very_quick:int,lightning_all_quick:int}
      */
     public static function trophyCounts(int $userId): array {
@@ -433,9 +464,9 @@ final class LightningManagement {
                         COALESCE(SUM(time_ms < ' . self::QUICK_MS . '), 0) AS lightning_quick,
                         COALESCE(SUM(time_ms < ' . self::VERY_QUICK_MS . '), 0) AS lightning_very_quick,
                         COALESCE(SUM(is_all = 1 AND time_ms < ' . self::ALL_SKILLS_QUICK_MS . '), 0) AS lightning_all_quick
-                 FROM lightning_rounds WHERE user_id = ?'
+                 FROM lightning_rounds WHERE user_id = ? AND skills NOT LIKE ?'
             );
-            $st->execute([$userId]);
+            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%']);
             $row = $st->fetch();
         } catch (\Throwable $e) {
             return $zero;                   // the table is not there yet
@@ -563,6 +594,38 @@ final class LightningManagement {
         foreach ($faster as $ahead) {
             $counts['game_podiums'] += (int)($ahead < 3);
             $counts['game_firsts'] += (int)($ahead === 0);
+        }
+        return $counts;
+    }
+
+    /**
+     * The numbers Algebra's trophies watch for one person: different levels
+     * finished (algebra_levels, of algebra_levels_of), and the same for each
+     * unit (algebra_unit_{unit}, with its _of). Every round ever counts.
+     * With the table missing, everything is 0 but the _of totals.
+     * @return array<string,int>
+     */
+    public static function algebraTrophyCounts(int $userId): array {
+        $counts = ['algebra_levels' => 0, 'algebra_levels_of' => count(AlgebraSkills::SKILLS)];
+        foreach (array_keys(AlgebraSkills::UNITS) as $unit) {
+            $counts['algebra_unit_' . $unit] = 0;
+            $counts['algebra_unit_' . $unit . '_of'] = 0;
+        }
+        foreach (AlgebraSkills::SKILLS as $skill) {
+            $counts['algebra_unit_' . $skill['unit'] . '_of']++;
+        }
+        try {
+            $st = self::pdo()->prepare('SELECT DISTINCT skills FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 AND skills LIKE ?');
+            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%']);
+            $done = $st->fetchAll(PDO::FETCH_COLUMN);
+        } catch (\Throwable $e) {
+            return $counts;                 // the table is not there yet
+        }
+        foreach ($done as $key) {
+            if (AlgebraSkills::isSkill((string)$key)) {
+                $counts['algebra_levels']++;
+                $counts['algebra_unit_' . AlgebraSkills::SKILLS[$key]['unit']]++;
+            }
         }
         return $counts;
     }

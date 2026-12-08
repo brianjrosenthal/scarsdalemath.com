@@ -1,0 +1,258 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/ApplicationUI.php';
+require_once __DIR__ . '/SiteResolver.php';
+require_once __DIR__ . '/AlgebraSkills.php';
+require_once __DIR__ . '/AlgebraLessons.php';
+require_once __DIR__ . '/LightningManagement.php';
+require_once __DIR__ . '/LightningUI.php';
+
+/**
+ * The Algebra pages, as HTML fragments (SitePages puts them inside a site's
+ * chrome or the main site's). Algebra is a game of levels like the Lightning
+ * Skills Game and is played in the same box, by the same lightning.js, against
+ * the same two endpoints; lightning_finish_eval.php sends resultHtml() back
+ * when the round was an algebra level. $basePath is the site's base path, for
+ * building links. A guest (nobody signed in, $userId 0) may play any level
+ * and read any lesson; nothing of theirs is saved.
+ */
+final class AlgebraUI {
+
+    private static function h($s): string {
+        return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8');
+    }
+
+    /** "Levels | Leaderboard", under the heading of every algebra page. */
+    private static function navHtml(string $basePath, string $current): string {
+        $links = [
+            'levels' => ['Levels', SiteResolver::algebraUrl($basePath)],
+            'leaderboard' => ['Leaderboard', SiteResolver::algebraLevelsUrl($basePath)],
+        ];
+        $html = '<nav class="lb-tabs" aria-label="Algebra">';
+        foreach ($links as $key => [$label, $url]) {
+            $html .= '<a href="' . self::h($url) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>' . $label . '</a>';
+        }
+        return $html . '</nav>';
+    }
+
+    private static function guestNoticeHtml(string $basePath, int $level = 0): string {
+        return '<p class="notice">You are playing without signing in, so your times are not saved. '
+             . '<a href="/login.php?next=' . self::h(urlencode(SiteResolver::algebraUrl($basePath, $level))) . '">Sign in</a>'
+             . ' to keep your times and get on the leaderboard.</p>';
+    }
+
+    private static function title(string $skill): string {
+        return self::h(AlgebraSkills::SKILLS[$skill]['title']);
+    }
+
+    /** "Unit 3: Two-step equations" */
+    private static function unitHeading(string $unit): string {
+        return 'Unit ' . AlgebraSkills::unitNumber($unit) . ': ' . self::h(AlgebraSkills::UNITS[$unit]);
+    }
+
+    // ---- the game ---------------------------------------------------------------
+
+    /**
+     * Algebra. Without $level: where the person is, and every level under its
+     * unit with their best time and a way in (levels not reached yet are
+     * shut). With $level: that level, ready to play, if they have reached it.
+     */
+    public static function gameHtml(string $basePath, int $userId, int $level = 0): string {
+        $guest = $userId <= 0;
+        if ($guest) {
+            // Every level is open to a guest.
+            $levels = [];
+            foreach (AlgebraSkills::levels() as $i => $key) {
+                $levels[] = ['level' => $i + 1, 'skill' => $key, 'done' => false, 'open' => true, 'rounds' => 0, 'best_ms' => null];
+            }
+            $progress = ['current' => 1, 'done' => 0, 'levels' => $levels];
+        } else {
+            $progress = LightningManagement::algebraProgress($userId);
+            $levels = $progress['levels'];
+        }
+        $total = count($levels);
+        $notice = '';
+        if ($level > 0) {
+            if ($level <= $total && $levels[$level - 1]['open']) {
+                return self::levelHtml($basePath, $levels[$level - 1], $total, $guest);
+            }
+            $notice = $level > $total ? '<p class="notice">There is no level ' . $level . '.</p>'
+                : '<p class="notice">Level ' . $level . ' opens when you have finished level ' . $progress['current'] . '.</p>';
+        }
+
+        $html = '<h1>Algebra</h1>' . ($guest ? self::guestNoticeHtml($basePath) : self::navHtml($basePath, 'levels') . LightningUI::notSavedYetHtml()) . $notice
+              . '<p>' . $total . ' levels, from your first x to the quadratic formula. Each level is ' . LightningSkills::ROUND_LENGTH . ' problems against the clock.'
+              . ($guest ? ' Start at the beginning, or play any level you like.' : ' Finish a level to open the next one.') . '</p>';
+        if ($progress['current'] > $total) {
+            $html .= '<div class="lt-level-card"><p class="lt-level-number">All ' . $total . ' levels done!</p>'
+                   . '<h2>You finished Algebra.</h2><p>Go back to any level below to beat your time.</p></div>';
+        } else {
+            $now = $levels[$progress['current'] - 1];
+            if ($progress['done'] >= $progress['current']) {      // levels done beyond this one: it was added after they passed here
+                $html .= '<p class="notice">New levels have been added. Level ' . $now['level'] . ' is the first one you have not done; the levels you already finished are still open below.</p>';
+            }
+            $html .= '<div class="lt-level-card"><p class="lt-level-number">Level ' . $now['level'] . ' of ' . $total
+                   . ' · ' . self::unitHeading(AlgebraSkills::SKILLS[$now['skill']]['unit']) . '</p>'
+                   . '<h2>' . self::title($now['skill']) . '</h2>'
+                   . '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::algebraUrl($basePath, $now['level'])) . '">'
+                   . ($progress['done'] === 0 ? 'Start Algebra' : 'Play level ' . $now['level']) . '</a>'
+                   . '<a class="big-button plain" href="' . self::h(SiteResolver::algebraLearnUrl($basePath, $now['skill'])) . '">Learn this skill</a>'
+                   . '</p></div>';
+        }
+
+        foreach (AlgebraSkills::byUnit() as $unit => $unitLevels) {
+            $html .= '<h2>' . self::unitHeading($unit) . '</h2>'
+                   . '<div class="lt-table-wrap"><table class="lt-table alg-levels"><thead><tr><th>Level</th><th>Skill</th><th>Best time</th><th></th></tr></thead><tbody>';
+            foreach ($unitLevels as $number => $key) {
+                $l = $levels[$number - 1];
+                $play = SiteResolver::algebraUrl($basePath, $number);
+                $html .= '<tr' . ($l['open'] ? '' : ' class="alg-shut"') . '><td>' . $number . '</td><td>' . self::title($key) . '</td><td>'
+                       . ($l['best_ms'] !== null ? '<b>' . LightningUI::timeLabel($l['best_ms']) . '</b>'
+                            : ($l['done'] ? '<span class="small">none since the boards were emptied</span>' : ''))
+                       . '</td><td>'
+                       . ($l['open'] ? '<a href="' . self::h($play) . '">' . ($l['done'] ? 'Play again' : 'Play') . '</a>' : '<span class="small">Not open yet</span>')
+                       . '</td></tr>';
+            }
+            $html .= '</tbody></table></div>';
+        }
+        return $html;
+    }
+
+    /** One level, ready to play: what to know, and Start. $level is a row of algebraProgress()['levels']. */
+    private static function levelHtml(string $basePath, array $level, int $total, bool $guest): string {
+        $key = $level['skill'];
+        $skill = AlgebraSkills::SKILLS[$key];
+        $learn = SiteResolver::algebraLearnUrl($basePath, $key);
+        $penalty = intdiv(LightningManagement::WRONG_PENALTY_MS, 1000);
+        return '<h1>Level ' . $level['level'] . ': ' . self::h($skill['title']) . '</h1>' . ($guest ? '' : self::navHtml($basePath, ''))
+             . LightningUI::roundOpenHtml($basePath, 'algebra')
+             . '<form class="lt-pick" data-lt-pick>' . ($guest ? self::guestNoticeHtml($basePath, $level['level']) : LightningUI::notSavedYetHtml())
+             . '<p class="lt-level-number">Level ' . $level['level'] . ' of ' . $total . ' · ' . self::unitHeading($skill['unit'])
+             . ($level['best_ms'] !== null ? ' · Your best: <b>' . LightningUI::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
+             . '<div class="lt-trick"><h2>What to know</h2><p>' . self::h($skill['trick']) . '</p></div>'
+             . '<p>' . LightningSkills::ROUND_LENGTH . ' problems, as fast as you can. Every wrong answer adds ' . $penalty . ' seconds.'
+             . ($level['done'] || $guest ? '' : ' Finish them all to open the next level.') . '</p>'
+             // What lightning.js reads on the practice page, here fixed to this level's one skill.
+             . '<div hidden><ul><li><input type="checkbox" name="skills[]" value="' . self::h($key) . '" checked>'
+             . '<span class="lt-skill-name">' . self::h($skill['title']) . '</span></li></ul>'
+             . '<p data-lt-chosen></p><a data-lt-learn hidden href="#"></a><button type="button" data-lt-clear hidden></button></div>'
+             . '<p class="lt-start-row"><button type="submit" class="big-button">Start</button>'
+             . '<a class="big-button plain" href="' . self::h($learn) . '">Learn this skill first</a>'
+             . '<a class="big-button plain" href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">All levels</a></p>'
+             . '<p class="lt-error" data-lt-pick-error role="alert"></p></form>'
+             . LightningUI::roundCloseHtml();
+    }
+
+    /**
+     * What a finished level came to, with "Repeat level" and "Next level: ...".
+     * Put into the page by lightning.js.
+     * @param array $result from LightningManagement::finishRound(), of an algebra level
+     */
+    public static function resultHtml(string $basePath, array $result, int $userId): string {
+        $key = (string)$result['skills'];
+        $number = AlgebraSkills::levelOf($key);
+        $levels = AlgebraSkills::levels();
+        $wrong = (int)$result['wrong'];
+        $html = '<p class="lt-result-label">Level ' . $number . ': ' . self::title($key) . '</p>'
+              . '<p class="lt-result-time">' . LightningUI::timeLabel((int)$result['time_ms']) . '</p>'
+              . '<p>' . ($wrong === 0
+                    ? 'No wrong answers!'
+                    : 'That includes ' . ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ': +' . intdiv($wrong * LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds.') . '</p>';
+        $guest = !empty($result['guest']);
+        $nextOpen = false;
+        if ($guest) {
+            $html .= self::guestNoticeHtml($basePath, $number);
+            $nextOpen = $number < count($levels);
+        } elseif (empty($result['saved'])) {
+            $html .= LightningUI::notSavedYetHtml();
+        } else {
+            $previous = $result['previous_best_ms'];
+            if ($previous === null) {
+                $html .= '<p class="lt-best">Level ' . $number . ' complete!</p>';
+            } elseif (!empty($result['is_best'])) {
+                $html .= '<p class="lt-best">A new best! Your old best was ' . LightningUI::timeLabel((int)$previous) . '.</p>';
+            } else {
+                $html .= '<p>Your best is still ' . LightningUI::timeLabel((int)$previous) . '.</p>';
+            }
+            $nextOpen = $number < count($levels) && LightningManagement::algebraProgress($userId)['levels'][$number]['open'];
+        }
+        if ($number === count($levels)) {
+            $html .= '<p class="lt-best">That was the last level' . ($guest || empty($result['saved']) ? '!' : '. You finished Algebra!') . '</p>';
+        }
+        $next = $nextOpen
+            ? '<a class="big-button" href="' . self::h(SiteResolver::algebraUrl($basePath, $number + 1)) . '">Next level: ' . self::title($levels[$number]) . '</a>'
+            : '';
+        return $html . '<p class="lt-start-row">' . $next
+             . '<button type="button" class="big-button' . ($next !== '' ? ' plain' : '') . '" data-lt-again>Repeat level</button>'
+             . '<a class="big-button plain" href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">All levels</a></p>';
+    }
+
+    // ---- learning a level ---------------------------------------------------------
+
+    /** The page that teaches one level: what to know, and worked examples. */
+    public static function learnHtml(string $basePath, string $skill, int $userId = 0): string {
+        if (!AlgebraSkills::isSkill($skill)) {
+            return '<h1>Algebra</h1><p class="empty">There is no level by that name.</p>'
+                 . '<p><a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">See all the levels</a></p>';
+        }
+        $about = AlgebraSkills::SKILLS[$skill];
+        $level = AlgebraSkills::levelOf($skill);
+        $html = '<h1>' . self::h($about['title']) . '</h1>' . ($userId > 0 ? self::navHtml($basePath, '') : '')
+              . '<p class="lt-level-number">Level ' . $level . ' · ' . self::unitHeading($about['unit']) . '</p>'
+              . '<section class="lt-lesson"><div class="lt-trick"><h2>What to know</h2><p>' . self::h($about['trick']) . '</p></div>';
+        foreach (AlgebraLessons::examplesFor($skill) as $n => $example) {
+            $html .= '<h3>Example ' . ($n + 1) . ': ' . self::h($example['question']) . '</h3><div class="lt-example">';
+            foreach ($example['steps'] as $step) {
+                $html .= '<p>' . self::h($step) . '</p>';
+            }
+            $html .= '<p class="lt-example-answer">' . self::h($example['answer']) . '</p></div>';
+        }
+        // A level still shut would be a dead end, so then the way on is back to the levels.
+        $open = $userId <= 0 || LightningManagement::algebraProgress($userId)['levels'][$level - 1]['open'];
+        return $html . '</section><p class="lt-start-row">'
+             . ($open ? '<a class="big-button" href="' . self::h(SiteResolver::algebraUrl($basePath, $level)) . '">Play this level</a>' : '')
+             . '<a class="big-button' . ($open ? ' plain' : '') . '" href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">All levels</a></p>';
+    }
+
+    // ---- the boards ---------------------------------------------------------------
+
+    /**
+     * The "Algebra Levels" leaderboard: every level with its top three, under
+     * its unit; with $level, that level's top ten.
+     * $tabsHtml is the row of leaderboard tabs this page sits in (SiteUI).
+     */
+    public static function boardHtml(string $basePath, int $viewerId, string $tabsHtml = '', int $level = 0): string {
+        $levels = AlgebraSkills::levels();
+        $html = '<h1>Algebra Levels</h1>' . $tabsHtml . LightningUI::notSavedYetHtml();
+
+        if ($level >= 1 && $level <= count($levels)) {
+            $key = $levels[$level - 1];
+            $rows = LightningManagement::board($key, 10);
+            $mayPlay = LightningManagement::algebraProgress($viewerId)['levels'][$level - 1]['open'];
+            return $html . '<h2>Level ' . $level . ': ' . self::title($key) . '</h2>'
+                 . ($rows === [] ? '<p class="empty">Nobody has a time for this level yet. Be the first!</p>' : LightningUI::boardRowsHtml($rows, $basePath, $viewerId, true))
+                 . LightningUI::ownStandingHtml($rows, $key, $viewerId)
+                 . '<p class="lt-start-row">'
+                 . ($mayPlay ? '<a class="big-button" href="' . self::h(SiteResolver::algebraUrl($basePath, $level)) . '">Play this level</a>' : '')
+                 . '<a class="big-button plain" href="' . self::h(SiteResolver::algebraLevelsUrl($basePath)) . '">All the levels</a></p>';
+        }
+
+        $boards = LightningManagement::boards($levels, 3);
+        $html .= '<p class="small">The fastest times for each level of <a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Algebra</a>.</p>';
+        foreach (AlgebraSkills::byUnit() as $unit => $unitLevels) {
+            $html .= '<h2>' . self::unitHeading($unit) . '</h2><ul class="lt-skill-boards">';
+            foreach ($unitLevels as $number => $key) {
+                $url = SiteResolver::algebraLevelsUrl($basePath, $number);
+                $html .= '<li><h3><a href="' . self::h($url) . '"><small>Level ' . $number . '</small> ' . self::title($key) . '</a></h3>'
+                       . ($boards[$key] === [] ? '<p class="empty">No times yet.</p>'
+                            : LightningUI::boardRowsHtml($boards[$key], $basePath, $viewerId, false, 'lt-mini') . '<p class="small"><a href="' . self::h($url) . '">Top ten</a></p>')
+                       . '</li>';
+            }
+            $html .= '</ul>';
+        }
+        return $html . '<p class="small">A board shows each person\'s best time. Every wrong answer adds '
+             . intdiv(LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds.</p>';
+    }
+}

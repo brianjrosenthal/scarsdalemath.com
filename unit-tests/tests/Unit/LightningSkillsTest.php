@@ -346,7 +346,7 @@ final class LightningSkillsTest extends TestCase
     public function testAnswersAreReadForgivingly(): void
     {
         foreach (['4,700' => '4700', ' 04700.0 ' => '4700', '.5' => '0.5', '0.50' => '0.5', '0' => '0', '000' => '0', '0.035' => '0.035', '7.' => '7',
-                  '' => '', '.' => '', '12a' => '', '1.2.3' => '', '-5' => ''] as $typed => $means) {
+                  '' => '', '.' => '', '12a' => '', '1.2.3' => '', '-5' => '-5', '−5' => '-5', '-0' => '0', '5-' => '', '-' => ''] as $typed => $means) {
             $this->assertSame($means, LightningSkills::normalizeNumber((string)$typed), "'$typed'");
         }
         foreach (['3/4' => '3/4', ' 3 / 4 ' => '3/4', '03/04' => '3/4', '6/8' => '3/4', '75/100' => '3/4', '32/100' => '8/25', '0/5' => '0/1', '3/0' => '', '3/' => '', '/4' => '', '3/4/5' => '', '1.5/2' => ''] as $typed => $means) {
