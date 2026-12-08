@@ -78,8 +78,7 @@ final class SiteUI {
            . '<span>' . self::h($siteTitle)
            . '<small class="brand-grade">' . self::h(UserManagement::gradeLabel(UserManagement::gradeOf($owner))) . '</small></span></a>';
         echo '<nav class="site-nav">'
-           . '<a href="' . self::h(SiteResolver::homeUrl($basePath)) . '">Puzzles</a>'
-           . self::lightningNavHtml($basePath)
+           . self::gamesNavHtml($basePath, SiteResolver::homeUrl($basePath))
            . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Leaderboard</a>'
            . '<a href="' . self::h(SiteResolver::aboutUrl($basePath)) . '">About</a>'
            . self::writeMeAPuzzleLinkHtml()
@@ -599,12 +598,21 @@ final class SiteUI {
         return $html . '</ol><p class="small">A team\'s points are its members\' points added together.</p>' . self::pointsRulesHtml();
     }
 
-    /** The games every header links to, after "Puzzles": the Puzzle Game, the lightning game (a level per skill) and free practice, and Algebra. */
-    private static function lightningNavHtml(string $basePath): string {
-        return '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzle Game</a>'
-             . '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills Game</a>'
+    /**
+     * What every header's menu starts with: the three games, then "Practice",
+     * which opens to the two places to practice. $puzzlesUrl is where "Puzzle
+     * Practice" goes: a site's own puzzles, or on the main host the list of
+     * everyone's sites. (A <details>, so it opens without JavaScript; main.js
+     * closes it on a click elsewhere.)
+     */
+    private static function gamesNavHtml(string $basePath, string $puzzlesUrl): string {
+        return '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills Game</a>'
+             . '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzle Game</a>'
+             . '<a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Algebra Game</a>'
+             . '<details class="nav-menu"><summary>Practice</summary><div class="nav-menu-list">'
+             . '<a href="' . self::h($puzzlesUrl) . '">Puzzle Practice</a>'
              . '<a href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Lightning Skills Practice</a>'
-             . '<a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Algebra</a>';
+             . '</div></details>';
     }
 
     /**
@@ -616,7 +624,7 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>'
+           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a>'
            . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav>' . $headerExtraHtml . '</header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         // Signed out here only on the games a guest may play (the Lightning Skills Game, Algebra, the Puzzle Game).
@@ -669,7 +677,7 @@ final class SiteUI {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . '<nav class="site-nav"><a href="/puzzles/">Puzzles</a>' . self::lightningNavHtml('') . '<a href="/leaderboard/">Leaderboard</a>' . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav>' . $headerExtraHtml . '</header>';
+           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a>' . (current_user() ? '<a href="/manage/">Manage</a>' : '') . self::writeMeAPuzzleLinkHtml() . '</nav>' . $headerExtraHtml . '</header>';
         echo '<main class="site-main">';
         echo '<h1>' . self::h($appTitle) . '</h1>';
         echo '<p>Puzzles written by kids, for anyone who enjoys figuring things out. Pick a site, grab a pencil and some scrap paper, and try one.</p>';

@@ -291,3 +291,13 @@ document.addEventListener('DOMContentLoaded', function () {
     celebrate();
   }
 });
+
+// The header's "Practice" menu (a <details>): close it on a click anywhere else, and on Escape.
+document.addEventListener('click', function (e) {
+  document.querySelectorAll('details.nav-menu[open]').forEach(function (menu) {
+    if (!menu.contains(e.target)) menu.removeAttribute('open');
+  });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') document.querySelectorAll('details.nav-menu[open]').forEach(function (menu) { menu.removeAttribute('open'); });
+});
