@@ -548,7 +548,7 @@ final class LightningManagement {
     public static function trophyCounts(int $userId): array {
         $zero = ['lightning_rounds' => 0, 'lightning_clean' => 0, 'lightning_quick' => 0, 'lightning_very_quick' => 0, 'lightning_all_quick' => 0];
         // Rounds of the courses and of the Puzzle Game are filed in the same table, and are not lightning rounds.
-        $notLightning = [...array_values(AlgebraCourses::prefixes()), PuzzleGameSkills::PREFIX, AmcSkills::PREFIX, FirstGradePuzzles::PREFIX, SixthGradePuzzles::PREFIX, SecondGradePuzzles::PREFIX, ThirdGradePuzzles::PREFIX];
+        $notLightning = [...array_values(AlgebraCourses::prefixes()), PuzzleGameSkills::PREFIX, AmcSkills::PREFIX, FirstGradePuzzles::PREFIX, SixthGradePuzzles::PREFIX, SecondGradePuzzles::PREFIX, ThirdGradePuzzles::PREFIX, BcCalcPuzzles::PREFIX];
         try {
             $st = self::pdo()->prepare(
                 'SELECT COUNT(*) AS lightning_rounds,
