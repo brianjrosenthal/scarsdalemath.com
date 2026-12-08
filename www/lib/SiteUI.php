@@ -501,20 +501,21 @@ final class SiteUI {
     }
 
     /**
-     * "Team Puzzles | Individual Puzzles | Puzzle Levels | Individual Lightning | Lightning Levels | Algebra Levels": the boards, with the one being shown
+     * "Lightning Levels | Puzzle Levels | Algebra Levels | Lightning Practice | Individual Puzzles | Team Leaderboard": the boards, with the one being shown
      * ($current: 'everyone', 'teams', 'puzzle_game', 'lightning', 'levels' or 'algebra') marked. Teams is there
      * only once there is a team to have a board for.
      */
     public static function leaderboardTabsHtml(string $basePath, string $current): string {
-        $tabs = [];
+        $tabs = [
+            'levels' => ['Lightning Levels', SiteResolver::lightningLevelsUrl($basePath)],
+            'puzzle_game' => ['Puzzle Levels', SiteResolver::puzzleGameLevelsUrl($basePath)],
+            'algebra' => ['Algebra Levels', SiteResolver::algebraLevelsUrl($basePath)],
+            'lightning' => ['Lightning Practice', SiteResolver::lightningLeaderboardUrl($basePath)],
+            'everyone' => ['Individual Puzzles', SiteResolver::leaderboardUrl($basePath)],
+        ];
         if (TeamManagement::hasTeams()) {
-            $tabs['teams'] = ['Team Puzzles', SiteResolver::teamLeaderboardUrl($basePath)];
+            $tabs['teams'] = ['Team Leaderboard', SiteResolver::teamLeaderboardUrl($basePath)];
         }
-        $tabs['everyone'] = ['Individual Puzzles', SiteResolver::leaderboardUrl($basePath)];
-        $tabs['puzzle_game'] = ['Puzzle Levels', SiteResolver::puzzleGameLevelsUrl($basePath)];
-        $tabs['lightning'] = ['Individual Lightning', SiteResolver::lightningLeaderboardUrl($basePath)];
-        $tabs['levels'] = ['Lightning Levels', SiteResolver::lightningLevelsUrl($basePath)];
-        $tabs['algebra'] = ['Algebra Levels', SiteResolver::algebraLevelsUrl($basePath)];
         $html = '<nav class="lb-tabs" aria-label="Leaderboards">';
         foreach ($tabs as $key => [$label, $url]) {
             $html .= '<a href="' . self::h($url) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>' . $label . '</a>';

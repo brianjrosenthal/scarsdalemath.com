@@ -20,7 +20,7 @@ Problems are made by PHP from patterns. No AI, no stored problem bank. The skill
 
 - These are "shared pages", like `/leaderboard/`: the same at `/{slug}/lightning/`, on `{slug}.scarsdalemath.com`, on a custom domain, and at `/lightning/` on the main host. `SiteResolver::parseSitePath()` names them, `SitePages::sharedPage()` builds them, and `SiteResolver::lightning*Url($basePath, …)` builds links.
 - The main host's front page (`/`) is just three big buttons: Puzzles (the list of everyone's sites, now at `/puzzles/`), Lightning Skills Game, Lightning Skills Practice (`SiteUI::frontPage()`).
-- Header, on every site and on the main host (but not on that front page): **Puzzles** (the homepage) · **Lightning Skills Game** · **Lightning Skills Practice** · **Leaderboard** (and About on a child's site; "All puzzles" is linked from the homepage). The leaderboard tabs are **Team Puzzles · Individual Puzzles · Individual Lightning · Lightning Levels** (the first only once there are teams). Lightning has no team board and no points: its boards are times.
+- Header, on every site and on the main host (but not on that front page): **Lightning Skills Game** · **Puzzle Game** · **Algebra Game** · **Practice** (a menu: Puzzle Practice, which is the site's puzzles, and Lightning Skills Practice) · **Leaderboard** (and About on a child's site; "All puzzles" is linked from the homepage). The leaderboard tabs are **Lightning Levels · Puzzle Levels · Algebra Levels · Lightning Practice · Individual Puzzles · Team Leaderboard** (the last only once there are teams). Lightning has no team board and no points: its boards are times.
 - Signed-in people only, like every other site page. `lightning` is a reserved slug.
 
 ## The skills
