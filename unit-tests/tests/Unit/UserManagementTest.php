@@ -289,7 +289,7 @@ final class UserManagementTest extends TestCase
         $this->assertSame('Kindergarten', UserManagement::gradeLabel(UserManagement::gradeOf(UserManagement::findById($eve->id))));
         $this->assertSame(0, UserManagement::gradesByUser()[$eve->id]);
 
-        foreach ([[$admin, 9], [$admin, -1]] as [$ctx, $grade]) {
+        foreach ([[$admin, 11], [$admin, -1]] as [$ctx, $grade]) {
             try {
                 UserManagement::setGrade($ctx, $eve->id, $grade);
                 $this->fail("grade $grade should have been refused");

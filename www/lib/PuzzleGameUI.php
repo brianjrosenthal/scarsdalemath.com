@@ -93,13 +93,13 @@ final class PuzzleGameUI {
     }
 
     /** "Solve 5 puzzles. You get 3 tries at each one, and every wrong answer adds 1 minute..." For a mixed set: one try, five choices. */
-    private static function rulesHtml(bool $mixed = false): string {
+    private static function rulesHtml(bool $mixed = false, int $goal = PuzzleGameSkills::ROUND_GOAL): string {
         $minute = intdiv(PuzzleGameManagement::WRONG_PENALTY_MS, 60000);
         if ($mixed) {
-            return 'Solve ' . PuzzleGameSkills::ROUND_GOAL . ' problems against the clock. Each has five answers to choose from, and you get one try: a wrong answer adds '
+            return 'Solve ' . $goal . ' problems against the clock. Each has five answers to choose from, and you get one try: a wrong answer adds '
                  . $minute . ' minute, shows you the right one, and gives you a different problem instead.';
         }
-        return 'Solve ' . PuzzleGameSkills::ROUND_GOAL . ' puzzles against the clock. You get ' . PuzzleGameSkills::TRIES
+        return 'Solve ' . $goal . ' puzzles against the clock. You get ' . PuzzleGameSkills::TRIES
              . ' tries at each one, and every wrong answer adds ' . $minute . ' minute. After '
              . PuzzleGameSkills::TRIES . ' wrong answers you are shown the answer and get a different puzzle instead.';
     }
@@ -202,14 +202,14 @@ final class PuzzleGameUI {
         return '<h1>Level ' . $level['level'] . ': ' . self::h($skill['title']) . '</h1>' . ($guest ? '' : self::navHtml($basePath, $userId, $set, ''))
              . '<div class="lt pg" data-puzzle-game data-start-url="/puzzlegame_start_eval.php" data-answer-url="/puzzlegame_answer_eval.php"'
              . ' data-csrf="' . self::h(csrf_token()) . '" data-base="' . self::h($basePath) . '" data-skill="' . self::h($key) . '"'
-             . ' data-penalty="' . intdiv(PuzzleGameManagement::WRONG_PENALTY_MS, 1000) . '" data-goal="' . PuzzleGameSkills::ROUND_GOAL . '">'
+             . ' data-penalty="' . intdiv(PuzzleGameManagement::WRONG_PENALTY_MS, 1000) . '" data-goal="' . PuzzleGameSkills::goalFor($key) . '">'
              . '<noscript><p class="notice">The Puzzle Game needs JavaScript to be turned on.</p></noscript>'
              . '<div class="lt-pick" data-pg-intro>' . ($guest ? self::guestNoticeHtml($basePath, $set, $level['level']) : LightningUI::notSavedYetHtml())
              . '<p class="lt-level-number">Level ' . $level['level'] . ' of ' . $total
              . (isset($skill['stage']) ? ' · Stage ' . $skill['stage'] . ': ' . self::h(AmcSkills::STAGES[$skill['stage']][0]) : '')
              . ($level['best_ms'] !== null ? ' · Your best: <b>' . LightningUI::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
              . '<div class="lt-trick"><h2>What to know</h2><p>' . self::h($skill['trick']) . '</p></div>'
-             . '<p>' . self::rulesHtml($mixed)
+             . '<p>' . self::rulesHtml($mixed, PuzzleGameSkills::goalFor($key))
              . ($level['done'] || $guest || isset($skill['stage']) ? '' : ' Finish the level to open the next one.') . '</p>'
              . '<p>Have a pencil and paper ready.</p>'
              . '<p class="lt-start-row"><button type="button" class="big-button" data-pg-start>Start</button>'

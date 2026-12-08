@@ -33,6 +33,9 @@ final class PuzzleGameSkills {
     public const PREFIX = 'pz_';
     /** Puzzles to solve to finish a level. */
     public const ROUND_GOAL = 5;
+    /** ... but only this many on the long, hard levels (the AMC curriculum's stages from HARD_FROM_STAGE on), where one problem can take three minutes. */
+    public const HARD_ROUND_GOAL = 3;
+    public const HARD_FROM_STAGE = 4;
     /** Tries at one puzzle; after the last wrong one its answer is shown and another puzzle takes its place. */
     public const TRIES = 3;
 
@@ -184,7 +187,7 @@ final class PuzzleGameSkills {
      */
     public const CURRICULA = [
         'g4' => ['title' => 'Grade 4 puzzles', 'grades' => [0, 1, 2, 3, 4, 5], 'about' => 'A different kind of puzzle on every level.'],
-        'amc' => ['title' => 'AMC 8–10', 'grades' => [6, 7, 8], 'about' => 'Problems in the style of the AMC 8 and AMC 10 contests, from the first questions to the last.'],
+        'amc' => ['title' => 'AMC 8–10', 'grades' => [6, 7, 8, 9, 10], 'about' => 'Problems in the style of the AMC 8 and AMC 10 contests, from the first questions to the last.'],
     ];
     public const DEFAULT_CURRICULUM = 'g4';
 
@@ -211,6 +214,11 @@ final class PuzzleGameSkills {
     /** True for a level of any curriculum. */
     public static function isSkill(string $key): bool {
         return self::curriculumOf($key) !== null;
+    }
+
+    /** How many puzzles must be solved to finish a level: ROUND_GOAL, or HARD_ROUND_GOAL on the hardest stages. */
+    public static function goalFor(string $skill): int {
+        return (int)(self::info($skill)['stage'] ?? 0) >= self::HARD_FROM_STAGE ? self::HARD_ROUND_GOAL : self::ROUND_GOAL;
     }
 
     /** What a level is: ['title', 'trick', and for 'amc' also 'stage', 'cat', 'mixed'?]. Null if it is not a level. */

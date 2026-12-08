@@ -9,7 +9,7 @@ require_once __DIR__ . '/LightningManagement.php';
 /**
  * The Puzzle Game: playing a level.
  *
- * A level is finished by solving PuzzleGameSkills::ROUND_GOAL puzzles of its
+ * A level is finished by solving PuzzleGameSkills::goalFor() puzzles (five; three on the hardest stages) of its
  * kind. Each puzzle gets PuzzleGameSkills::TRIES tries; after the last wrong
  * one its answer is shown and another puzzle takes its place, so it is
  * always ROUND_GOAL right answers that end the level. The time is the
@@ -118,7 +118,7 @@ final class PuzzleGameManagement {
             'seen' => $seen,
         ];
         $store[self::STORE_KEY] = $round;
-        return ['token' => $round['token'], 'skill' => $skill] + self::shown($round['puzzle']) + ['right' => 0, 'goal' => PuzzleGameSkills::ROUND_GOAL];
+        return ['token' => $round['token'], 'skill' => $skill] + self::shown($round['puzzle']) + ['right' => 0, 'goal' => PuzzleGameSkills::goalFor($skill)];
     }
 
     /**
@@ -174,7 +174,7 @@ final class PuzzleGameManagement {
         }
 
         $round['right']++;
-        if ($round['right'] < PuzzleGameSkills::ROUND_GOAL) {
+        if ($round['right'] < PuzzleGameSkills::goalFor($skill)) {
             $round['tries'] = 0;
             $round['dealt']++;
             $round['puzzle'] = PuzzleGameSkills::unseenPuzzle($skill, $round['seen']);
