@@ -15,7 +15,16 @@ final class AmcLessons {
         // ---- Stage 1: Foundations ----
         'amc_compute' => [
             ['2,025 × 17 − 2,025 × 7', ['Both parts have 2,025 in them. Pull it out: 2,025 × (17 − 7).', 'That is 2,025 × 10.'], '20,250'],
+            ['3 × 22 + 7 × 22', ['Both parts are lots of 22: 3 lots and 7 lots make 10 lots.'], '220'],
             ['99 × 43', ['99 is 100 − 1, so this is 43 × 100 − 43.', '4,300 − 43.'], '4,257'],
+            ['4 × 17 × 25', ['You may multiply in any order. 4 × 25 = 100, so do that first.'], '1,700'],
+            ['25 × 36', ['36 is 4 × 9, and 25 × 4 = 100.', '100 × 9.'], '900'],
+            ['198 + 199 + 200 + 201 + 202', ['The numbers are bunched evenly around 200: what 198 is short, 202 makes up.', 'Five lots of 200.'], '1,000'],
+            ['1 + 3 + 5 + 7 + 9 + 11', ['The first n odd numbers always add to n × n. Here there are 6 of them.'], '36'],
+            ['9 + 99 + 999 + 5', ['Each is one short of 10, 100, 1,000. Use three of the 5 to top them up.', '10 + 100 + 1,000 + 2.'], '1,112'],
+            ['(2 × 4 × 6 × 8) ÷ (1 × 2 × 3 × 4)', ['Do not multiply out. Pair them: 2 ÷ 1, 4 ÷ 2, 6 ÷ 3, 8 ÷ 4 are each 2.', '2 × 2 × 2 × 2.'], '16'],
+            ['1 − 2 + 3 − 4 + … − 98 + 99', ['Pair them from the left: (1 − 2), (3 − 4), … each pair is −1, and there are 49 pairs, with 99 left over.', '99 − 49.'], '50'],
+            ['30 × 31 − 29 × 30', ['Both parts have 30 in them: 30 × (31 − 29).'], '60'],
             ['(28 + 9)² − (28 − 9)²', ['A difference of two squares is (sum) × (difference). The sum is 2 × 28 and the difference is 2 × 9.', '56 × 18, which is 4 × 28 × 9.'], '1,008'],
         ],
         'amc_fractions' => [
@@ -268,6 +277,85 @@ final class AmcLessons {
         'amc_stats_algebra' => [
             ['Three different positive whole numbers have a mean of 8. How large can one of them be?', ['Their total is 24.', 'Make the other two as small as possible: 1 and 2.'], '21'],
             ['The mean of a and b is 6 and the mean of b and c is 9. What is c − a?', ['a + b = 12 and b + c = 18.', 'Subtract: c − a = 6.'], '6'],
+        ],
+
+        // ---- Stage 4: Advanced ----
+        'amc_quadratics' => [
+            ['Solve x² − 7x + 10 = 0.', ['Two numbers that multiply to 10 and add to −7: −2 and −5.', '(x − 2)(x − 5) = 0, so x = 2 or x = 5.'], 'x = 2 or 5'],
+            ['Without solving, what is the sum of the squares of the solutions of x² − 7x + 10 = 0?', ['The solutions add to 7 and multiply to 10.', 'r² + s² = (r + s)² − 2rs = 49 − 20.'], '29'],
+        ],
+        'amc_quadratic_words' => [
+            ['A rectangle is 3 longer than it is wide and has area 40. Find its perimeter.', ['Width w: w(w + 3) = 40, so w² + 3w − 40 = 0.', '(w + 8)(w − 5) = 0. A width cannot be −8, so w = 5.', 'It is 5 by 8.'], '26'],
+        ],
+        'amc_absolute_value' => [
+            ['Solve |x − 4| = 7.', ['x is 7 away from 4: x = 4 + 7 or x = 4 − 7.'], 'x = 11 or −3'],
+            ['How many whole numbers satisfy |x − 4| < 3?', ['x is less than 3 away from 4: between 1 and 7, not including them.', '2, 3, 4, 5, 6.'], '5'],
+        ],
+        'amc_geometric_series' => [
+            ['1 + 2 + 4 + 8 + … + 512', ['Add 1 to the sum and everything doubles up: 1 + 1 = 2, 2 + 2 = 4, … so the sum is one less than the next power of 2.', 'The next term would be 1,024.'], '1,023'],
+            ['A geometric sequence has 2nd term 6 and 4th term 54. Find the first term.', ['From the 2nd to the 4th is two steps: r² = 54 ÷ 6 = 9, so r = 3.', 'The first term is 6 ÷ 3.'], '2'],
+        ],
+        'amc_functions' => [
+            ['If f(x) = 2x + 3, what is f(f(4))?', ['Inside first: f(4) = 2 × 4 + 3 = 11.', 'Then f(11) = 2 × 11 + 3.'], '25'],
+        ],
+        'amc_three_unknowns' => [
+            ['x + 2y + 3z = 20 and 3x + 2y + z = 28. What is x + y + z?', ['Add the two equations: 4x + 4y + 4z = 48.', 'Divide by 4.'], '12'],
+        ],
+        'amc_factorizations' => [
+            ['51² − 49²', ['a² − b² = (a + b)(a − b).', '(51 + 49)(51 − 49) = 100 × 2.'], '200'],
+            ['If x + y = 9 and x² + y² = 45, what is xy?', ['(x + y)² = x² + y² + 2xy, so 81 = 45 + 2xy.', '2xy = 36.'], '18'],
+        ],
+        'amc_advanced_algebra_bank' => [
+            ['If a + b = 4 and ab = 3, what is a³ + b³?', ['a³ + b³ = (a + b)³ − 3ab(a + b).', '64 − 3 × 3 × 4 = 64 − 36.'], '28'],
+            ['How many pairs of positive whole numbers satisfy xy − x − y = 5?', ['Add 1 to both sides: xy − x − y + 1 = 6, which is (x − 1)(y − 1) = 6.', '6 = 1 × 6 = 2 × 3 = 3 × 2 = 6 × 1.'], '4 pairs'],
+        ],
+        'amc_circle_parts' => [
+            ['A circle has radius 6. How long is the arc of a 60° central angle?', ['60° is 1/6 of the circle.', 'The whole circumference is 12π.'], '2π'],
+            ['An angle on a circle cuts off an arc of 100°. How big is the angle?', ['An inscribed angle is half its arc.'], '50°'],
+        ],
+        'amc_lines' => [
+            ['Where do y = 2x + 1 and y = −x + 10 cross?', ['Set them equal: 2x + 1 = −x + 10, so 3x = 9 and x = 3.', 'Then y = 2 × 3 + 1 = 7.'], '(3, 7)'],
+            ['The line 3x + 4y = 24 and the axes form a triangle. Find its area.', ['It crosses the x-axis where y = 0: x = 8. It crosses the y-axis where x = 0: y = 6.', 'A right triangle with legs 8 and 6.'], '24'],
+        ],
+        'amc_triangle_area' => [
+            ['Find the area of a triangle with sides 13, 14, 15.', ['Half the perimeter: s = 21.', 's − a, s − b, s − c are 8, 7, 6.', 'Area = √(21 × 8 × 7 × 6) = √7,056.'], '84'],
+            ['What is the radius of the circle inscribed in it?', ['Area = inradius × s, so 84 = r × 21.'], '4'],
+        ],
+        'amc_hexagons' => [
+            ['A regular hexagon has side 4. Find its area.', ['It is six equilateral triangles of side 4.', 'Each has area (√3/4) × 16 = 4√3.'], '24√3'],
+        ],
+        'amc_solids' => [
+            ['A cone has radius 3 and height 4. Find its volume.', ['⅓ × base area × height = ⅓ × 9π × 4.'], '12π'],
+            ['A sphere has radius 3. Find its volume.', ['(4/3)π × 27.'], '36π'],
+        ],
+        'amc_advanced_geometry_bank' => [
+            ['Chords AB and CD cross at P inside a circle. AP = 3, PB = 8, CP = 4. Find PD.', ['The products of the pieces are equal: AP × PB = CP × PD.', '24 = 4 × PD.'], '6'],
+            ['A tangent from a point 10 from the center of a circle of radius 6 has what length?', ['The tangent meets the radius at a right angle, so there is a right triangle with hypotenuse 10 and leg 6.'], '8'],
+        ],
+        'amc_bases' => [
+            ['What is 1101 in base two as an ordinary number?', ['The places are worth 8, 4, 2, 1.', '1 × 8 + 1 × 4 + 0 × 2 + 1 × 1.'], '13'],
+            ['Write 47 in base five.', ['The places are worth 25, 5, 1.', '47 = 1 × 25 + 4 × 5 + 2 × 1.'], '142'],
+        ],
+        'amc_divisor_sums' => [
+            ['What is the sum of the divisors of 72?', ['72 = 2³ × 3².', '(1 + 2 + 4 + 8) × (1 + 3 + 9) = 15 × 13.'], '195'],
+        ],
+        'amc_factorials' => [
+            ['How many zeros are at the end of 100!?', ['Count the factors of 5: 100 ÷ 5 = 20 multiples of 5.', '100 ÷ 25 = 4 of them give a second 5.'], '24'],
+            ['What is the largest prime factor of 10! + 11!?', ['Pull out 10!: 10! × (1 + 11) = 10! × 12.', '12 has only 2 and 3. The largest prime in 10! is 7.'], '7'],
+        ],
+        'amc_pascal' => [
+            ['What is the sum of the numbers in row 5 of Pascal\'s triangle?', ['Row 5 is 1, 5, 10, 10, 5, 1.', 'Each row adds to twice the one before: 2⁵.'], '32'],
+        ],
+        'amc_dependent_events' => [
+            ['Two dice add up to 8. What is the probability that one of them shows a 6?', ['The ways to make 8: 2+6, 3+5, 4+4, 5+3, 6+2. That is 5.', 'Two of them have a 6.'], '2/5'],
+        ],
+        'amc_expected_value' => [
+            ['You roll a die and win $6 on a six, nothing otherwise. What is the expected winning?', ['6 × 1/6 + 0 × 5/6.'], '$1'],
+            ['What is the expected value of one roll of a die?', ['(1 + 2 + 3 + 4 + 5 + 6) ÷ 6.'], '7/2'],
+        ],
+        'amc_advanced_counting_bank' => [
+            ['In how many arrangements of A, B, C, D does A come before B?', ['Pair each arrangement with the one that has A and B swapped.', 'In exactly one of each pair, A is first: half of 24.'], '12'],
+            ['How many ways can 5 identical balls go into 3 boxes?', ['Line up 5 balls and 2 dividers: 7 places, choose 2 for the dividers.'], '21'],
         ],
     ];
 

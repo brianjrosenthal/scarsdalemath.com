@@ -275,12 +275,21 @@ final class PuzzleGameSkills {
     /**
      * A puzzle for a level that is none of those already seen in this round
      * ($seen: prompt => true, added to), as far as the level has others.
+     * A puzzle may name its 'kind' (which of the level's patterns made it):
+     * then a kind the round has not had yet is preferred too, so that a
+     * round is not the same trick over and over. Once every kind has turned
+     * up (or after enough tries), kinds repeat.
      */
     public static function unseenPuzzle(string $skill, array &$seen): array {
         for ($try = 0; ; $try++) {
             $puzzle = self::puzzle($skill);
-            if (!isset($seen[$puzzle['prompt']]) || $try >= 60) {
+            $kind = isset($puzzle['kind']) ? "\0kind:" . $puzzle['kind'] : null;
+            $fresh = !isset($seen[$puzzle['prompt']]) && ($kind === null || !isset($seen[$kind]) || $try >= 30);
+            if ($fresh || $try >= 60) {
                 $seen[$puzzle['prompt']] = true;
+                if ($kind !== null) {
+                    $seen[$kind] = true;
+                }
                 return $puzzle;
             }
         }

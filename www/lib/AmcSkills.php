@@ -267,8 +267,18 @@ final class AmcSkills {
         return PuzzleGameSkills::whole($prompt, $answer);
     }
 
+    /** A problem whose answer is $top/$bottom: a fraction in lowest terms, or the whole number when it comes out whole. */
     private static function f(string $prompt, int $top, int $bottom): array {
-        return PuzzleGameSkills::fraction($prompt, $top, $bottom);
+        return $top % $bottom === 0 ? self::w($prompt, intdiv($top, $bottom)) : PuzzleGameSkills::fraction($prompt, $top, $bottom);
+    }
+
+    /**
+     * A problem whose answer is a row of digits that is not an ordinary
+     * number (a numeral in another base): shown as it is, with no commas, and
+     * never offered among five choices, whose near misses would not be numerals of that base.
+     */
+    private static function numeral(string $prompt, string $digits): array {
+        return ['prompt' => $prompt, 'answer' => LightningSkills::normalizeNumber($digits), 'show' => $digits, 'nochoice' => true];
     }
 
     private static function gcd(int $a, int $b): int {
@@ -374,7 +384,7 @@ final class AmcSkills {
         for ($try = 0; ; $try++) {
             $key = self::pick($from);
             $puzzle = self::make($key);
-            $choices = self::choicesFor((string)$puzzle['answer']);
+            $choices = empty($puzzle['nochoice']) ? self::choicesFor((string)$puzzle['answer']) : null;
             if ($choices !== null || $try > 50) {
                 break;
             }
@@ -454,24 +464,71 @@ final class AmcSkills {
 
     // ==== Stage 1: Foundations ======================================================
 
+    /**
+     * Twelve different shortcuts, so that a round is not the same trick five
+     * times. Each problem says which it is ('kind'), and a round takes a kind
+     * it has not had yet while there is one (PuzzleGameSkills::unseenPuzzle()).
+     */
     private static function gen_compute(): array {
-        switch (self::r(1, 4)) {
-            case 1:
+        $kind = self::r(1, 12);
+        $puzzle = self::computeOfKind($kind);
+        $puzzle['kind'] = 'compute' . $kind;
+        return $puzzle;
+    }
+
+    private static function computeOfKind(int $kind): array {
+        switch ($kind) {
+            case 1:         // a common factor, subtracted: n × (q + 10) − n × q
                 $n = self::r(125, 999);
                 $q = self::r(2, 9);
                 $gap = self::pick([10, 100]);
                 return self::w(number_format($n) . ' × ' . ($q + $gap) . ' − ' . number_format($n) . " × $q = ?", $n * $gap);
-            case 2:
+            case 2:         // one away from 100
                 $k = self::r(12, 89);
                 return self::r(1, 2) === 1 ? self::w("99 × $k = ?", 99 * $k) : self::w("101 × $k = ?", 101 * $k);
-            case 3:
+            case 3:         // a difference of two squares
                 $a = self::r(11, 30);
                 $b = self::r(2, 9);
                 return self::w("($a + $b)² − ($a − $b)² = ?", 4 * $a * $b);
-            default:
-                $a = self::r(2, 9);
+            case 4:         // a common factor, added, to make 10 or 100 of it
                 $n = self::r(13, 49);
-                return self::w("$a × $n + " . (10 - $a) . " × $n = ?", 10 * $n);
+                if (self::r(1, 2) === 1) {
+                    $a = self::r(2, 8);
+                    return self::w("$a × $n + " . (10 - $a) . " × $n = ?", 10 * $n);
+                }
+                $a = self::r(11, 89);
+                return self::w("$n × $a + $n × " . (100 - $a) . ' = ?', 100 * $n);
+            case 5:         // 25 × 4 = 100 and 125 × 8 = 1,000, hidden in a bigger number
+                $k = self::r(3, 24);
+                return self::r(1, 3) === 1 ? self::w('125 × ' . (8 * $k) . ' = ?', 1000 * $k) : self::w('25 × ' . (4 * $k) . ' = ?', 100 * $k);
+            case 6:         // multiply in a better order
+                $n = self::r(7, 39);
+                [$x, $y] = self::pick([[4, 25], [2, 50], [5, 20], [8, 125], [25, 4], [5, 2]]);
+                return self::w("$x × $n × $y = ?", $x * $y * $n);
+            case 7:         // numbers bunched around a middle one
+                $mid = 10 * self::r(5, 90);
+                $count = self::pick([5, 7]);
+                $terms = range($mid - intdiv($count, 2), $mid + intdiv($count, 2));
+                return self::w(implode(' + ', $terms) . ' = ?', $count * $mid);
+            case 8:         // the odd numbers add up to a square
+                $n = self::r(6, 30);
+                return self::w('1 + 3 + 5 + 7 + … + ' . (2 * $n - 1) . ' = ?', $n * $n);
+            case 9:         // each is one short of a round number
+                $extra = self::r(3, 9);
+                return self::r(1, 2) === 1
+                    ? self::w("9 + 99 + 999 + $extra = ?", 1107 + $extra)
+                    : self::w("99 + 999 + 9,999 + $extra = ?", 11097 + $extra);
+            case 10:        // cancel before multiplying
+                $k = self::r(2, 5);
+                $len = self::r(3, 4);
+                $top = implode(' × ', array_map(static fn(int $i): int => $k * $i, range(1, $len)));
+                return self::w("($top) ÷ (" . implode(' × ', range(1, $len)) . ') = ?', $k ** $len);
+            case 11:        // pair up an alternating sum
+                $n = 2 * self::r(10, 100) + 1;
+                return self::w("1 − 2 + 3 − 4 + 5 − … − " . ($n - 1) . " + $n = ?", intdiv($n + 1, 2));
+            default:        // neighbours: n × (n + 1) − (n − 1) × n = 2n
+                $n = self::r(15, 99);
+                return self::w("$n × " . ($n + 1) . ' − ' . ($n - 1) . " × $n = ?", 2 * $n);
         }
     }
 
@@ -2151,10 +2208,10 @@ final class AmcSkills {
             case 1:
                 return self::w("The number written $inBase in base {$names[$base]} is what number in ordinary base ten?", $n);
             case 2:
-                return self::w("Write the base-ten number $n in base {$names[$base]}.", (int)$inBase);
+                return self::numeral("Write the base-ten number $n in base {$names[$base]}.", $inBase);
             case 3:
                 $m = self::r($base, $base ** 3);
-                return self::w("In base {$names[$base]}, what is $inBase + " . base_convert((string)$m, 10, $base) . '? (Give the answer in base ' . $names[$base] . '.)', (int)base_convert((string)($n + $m), 10, $base));
+                return self::numeral("In base {$names[$base]}, what is $inBase + " . base_convert((string)$m, 10, $base) . '? (Give the answer in base ' . $names[$base] . '.)', base_convert((string)($n + $m), 10, $base));
             default:
                 $big = self::r(20, 5000);
                 return self::w("How many digits does the base-ten number " . number_format($big) . " have when it is written in base {$names[$base]}?", strlen(base_convert((string)$big, 10, $base)));

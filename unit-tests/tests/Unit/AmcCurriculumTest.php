@@ -144,6 +144,34 @@ final class AmcCurriculumTest extends TestCase
         // Arithmetic.
         $check('compute', '/^([\d,]+) × (\d+) − ([\d,]+) × (\d+) = \?$/u', fn($a, $b, $c, $d) => $a * $b - $c * $d);
         $check('compute', '/^\((\d+) \+ (\d+)\)² − \((\d+) − (\d+)\)² = \?$/u', fn($a, $b, $c, $d) => ($a + $b) ** 2 - ($c - $d) ** 2);
+        // Every clever computation is plain arithmetic underneath: work it out the long way.
+        $kinds = [];
+        foreach ($this->many('compute') as $puzzle) {
+            $kinds[$puzzle['kind']] = true;
+            $sum = str_replace([',', ' = ?', '×', '÷', '−'], ['', '', '*', '/', '-'], $puzzle['prompt']);
+            if (preg_match('/^1 \+ 3 \+ 5 \+ 7 \+ … \+ (\d+)$/u', $sum, $m) === 1) {
+                $value = array_sum(range(1, (int)$m[1], 2));
+            } elseif (preg_match('/^1 - 2 \+ 3 - 4 \+ 5 - … - (\d+) \+ (\d+)$/u', $sum, $m) === 1) {
+                $this->assertSame((int)$m[1] + 1, (int)$m[2]);
+                $value = 0;
+                for ($i = 1; $i <= (int)$m[2]; $i++) {
+                    $value += $i % 2 === 1 ? $i : -$i;
+                }
+            } else {
+                $sum = (string)preg_replace('/\(([^()]+)\)²/u', '(($1)**2)', $sum);
+                $this->assertMatchesRegularExpression('/^[0-9+\-*\/() ]+$/', $sum, $puzzle['prompt']);
+                $value = eval('return ' . $sum . ';');
+            }
+            $this->assertSame($puzzle['answer'], (string)$value, $puzzle['prompt']);
+        }
+        $this->assertCount(12, $kinds, 'twelve different shortcuts');
+        // ... and a round goes through different ones before any comes round again.
+        $seen = [];
+        $inRound = [];
+        for ($i = 0; $i < 10; $i++) {
+            $inRound[] = PuzzleGameSkills::unseenPuzzle('amc_compute', $seen)['kind'];
+        }
+        $this->assertCount(10, array_unique($inRound));
         $check('fractions', '/^What number is (\d+)\/(\d+) of the way from (\d+) to (\d+)\?$/', fn($k, $d, $a, $b) => $a + intdiv($k * ($b - $a), $d));
         $check('fractions', '/spent 1\/(\d+) of their money on a book, then 1\/(\d+) of what was left on lunch\. Then \w+ had \$(\d+) left/', function ($a, $b, $left) {
             for ($start = 1; $start < 2000; $start++) {
@@ -421,6 +449,98 @@ final class AmcCurriculumTest extends TestCase
                 $this->assertSame($fraction($top, $n * ($n - 1)), $puzzle['answer'], $puzzle['prompt']);
             }
         }
+        // Stage 4.
+        foreach (AmcSkills::class === '' ? [] : (new ReflectionClassConstant(AmcSkills::class, 'HERON'))->getValue() as [$a, $b, $c, $area]) {
+            $half = ($a + $b + $c) / 2;
+            $this->assertEqualsWithDelta($area, sqrt($half * ($half - $a) * ($half - $b) * ($half - $c)), 1e-9, "$a, $b, $c");
+        }
+        $quadratic = static function (string $text): array {            // "x² − 5x + 6" -> [1, -5, 6]
+            preg_match('/^(\d*)x²(?: ([+−]) (\d*)x)?(?: ([+−]) (\d+))?$/u', $text, $m);
+            return [(int)($m[1] === '' ? 1 : $m[1]),
+                    isset($m[2]) && $m[2] !== '' ? ($m[2] === '−' ? -1 : 1) * (int)($m[3] === '' ? 1 : $m[3]) : 0,
+                    isset($m[4]) && $m[4] !== '' ? ($m[4] === '−' ? -1 : 1) * (int)$m[5] : 0];
+        };
+        $roots = static function (array $abc): array {
+            [$a, $b, $c] = $abc;
+            return array_values(array_filter(range(-40, 40), static fn(int $x): bool => $a * $x * $x + $b * $x + $c === 0));
+        };
+        foreach ($this->many('quadratics') as $puzzle) {
+            if (preg_match('/^What is the positive solution of (.+) = 0\?$/u', $puzzle['prompt'], $m) === 1) {
+                $this->assertSame([(int)$puzzle['answer']], array_values(array_filter($roots($quadratic($m[1])), static fn(int $x): bool => $x > 0)), $puzzle['prompt']);
+            } elseif (preg_match('/^What is the sum of the squares of the two solutions of (.+) = 0\?$/u', $puzzle['prompt'], $m) === 1) {
+                $found = $roots($quadratic($m[1]));
+                $this->assertCount(2, $found, $puzzle['prompt']);
+                $this->assertSame((string)($found[0] ** 2 + $found[1] ** 2), $puzzle['answer'], $puzzle['prompt']);
+            } elseif (preg_match('/^How far apart are the two solutions of (.+) = 0/u', $puzzle['prompt'], $m) === 1) {
+                $found = $roots($quadratic($m[1]));
+                $this->assertCount(2, $found, $puzzle['prompt']);
+                $this->assertSame((string)abs($found[0] - $found[1]), $puzzle['answer'], $puzzle['prompt']);
+            }
+        }
+        $check('absolute_value', '/^How many whole numbers x satisfy \|x − (\d+)\| < (\d+)\?$/u', fn($a, $b) => count(array_filter(range(-100, 200), fn($x) => abs($x - $a) < $b)));
+        $check('absolute_value', '/^How many whole numbers x satisfy \|x − (\d+)\| ≤ (\d+)\?$/u', fn($a, $b) => count(array_filter(range(-100, 200), fn($x) => abs($x - $a) <= $b)));
+        $check('absolute_value', '/^What is the product of the two solutions of \|x − (\d+)\| = (\d+)\?$/u', fn($a, $b) => ($a - $b) * ($a + $b));
+        $check('quadratic_words', '/^Two positive numbers differ by (\d+) and multiply to (\d+)\./', function ($d, $p) {
+            $found = array_values(array_filter(range(1, 200), fn($x) => $x * ($x - $d) === $p && $x > $d));
+            $this->assertCount(1, $found);
+            return $found[0];
+        });
+        $check('functions', '/^If f\(x\) = (\d+)x \+ (\d+), what is f\(f\((\d+)\)\)\?$/', fn($a, $b, $c) => $a * ($a * $c + $b) + $b);
+        $check('functions', '/form f\(x\) = mx \+ b\. f\((\d+)\) = (\d+) and f\((\d+)\) = (\d+)\. What is f\((\d+)\)\?$/', function ($p, $fp, $q, $fq, $n) {
+            $slope = intdiv($fq - $fp, $q - $p);
+            return $fp + $slope * ($n - $p);
+        });
+        $check('factorizations', '/^(\d+)² − (\d+)² = \?$/u', fn($a, $b) => $a * $a - $b * $b);
+        $check('geometric_series', '/^(\d+) \+ (\d+) \+ (\d+) \+ … \+ ([\d,]+)\./u', function ($a, $b, $c, $last) {
+            $sum = 0;
+            for ($t = $a; $t <= $last; $t *= intdiv($b, $a)) {
+                $sum += $t;
+            }
+            return $sum;
+        });
+        foreach ($this->many('bases') as $puzzle) {
+            $names = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6, 'seven' => 7];
+            if (preg_match('/^The number written (\d+) in base (\w+) is what number/', $puzzle['prompt'], $m) === 1) {
+                $this->assertSame((string)base_convert($m[1], $names[$m[2]], 10), $puzzle['answer'], $puzzle['prompt']);
+            } elseif (preg_match('/^Write the base-ten number (\d+) in base (\w+)\.$/', $puzzle['prompt'], $m) === 1) {
+                $this->assertSame((int)$m[1], (int)base_convert($puzzle['answer'], $names[$m[2]], 10), $puzzle['prompt']);
+                $this->assertSame($puzzle['answer'], PuzzleGameSkills::normalize($puzzle['show']));
+                $this->assertStringNotContainsString(',', $puzzle['show']);
+            } elseif (preg_match('/^In base (\w+), what is (\d+) \+ (\d+)\?/', $puzzle['prompt'], $m) === 1) {
+                $base = $names[$m[1]];
+                $this->assertSame((int)base_convert($m[2], $base, 10) + (int)base_convert($m[3], $base, 10), (int)base_convert($puzzle['answer'], $base, 10), $puzzle['prompt']);
+            }
+        }
+        $check('divisor_sums', '/^What is the sum of all the positive divisors of ([\d,]+)\?$/', fn($n) => array_sum($divisors($n)));
+        $check('divisor_sums', '/^What is the sum of all the odd positive divisors of ([\d,]+)\?$/', fn($n) => array_sum(array_filter($divisors($n), fn($d) => $d % 2 === 1)));
+        $check('factorials', '/^How many zeros are at the end of (\d+)!/', function ($n) {
+            $fives = 0;
+            for ($k = 5; $k <= $n; $k += 5) {
+                for ($m = $k; $m % 5 === 0; $m = intdiv($m, 5)) {
+                    $fives++;
+                }
+            }
+            return $fives;
+        });
+        $check('pascal', '/^How many subsets of a set of (\d+) things have exactly (\d+) things/', fn($n, $k) => $choose($n, $k));
+        $check('solids', '/^A cone has a base of radius (\d+) and a height of (\d+)\./', function ($r, $h) {
+            $this->assertSame(0, ($r * $r * $h) % 3);
+            return intdiv($r * $r * $h, 3);
+        });
+        $check('lines', '/^The line (\d+)x \+ (\d+)y = (\d+) and the two axes form a triangle/', function ($q, $p, $c) {
+            $this->assertSame(0, $c % $q + $c % $p);
+            return intdiv(intdiv($c, $q) * intdiv($c, $p), 2);
+        });
+        foreach ($this->many('expected_value') as $puzzle) {
+            if (preg_match('/^A spinner has (\d+) equal sections marked ([\d, ]+)\./', $puzzle['prompt'], $m) === 1) {
+                $values = array_map('intval', explode(', ', $m[2]));
+                $this->assertCount((int)$m[1], $values);
+                $sum = array_sum($values);
+                $expected = $sum % count($values) === 0 ? (string)intdiv($sum, count($values)) : $fraction($sum, count($values));
+                $this->assertSame($expected, $puzzle['answer'], $puzzle['prompt']);
+            }
+        }
+
         $dice = [];
         foreach (range(1, 6) as $i) {
             foreach (range(1, 6) as $j) {
@@ -477,40 +597,22 @@ final class AmcCurriculumTest extends TestCase
         $this->fail('the level did not finish');
     }
 
-    public function testStagesOpenInOrderAndAMixedSetSkipsAhead(): void
+    public function testEveryLevelIsOpenAndAMixedSetIsOneTryAProblem(): void
     {
         $levels = AmcSkills::levels();
         $stage2First = array_search('amc_percent_change', $levels, true);
-        $stage1 = array_keys(array_filter(AmcSkills::SKILLS, static fn(array $k): bool => $k['stage'] === 1));
+        // Every level of every stage is open from the start: the stages are an order, not a lock.
         $progress = LightningManagement::puzzleGameProgress($this->eve->id, 'amc');
-        $open = array_column(array_filter($progress['levels'], static fn(array $l): bool => $l['open']), 'skill');
-        $this->assertSame(array_merge($stage1, ['amc_mixed_2', 'amc_mixed_3']), $open, 'all of the first stage, and every mixed set');
+        $this->assertSame(count($levels), count(array_filter($progress['levels'], static fn(array $l): bool => $l['open'])));
         $this->assertSame(1, $progress['current']);
-
-        // Inside an open stage the levels can be played in any order; a later stage is shut.
-        $store = [];
-        try {
-            PuzzleGameManagement::start($this->eve, 'amc_percent_change', $store, 1000.0);
-            $this->fail('stage 2 was not open');
-        } catch (InvalidArgumentException $e) {
-            $this->assertSame('That level is not open yet.', $e->getMessage());
-        }
         $this->assertSame(['amc_first'], array_column($this->play($this->eve, 'amc_angles')['trophies'], 'key'));
-        $progress = LightningManagement::puzzleGameProgress($this->eve->id, 'amc');
-        $this->assertSame(1, $progress['current'], 'the first one not done, whatever was played');
+        $this->assertSame(1, LightningManagement::puzzleGameProgress($this->eve->id, 'amc')['current'], 'the first one not done, whatever was played');
         $this->play($this->eve, 'amc_compute');
         $this->assertSame(2, LightningManagement::puzzleGameProgress($this->eve->id, 'amc')['current']);
-
-        // Passing a stage's mixed set opens the whole of the next stage, without the levels in between.
         $this->play($this->eve, 'amc_mixed_1');
-        $progress = LightningManagement::puzzleGameProgress($this->eve->id, 'amc');
-        $this->assertTrue($progress['levels'][$stage2First]['open']);
-        $this->assertTrue($progress['levels'][$stage2First + 5]['open']);
-        $this->assertFalse($progress['levels'][array_search('amc_multi_step', $levels, true)]['open'], 'stage 3 waits for the mixed set of stage 2');
-        $this->assertTrue($progress['levels'][1]['open'], 'the stage skipped is still there to do');
-        $this->assertSame($stage2First + 1, $progress['current'], 'on to the furthest open stage');
-        $this->play($this->eve, 'amc_percent_change');
-        $this->assertSame($stage2First + 2, LightningManagement::puzzleGameProgress($this->eve->id, 'amc')['current']);
+        $this->play($this->eve, 'amc_percent_change');                              // a level of a later stage, straight away
+        $this->play($this->eve, 'amc_quadratics');
+        $this->assertSame(2, LightningManagement::puzzleGameProgress($this->eve->id, 'amc')['current']);
 
         // A mixed set is one try a problem: a wrong pick shows the answer and moves on.
         $store = [];
@@ -526,7 +628,7 @@ final class AmcCurriculumTest extends TestCase
 
         // Its counts and trophies are its own; the grade 4 game's are untouched.
         $counts = TrophyManagement::countsFor($this->eve->id);
-        $this->assertSame([4, count(AmcSkills::SKILLS), 3, 14, 1, 0, 0, 0], [
+        $this->assertSame([5, count(AmcSkills::SKILLS), 3, 14, 1, 0, 0, 0], [
             $counts['amc_levels'], $counts['amc_levels_of'], $counts['amc_stage_1'], $counts['amc_stage_1_of'], $counts['amc_stage_2'],
             $counts['pzgame_levels'], $counts['lightning_rounds'], $counts['algebra_levels'],
         ]);
@@ -609,7 +711,8 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringContainsString('Mixed set: Foundations', $map);
         $this->assertStringNotContainsString('Venn diagrams', $map);
         $this->assertStringNotContainsString('pg-sets', $map);
-        $this->assertSame(count(array_filter(AmcSkills::SKILLS, static fn(array $k): bool => $k['stage'] > 1 && empty($k['mixed']))), substr_count($map, 'Not open yet'), 'the later stages, but for their mixed sets');
+        $this->assertStringNotContainsString('Not open yet', $map);
+        $this->assertStringContainsString('Stage 4: Advanced', $map);
         $this->assertStringContainsString('<b>AMC 8–10.</b>', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 0, 'g4'), 'asking for another grade\'s changes nothing');
         $this->assertStringContainsString('<b>Grade 4 puzzles.</b>', PuzzleGameUI::gameHtml('/dean', $this->dean->id, 0, 'amc'));
 
@@ -623,12 +726,12 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringContainsString('five answers to choose from', $mixed);
         $this->assertStringNotContainsString('Learn this skill', $mixed);
         $this->assertStringContainsString('<h1>Level 3: Percents</h1>', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 3), 'any level of an open stage');
-        $this->assertStringContainsString('is not open yet', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 20));
+        $this->assertStringContainsString('<h1>Level 20: ', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 20), 'and of a later one');
 
         $lesson = PuzzleGameUI::learnHtml('/eve', 'amc_divisors', $this->eve->id);
         $this->assertStringContainsString('<h1>Counting divisors</h1>', $lesson);
         $this->assertStringContainsString('Example 1: How many positive divisors does 360 have?', $lesson);
-        $this->assertStringNotContainsString('Play this level', $lesson);            // not reached yet
+        $this->assertStringContainsString('Play this level', $lesson);
         $this->assertStringContainsString('Play this level', PuzzleGameUI::learnHtml('/eve', 'amc_compute', $this->eve->id));
         $this->assertStringContainsString('no lesson by that name', PuzzleGameUI::learnHtml('/dean', 'amc_compute', $this->dean->id), 'not a 4th grader\'s');
         $this->assertStringContainsString('no lesson by that name', PuzzleGameUI::learnHtml('/eve', 'amc_mixed_1', $this->eve->id));

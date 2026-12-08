@@ -75,9 +75,14 @@ The Puzzle Game has a curriculum for each stretch of grades
 | `g4` | K to 5 | "Grade 4 puzzles": the 20 levels described above | `PuzzleGameSkills` |
 | `amc` | 6 to 8 | "AMC 8–10": problems in the style of the AMC 8 and AMC 10 | `AmcSkills`, `AmcLessons` |
 
-- A student sees and plays only their own grade's curriculum. A teacher, an
-  admin and a guest may open any (`PuzzleGameManagement::curriculaFor()`),
-  and get a row of links to switch. `PuzzleGameManagement::start()` enforces it.
+- A class can be given a curriculum on its edit page (Admin → Classes →
+  Edit, `classes.curriculum`, migration 010): its students then get that one
+  whatever grade is on their accounts, and a teacher looking at that class
+  (on its address) starts on it. Left at "By each student's grade", the
+  grade on each account decides, as above.
+- A student sees and plays only their own curriculum. A teacher, an admin
+  and a guest may open any (`PuzzleGameManagement::curriculaFor()`), and get
+  a row of links to switch. `PuzzleGameManagement::start()` enforces it.
 - Progress, level boards and trophies are per curriculum
   (`LightningManagement::puzzleGameProgress($userId, $curriculum)`). When a
   student's grade changes they start the new curriculum at its first level;
@@ -94,20 +99,20 @@ Every problem is our own, in the style of the contests; none is copied.
 - **Stages.** The levels are in stages, each pitched like a stretch of the
   tests (`AmcSkills::STAGES`: Foundations = AMC 8 questions 1 to 10, Core =
   11 to 20, Challenge = AMC 8 questions 21 to 25 and AMC 10 questions 1 to
-  10; Advanced and Expert are still to be written). Within a stage the levels
-  open in order.
+  10, Advanced = AMC 10 questions 11 to 20; Expert is still to be written).
+  **Every level of every stage is open from the start**
+  (`AmcSkills::applyStages()`): the stages are an order to work in and a
+  measure of difficulty, not a lock. "Current" is simply the first level not
+  done.
 - **Banks.** A level marked `'bank' => true` has no `gen_...()`: its
   questions are written out in `AmcBanks::BANKS` (`www/lib/AmcBanks.php`),
   for the kinds of hard question a pattern cannot make, including the "two
   topics at once" levels. To add a question, add a line there, having worked
   the answer out by two different routes: nothing checks a bank answer. A
   student replaying a bank level meets the same questions again.
-- **Mixed sets and skipping ahead.** A stage ends with a mixed set
-  (`'mixed' => true`): problems drawn from all the stage's levels, with five
-  answers to choose from as on the real test (`AmcSkills::choicesFor()`) and
-  one try at each. Every mixed set is open from the start, and passing one
-  opens the next stage, so a strong student need not clear every level
-  (`AmcSkills::applyStages()`).
+- **Mixed sets.** A stage ends with a mixed set (`'mixed' => true`):
+  problems drawn from all the stage's levels, with five answers to choose
+  from as on the real test (`AmcSkills::choicesFor()`) and one try at each.
 - **Lessons.** Every level but the mixed sets has a "Learn this skill" page
   (`/puzzle-game/learn/?skill=...`, `AmcLessons`), open to guests too.
 - **Keys** start with `amc_` (`AmcSkills::PREFIX`); times are saved in
