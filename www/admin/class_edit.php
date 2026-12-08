@@ -5,6 +5,7 @@
 require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/ClassManagement.php';
 require_once __DIR__ . '/../lib/SiteResolver.php';
+require_once __DIR__ . '/../lib/PuzzleGameSkills.php';
 Application::init();
 require_admin();
 
@@ -51,6 +52,15 @@ header_html($isNew ? 'Add a class' : 'Edit ' . $class['name']);
     </label>
     <label>Class code <span class="hint">letters and digits, at least 3. It is also the class's address: code HACKLEY1 is at hackley1.<?=h($main)?><?= $isNew ? '. Leave it empty to make one from the name' : '' ?></span>
       <input type="text" name="code" value="<?=h($code)?>" maxlength="<?= ClassManagement::MAX_CODE_CHARS ?>" <?= $isNew ? '' : 'required' ?> autocapitalize="characters" spellcheck="false" style="max-width:260px">
+    </label>
+    <?php $curriculum = (string)($_GET['curriculum'] ?? ($class['curriculum'] ?? '')); ?>
+    <label>Puzzle Game <span class="hint">which puzzles this class's students get. "By each student's grade" looks at the grade on each account (K to 5: Grade 4 puzzles; 6 and up: AMC 8–10)</span>
+      <select name="curriculum" style="max-width:320px">
+        <option value="" <?= $curriculum === '' ? 'selected' : '' ?>>By each student's grade</option>
+        <?php foreach (PuzzleGameSkills::CURRICULA as $cid => $c): ?>
+          <option value="<?=h($cid)?>" <?= $curriculum === $cid ? 'selected' : '' ?>><?=h($c['title'])?></option>
+        <?php endforeach; ?>
+      </select>
     </label>
     <?php if ($host !== ''): ?>
       <p class="small">Its address now: <a href="https://<?=h($host)?>/"><?=h($host)?></a>. Changing the code changes the address, and links to the old one stop working, so tell the class if you do.</p>

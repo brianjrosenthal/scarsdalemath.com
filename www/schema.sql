@@ -96,7 +96,8 @@ INSERT IGNORE INTO schema_migrations (filename) VALUES
   ('006_lightning_rounds.sql'),
   ('007_classes.sql'),
   ('008_site_names_per_class.sql'),
-  ('009_class_teachers.sql');
+  ('009_class_teachers.sql'),
+  ('010_class_curriculum.sql');
 
 -- ===== Sites =====
 -- One public puzzle site per user: its branding and About page, the slug that
@@ -235,6 +236,7 @@ CREATE TABLE classes (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(60) NOT NULL UNIQUE,
   code VARCHAR(20) NOT NULL UNIQUE COMMENT 'The class code: capital letters and digits. Picked from a list on the login form for now.',
+  curriculum VARCHAR(20) NOT NULL DEFAULT '' COMMENT 'Puzzle Game curriculum for the class (PuzzleGameSkills::CURRICULA); empty = by each student''s grade',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 

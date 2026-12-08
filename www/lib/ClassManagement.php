@@ -420,7 +420,12 @@ final class ClassManagement {
         return $id;
     }
 
-    public static function update(?UserContext $ctx, int $id, string $name, string $code): void {
+    /**
+     * Change a class's name and code, and with $curriculum (not null) which
+     * Puzzle Game curriculum its students play: an id of
+     * PuzzleGameSkills::CURRICULA, or '' for "by each student's grade".
+     */
+    public static function update(?UserContext $ctx, int $id, string $name, string $code, ?string $curriculum = null): void {
         self::assertAdmin($ctx);
         if (self::findById($id) === null) {
             throw new InvalidArgumentException('That class is not there any more.');
@@ -428,9 +433,33 @@ final class ClassManagement {
         $name = self::cleanName($name);
         $code = self::cleanCode(trim($code), $name);
         self::assertFree($name, $code, $id);
+        require_once __DIR__ . '/PuzzleGameSkills.php';
+        if ($curriculum !== null && $curriculum !== '' && !PuzzleGameSkills::isCurriculum($curriculum)) {
+            throw new InvalidArgumentException('That is not one of the Puzzle Game\'s curricula.');
+        }
         $st = self::pdo()->prepare('UPDATE classes SET name = ?, code = ? WHERE id = ?');
         $st->execute([$name, $code, $id]);
         self::log($ctx, 'class.update', ['class_id' => $id, 'name' => $name, 'code' => $code]);
+        if ($curriculum !== null && $curriculum !== self::curriculumOf($id)) {
+            try {
+                $st = self::pdo()->prepare('UPDATE classes SET curriculum = ? WHERE id = ?');
+                $st->execute([$curriculum, $id]);
+            } catch (\PDOException $e) {
+                throw new InvalidArgumentException('Choosing a class\'s puzzles needs a database update: apply 010_class_curriculum.sql under Admin → Migrations.');
+            }
+            self::forget();
+            self::log($ctx, 'class.set_curriculum', ['class_id' => $id, 'curriculum' => $curriculum]);
+        }
+    }
+
+    /**
+     * The Puzzle Game curriculum a class has been given ('g4', 'amc'), or ''
+     * when it goes by each student's own grade (also before migration 010,
+     * and for no class).
+     */
+    public static function curriculumOf(?int $classId): string {
+        $class = $classId !== null ? self::findById($classId) : null;
+        return $class !== null ? (string)($class['curriculum'] ?? '') : '';
     }
 
     /** Delete a class that has nobody in it and nobody teaching it. */

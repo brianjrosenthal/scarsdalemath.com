@@ -12,9 +12,9 @@ require_once __DIR__ . '/AmcBanks.php';
  * The levels are in STAGES, each pitched like a stretch of the tests
  * (Foundations = AMC 8 questions 1-10, Core = 11-20, ...). A stage ends with
  * a "mixed set": problems drawn from all the stage's levels, with five
- * answers to choose from as on the real test and one try at each. Within a
- * stage the levels open in order; a stage's mixed set can be tried at any
- * time, and passing it opens the next stage (applyStages()).
+ * answers to choose from as on the real test and one try at each. The
+ * levels of a stage can be played in any order; a stage's mixed set can be
+ * tried at any time, and passing it opens the next stage (applyStages()).
  *
  * Problems are made by gen_{key without the prefix}() from patterns, as in
  * PuzzleGameSkills, whose helpers and dice these use. A puzzle is the same
@@ -284,7 +284,8 @@ final class AmcSkills {
      *   - Every mixed set is open: passing one opens the stage after it, so
      *     someone strong can skip ahead.
      *   - A stage is open when it is the first, or the mixed set before it is
-     *     done. In an open stage the first level not done is open.
+     *     done. Every level of an open stage is open: they can be played in
+     *     any order.
      * 'current' is where to go next: the first level not done in the
      * furthest open stage (its mixed set, once all the others are done).
      */
@@ -304,12 +305,10 @@ final class AmcSkills {
         foreach ($keys as $i => $key) {
             $skill = self::SKILLS[$key];
             $stage = $skill['stage'];
-            $open = $done[$key] || !empty($skill['mixed']);
             if (!$done[$key] && !isset($firstNotDone[$stage])) {
                 $firstNotDone[$stage] = $i;
-                $open = $open || $stageOpen[$stage];
             }
-            $progress['levels'][$i]['open'] = $open;
+            $progress['levels'][$i]['open'] = $done[$key] || !empty($skill['mixed']) || $stageOpen[$stage];
         }
         foreach (array_keys(self::STAGES) as $stage) {
             if ($stageOpen[$stage] && isset($firstNotDone[$stage])) {

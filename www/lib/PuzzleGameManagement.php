@@ -46,8 +46,11 @@ final class PuzzleGameManagement {
     private const STORE_KEY = 'puzzle_game_round';
 
     /**
-     * The curricula a person may open, their own grade's first: a student
-     * only that one; a teacher, an admin and a guest ($user null) all of them.
+     * The curricula a person may open, their own first: a student only that
+     * one; a teacher, an admin and a guest ($user null) all of them. "Their
+     * own" is the curriculum their class has been given
+     * (ClassManagement::curriculumOf, set on the class's edit page), and
+     * failing that the one for the grade on their account.
      * @param ?array $user a users row
      * @return string[] curriculum ids
      */
@@ -58,10 +61,20 @@ final class PuzzleGameManagement {
         if ($user === null) {
             return $all;
         }
-        $own = PuzzleGameSkills::curriculumForGrade(UserManagement::gradeOf($user));
-        if (empty($user['is_admin']) && !ClassManagement::isTeacher((int)$user['id'])) {
-            return [$own];
+        $byGrade = PuzzleGameSkills::curriculumForGrade(UserManagement::gradeOf($user));
+        $userId = (int)$user['id'];
+        if (empty($user['is_admin']) && !ClassManagement::isTeacher($userId)) {
+            // A student: the one their class has been given, else the one for the grade on their account.
+            $ofClass = ClassManagement::curriculumOf(ClassManagement::classIdOf($userId));
+            return [PuzzleGameSkills::isCurriculum($ofClass) ? $ofClass : $byGrade];
         }
+        // A teacher or an admin: any of them, starting with the one of the class they are looking at
+        // (the class whose address they are on), when that class has been given one.
+        $signedIn = UserContext::getLoggedInUserContext();
+        $ofClass = $signedIn !== null && $signedIn->id === $userId
+            ? ClassManagement::curriculumOf(ClassManagement::viewingClassId())
+            : ClassManagement::curriculumOf(ClassManagement::classIdOf($userId));
+        $own = PuzzleGameSkills::isCurriculum($ofClass) ? $ofClass : $byGrade;
         return array_values(array_unique(array_merge([$own], $all)));
     }
 

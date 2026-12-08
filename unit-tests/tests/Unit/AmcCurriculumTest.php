@@ -481,31 +481,32 @@ final class AmcCurriculumTest extends TestCase
     {
         $levels = AmcSkills::levels();
         $stage2First = array_search('amc_percent_change', $levels, true);
+        $stage1 = array_keys(array_filter(AmcSkills::SKILLS, static fn(array $k): bool => $k['stage'] === 1));
         $progress = LightningManagement::puzzleGameProgress($this->eve->id, 'amc');
         $open = array_column(array_filter($progress['levels'], static fn(array $l): bool => $l['open']), 'skill');
-        $this->assertSame(['amc_compute', 'amc_mixed_1', 'amc_mixed_2', 'amc_mixed_3'], $open, 'the first level, and every mixed set');
+        $this->assertSame(array_merge($stage1, ['amc_mixed_2', 'amc_mixed_3']), $open, 'all of the first stage, and every mixed set');
         $this->assertSame(1, $progress['current']);
 
-        // Inside a stage the levels open one after another.
+        // Inside an open stage the levels can be played in any order; a later stage is shut.
         $store = [];
-        foreach (['amc_fractions', 'amc_percent_change'] as $shut) {
-            try {
-                PuzzleGameManagement::start($this->eve, $shut, $store, 1000.0);
-                $this->fail("$shut was not open");
-            } catch (InvalidArgumentException $e) {
-                $this->assertSame('That level is not open yet.', $e->getMessage());
-            }
+        try {
+            PuzzleGameManagement::start($this->eve, 'amc_percent_change', $store, 1000.0);
+            $this->fail('stage 2 was not open');
+        } catch (InvalidArgumentException $e) {
+            $this->assertSame('That level is not open yet.', $e->getMessage());
         }
-        $this->assertSame(['amc_first'], array_column($this->play($this->eve, 'amc_compute')['trophies'], 'key'));
+        $this->assertSame(['amc_first'], array_column($this->play($this->eve, 'amc_angles')['trophies'], 'key'));
         $progress = LightningManagement::puzzleGameProgress($this->eve->id, 'amc');
-        $this->assertSame([true, true, false], [$progress['levels'][0]['open'], $progress['levels'][1]['open'], $progress['levels'][2]['open']]);
-        $this->assertSame(2, $progress['current']);
+        $this->assertSame(1, $progress['current'], 'the first one not done, whatever was played');
+        $this->play($this->eve, 'amc_compute');
+        $this->assertSame(2, LightningManagement::puzzleGameProgress($this->eve->id, 'amc')['current']);
 
-        // Passing a stage's mixed set opens the next stage, without the levels in between.
+        // Passing a stage's mixed set opens the whole of the next stage, without the levels in between.
         $this->play($this->eve, 'amc_mixed_1');
         $progress = LightningManagement::puzzleGameProgress($this->eve->id, 'amc');
         $this->assertTrue($progress['levels'][$stage2First]['open']);
-        $this->assertFalse($progress['levels'][$stage2First + 1]['open']);
+        $this->assertTrue($progress['levels'][$stage2First + 5]['open']);
+        $this->assertFalse($progress['levels'][array_search('amc_multi_step', $levels, true)]['open'], 'stage 3 waits for the mixed set of stage 2');
         $this->assertTrue($progress['levels'][1]['open'], 'the stage skipped is still there to do');
         $this->assertSame($stage2First + 1, $progress['current'], 'on to the furthest open stage');
         $this->play($this->eve, 'amc_percent_change');
@@ -525,7 +526,7 @@ final class AmcCurriculumTest extends TestCase
 
         // Its counts and trophies are its own; the grade 4 game's are untouched.
         $counts = TrophyManagement::countsFor($this->eve->id);
-        $this->assertSame([3, count(AmcSkills::SKILLS), 2, 14, 1, 0, 0, 0], [
+        $this->assertSame([4, count(AmcSkills::SKILLS), 3, 14, 1, 0, 0, 0], [
             $counts['amc_levels'], $counts['amc_levels_of'], $counts['amc_stage_1'], $counts['amc_stage_1_of'], $counts['amc_stage_2'],
             $counts['pzgame_levels'], $counts['lightning_rounds'], $counts['algebra_levels'],
         ]);
@@ -560,6 +561,42 @@ final class AmcCurriculumTest extends TestCase
         PuzzleGameManagement::start($this->dean, 'amc_compute', $store, 1000.0);
     }
 
+    public function testAClassCanBeGivenACurriculumWhateverGradeIsOnEachAccount(): void
+    {
+        $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
+        $class = ClassManagement::create($this->admin, 'Grade 8 Math', 'GRADE8');
+        ClassManagement::move($this->admin, $this->dean->id, $class);                // Dean's account says 4th grade
+        $this->assertSame('', ClassManagement::curriculumOf($class));
+        $this->assertSame(['g4'], PuzzleGameManagement::curriculaFor($user($this->dean)));
+
+        ClassManagement::update($this->admin, $class, 'Grade 8 Math', 'GRADE8', 'amc');
+        $this->assertSame('amc', ClassManagement::curriculumOf($class));
+        $this->assertSame(['amc'], PuzzleGameManagement::curriculaFor($user($this->dean)), 'the class decides');
+        $this->assertStringContainsString('<b>AMC 8–10.</b>', PuzzleGameUI::gameHtml('', $this->dean->id));
+        $store = [];
+        PuzzleGameManagement::start($this->dean, 'amc_compute', $store, 1000.0);
+        // Eve is an 8th grader in no class: still by her grade. A teacher of the class starts on its curriculum.
+        $this->assertSame(['amc'], PuzzleGameManagement::curriculaFor($user($this->eve)));
+        $teacher = test_seed_user('kim@example.com', 'Kim');
+        ClassManagement::move($this->admin, $teacher->id, $class, true);
+        $this->assertSame(['amc', 'g4'], PuzzleGameManagement::curriculaFor($user($teacher)));
+
+        // Back to "by each student's grade"; not a made-up curriculum; and only an admin.
+        ClassManagement::update($this->admin, $class, 'Grade 8 Math', 'GRADE8', '');
+        $this->assertSame(['g4'], PuzzleGameManagement::curriculaFor($user($this->dean)));
+        ClassManagement::update($this->admin, $class, 'Grade 8 Maths', 'GRADE8');
+        $this->assertSame('', ClassManagement::curriculumOf($class), 'left alone when it is not given');
+        foreach ([[$this->admin, 'calculus'], [$teacher, 'amc']] as [$who, $curriculum]) {
+            try {
+                ClassManagement::update($who, $class, 'Grade 8 Math', 'GRADE8', $curriculum);
+                $this->fail('that should have been refused');
+            } catch (InvalidArgumentException | RuntimeException $e) {
+            }
+        }
+        $this->assertSame('', ClassManagement::curriculumOf($class));
+        $this->assertSame('Grade 8 Maths', ClassManagement::findById($class)['name'], 'nothing was changed by the refused tries');
+    }
+
     public function testThePagesAreOfTheViewersCurriculum(): void
     {
         // An 8th grader: AMC 8–10, in stages, with lessons; nothing of the grade 4 game, and no way to switch.
@@ -572,7 +609,7 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringContainsString('Mixed set: Foundations', $map);
         $this->assertStringNotContainsString('Venn diagrams', $map);
         $this->assertStringNotContainsString('pg-sets', $map);
-        $this->assertSame(count(AmcSkills::SKILLS) - 1 - count(AmcSkills::STAGES), substr_count($map, 'Not open yet'));
+        $this->assertSame(count(array_filter(AmcSkills::SKILLS, static fn(array $k): bool => $k['stage'] > 1 && empty($k['mixed']))), substr_count($map, 'Not open yet'), 'the later stages, but for their mixed sets');
         $this->assertStringContainsString('<b>AMC 8–10.</b>', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 0, 'g4'), 'asking for another grade\'s changes nothing');
         $this->assertStringContainsString('<b>Grade 4 puzzles.</b>', PuzzleGameUI::gameHtml('/dean', $this->dean->id, 0, 'amc'));
 
@@ -585,7 +622,8 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringContainsString('<h1>Level 14: Mixed set: Foundations</h1>', $mixed);
         $this->assertStringContainsString('five answers to choose from', $mixed);
         $this->assertStringNotContainsString('Learn this skill', $mixed);
-        $this->assertStringContainsString('is not open yet', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 3));
+        $this->assertStringContainsString('<h1>Level 3: Percents</h1>', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 3), 'any level of an open stage');
+        $this->assertStringContainsString('is not open yet', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 20));
 
         $lesson = PuzzleGameUI::learnHtml('/eve', 'amc_divisors', $this->eve->id);
         $this->assertStringContainsString('<h1>Counting divisors</h1>', $lesson);

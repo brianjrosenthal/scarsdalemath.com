@@ -21,11 +21,14 @@ try {
     switch ($action) {
         case 'create':
             $id = ClassManagement::create($ctx, $name, $code);
+            if (is_string($_POST['curriculum'] ?? null) && $_POST['curriculum'] !== '') {
+                ClassManagement::update($ctx, $id, $name, (string)ClassManagement::findById($id)['code'], $_POST['curriculum']);
+            }
             // On to the new class's own page, to add its teacher and students.
             header('Location: /manage/class.php?class_id=' . $id . '&msg=' . urlencode('Class added. Add its teacher and students here.'));
             exit;
         case 'update':
-            ClassManagement::update($ctx, $id, $name, $code);
+            ClassManagement::update($ctx, $id, $name, $code, is_string($_POST['curriculum'] ?? null) ? $_POST['curriculum'] : null);
             header('Location: /admin/classes.php?msg=' . urlencode('Class saved.'));
             exit;
         case 'delete':
@@ -37,7 +40,7 @@ try {
     }
 } catch (Throwable $e) {
     // Back to the form it came from, with what was typed.
-    $back = $action === 'delete' ? ['id' => $id] : array_filter(['id' => $id ?: null, 'name' => $name, 'code' => $code], static fn($v) => $v !== null);
+    $back = $action === 'delete' ? ['id' => $id] : array_filter(['id' => $id ?: null, 'name' => $name, 'code' => $code, 'curriculum' => is_string($_POST['curriculum'] ?? null) ? $_POST['curriculum'] : null], static fn($v) => $v !== null);
     header('Location: /admin/class_edit.php?' . http_build_query($back + ['err' => $e->getMessage()]));
 }
 exit;
