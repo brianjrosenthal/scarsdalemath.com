@@ -14,6 +14,7 @@ require_once __DIR__ . '/LeaderboardManagement.php';
 require_once __DIR__ . '/TeamManagement.php';
 require_once __DIR__ . '/PuzzleGenerationManagement.php';
 require_once __DIR__ . '/UserManagement.php';
+require_once __DIR__ . '/ClassManagement.php';
 require_once __DIR__ . '/Avatars.php';
 require_once __DIR__ . '/LightningUI.php';
 require_once __DIR__ . '/AlgebraUI.php';
@@ -26,6 +27,9 @@ require_once __DIR__ . '/PuzzleGameUI.php';
  * HTML so the same markup can be reused across pages.
  */
 final class SiteUI {
+
+    /** The grades whose students are shown the way to Algebra (see algebraOffered()). */
+    public const ALGEBRA_GRADES = [4, 5, 6];
 
     private static function h($s): string {
         return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8');
@@ -501,6 +505,9 @@ final class SiteUI {
             'lightning' => ['Lightning Practice', SiteResolver::lightningLeaderboardUrl($basePath)],
             'everyone' => ['Individual Puzzles', SiteResolver::puzzleLeaderboardUrl($basePath)],
         ];
+        if ($current !== 'algebra' && !self::algebraOffered()) {
+            unset($tabs['algebra']);
+        }
         if (TeamManagement::hasTeams()) {
             $tabs['teams'] = ['Team Leaderboard', SiteResolver::teamLeaderboardUrl($basePath)];
         }
@@ -594,10 +601,31 @@ final class SiteUI {
      * everyone's sites. (A <details>, so it opens without JavaScript; main.js
      * closes it on a click elsewhere.)
      */
+    /**
+     * Whether the person looking is shown the way to Algebra (the header link and the "Algebra Levels" board):
+     * a student is only if the grade on their account is one of ALGEBRA_GRADES and their class has not been
+     * given the AMC curriculum (which says more about them than a grade nobody set). Teachers, admins and
+     * guests always are. The pages themselves stay open to everyone: this only hides the links.
+     */
+    public static function algebraOffered(): bool {
+        $user = current_user();
+        if (!$user || !empty($user['is_admin'])) {
+            return true;
+        }
+        $userId = (int)$user['id'];
+        if (ClassManagement::isTeacher($userId)) {
+            return true;
+        }
+        if (ClassManagement::curriculumOf(ClassManagement::classIdOf($userId)) === 'amc') {
+            return false;
+        }
+        return in_array(UserManagement::gradeOf($user), self::ALGEBRA_GRADES, true);
+    }
+
     private static function gamesNavHtml(string $basePath, string $puzzlesUrl): string {
         return '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills Game</a>'
              . '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzle Game</a>'
-             . '<a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Algebra Game</a>'
+             . (self::algebraOffered() ? '<a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Algebra Game</a>' : '')
              . '<details class="nav-menu"><summary>Practice</summary><div class="nav-menu-list">'
              . '<a href="' . self::h($puzzlesUrl) . '">Puzzle Practice</a>'
              . '<a href="' . self::h(SiteResolver::lightningUrl($basePath)) . '">Lightning Skills Practice</a>'
