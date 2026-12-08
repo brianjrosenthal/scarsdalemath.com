@@ -146,22 +146,22 @@ final class SixthGradePuzzles {
             case 1:
                 $a = self::r(25, 95);
                 $b = self::r(25, 150 - $a);
-                return self::whole('triangle', "Two angles of a triangle are $a° and $b°. How many degrees is the third angle?", 180 - $a - $b);
+                return self::whole('triangle', "Two angles of a triangle are {$a}° and {$b}°. How many degrees is the third angle?", 180 - $a - $b);
             case 2:
                 $base = self::r(25, 80);
                 return self::r(1, 2) === 1
                     ? self::whole('isosceles', 'An isosceles triangle has a top angle of ' . (180 - 2 * $base) . '°. How many degrees is each of its two equal angles?', $base)
-                    : self::whole('isosceles', "The two equal angles of an isosceles triangle are $base° each. How many degrees is the third angle?", 180 - 2 * $base);
+                    : self::whole('isosceles', "The two equal angles of an isosceles triangle are {$base}° each. How many degrees is the third angle?", 180 - 2 * $base);
             case 3:
                 if (self::r(1, 2) === 1) {
                     $a = self::r(20, 80);
                     $b = self::r(20, 70);
-                    return self::whole('line', "Three angles fit together along a straight line. Two of them are $a° and $b°. How many degrees is the third?", 180 - $a - $b);
+                    return self::whole('line', "Three angles fit together along a straight line. Two of them are {$a}° and {$b}°. How many degrees is the third?", 180 - $a - $b);
                 }
                 $a = self::r(60, 130);
                 $b = self::r(60, 120);
                 $c = self::r(40, 90);
-                return self::whole('point', "Four angles fit together all the way around a point. Three of them are $a°, $b° and $c°. How many degrees is the fourth?", 360 - $a - $b - $c);
+                return self::whole('point', "Four angles fit together all the way around a point. Three of them are {$a}°, {$b}° and {$c}°. How many degrees is the fourth?", 360 - $a - $b - $c);
             case 4:
                 $n = self::r(4, 10);
                 return self::whole('polygon sum', "How many degrees do the inside angles of a polygon with $n sides add up to?", ($n - 2) * 180);
@@ -171,7 +171,7 @@ final class SixthGradePuzzles {
             default:
                 $a = self::r(30, 70);
                 $b = self::r(30, 70);
-                return self::whole('outside', "Two angles of the triangle are $a° and $b°. One side is carried on past the third corner, as shown. How many degrees is the angle marked \"?\"", $a + $b)
+                return self::whole('outside', "Two angles of the triangle are {$a}° and {$b}°. One side is carried on past the third corner, as shown. How many degrees is the angle marked \"?\"", $a + $b)
                      + ['figure' => AmcFigures::exteriorAngle($a, $b)];
         }
     }

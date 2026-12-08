@@ -1,6 +1,6 @@
 # The Puzzle Game
 
-A game of 20 levels at `/puzzle-game/` on every site: one level for each kind
+A game of 22 levels at `/puzzle-game/` on every site: one level for each kind
 of fourth-grade puzzle (the topics of `PuzzleGenerationManagement::TOPICS`,
 less the arithmetic shortcuts, which the lightning game covers). A guest on
 the main host may play any level; nothing of theirs is saved.
@@ -72,7 +72,8 @@ The Puzzle Game has a curriculum for each stretch of grades
 
 | id | Grades | What | Where |
 |---|---|---|---|
-| `g4` | K to 5 | "Grade 4 puzzles": the 20 levels described above | `PuzzleGameSkills` |
+| `g4` | K, 2 to 6 | "4th–6th Grade Puzzles": the 22 levels described above (Percents and Ratios were added for the upper grades) | `PuzzleGameSkills` |
+| `g6` | offered to 6 and up, beside their own | "6th Grade Puzzles": the bridge to AMC 8–10, see below | `SixthGradePuzzles` |
 | `amc` | 6 to 8 | "AMC 8–10": problems in the style of the AMC 8 and AMC 10 | `AmcSkills`, `AmcLessons` |
 
 - A class can be given a curriculum on its edit page (Admin → Classes →
@@ -119,7 +120,7 @@ Every problem is our own, in the style of the contests; none is copied.
   there is one (`PuzzleGameSkills::unseenPuzzle()`): a problem's pattern is
   its `'kind'` if it names one (Clever computation names twelve), else the
   shape of its wording with the numbers and names taken out (`shapeOf()`).
-  This holds for the Grade 4 puzzles too. A level whose rounds feel samey
+  This holds for the 4th–6th Grade Puzzles too. A level whose rounds feel samey
   needs more patterns in its `gen_...()`.
 - **Lessons.** Every level but the mixed sets has a "Learn this skill" page
   (`/puzzle-game/learn/?skill=...`, `AmcLessons`), open to guests too.
@@ -173,4 +174,31 @@ set on the curriculum (`'goal'`, `'penalty_ms'`, `'tries'`, `'young'`):
 A guest is offered it among the sets on `/puzzle-game/`. The first grade
 Lightning game is a separate thing: see "First Grade Lightning" in
 `docs/algebra.md`.
+
+## 6th Grade Puzzles: the bridge
+
+`g6` (`www/lib/SixthGradePuzzles.php`, keys start `g6_`) holds what the 4th–6th
+Grade Puzzles do not teach and AMC 8–10 takes for granted. Eight levels, all
+open from the start (`'all_open'` on the curriculum, `isAllOpen()`):
+Probability, Angles, Solid shapes, Organized lists, Counting with a condition,
+Tables and graphs, a Challenge of hand-written problems (`CHALLENGES`; three
+right answers finish it, the level's own `'goal'`), and a Mixed set with five
+answers to choose from and one try (`AmcSkills::choicesFor()` makes the
+choices).
+
+- **Who gets it**: it is no grade's own set. A sixth grader has three sets,
+  in this order: the 4th–6th Grade Puzzles (their own), the 6th Grade Puzzles,
+  AMC 8–10. From seventh grade the own set is AMC 8–10 and the bridge is
+  there to go back to (`PuzzleGameSkills::ALSO_FOR_GRADE`,
+  `curriculaForGrade()`). A student with more than one set gets the buttons
+  that switch between them; teachers and admins still do not
+  (`CURRICULUM_BUTTONS`). A class given a curriculum has only that one.
+- **Charts** (`SixthGradeFigures`: bar chart, table, pictograph) are exact, so
+  the puzzle says `'exact' => true` and the page leaves out "A sketch: not
+  drawn to scale".
+- **Tests**: `SixthGradePuzzlesTest` counts every pattern-made problem out
+  again (every roll of the dice, every cube of the block, every order of the
+  line), reads the charts back from their `data-g6` marks, and re-counts the
+  challenges that can be counted. A new hand-written challenge must still be
+  worked out twice.
 
