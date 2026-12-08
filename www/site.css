@@ -377,20 +377,13 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .front-bolt, .front-dragon, .front-unicorn, .front-sky i { animation: none; } }
 
 .front-buttons { display: grid; gap: 1.1rem; margin: 1.4rem 0 3rem; }
-/* Five buttons: two wide ones (the puzzles) above three (lightning and algebra). */
-@media (min-width: 46rem) {
-  .front-buttons { grid-template-columns: repeat(6, 1fr); }
-  .front-buttons a { grid-column: span 2; }
-  .front-buttons .front-puzzles, .front-buttons .front-puzzle-game { grid-column: span 3; }
-}
+@media (min-width: 46rem) { .front-buttons { grid-template-columns: repeat(3, 1fr); } }
 .front-buttons a { display: flex; flex-direction: column; align-items: center; gap: .3rem; text-decoration: none; text-align: center; padding: 1.4rem 1.1rem 1.6rem; border-radius: 1.3rem; color: #fff; box-shadow: 0 .35rem 0 rgba(0, 0, 0, .28); transition: transform .12s, box-shadow .12s; }
 .front-buttons a:hover, .front-buttons a:focus-visible { color: #fff; transform: translateY(-.25rem); box-shadow: 0 .6rem 0 rgba(0, 0, 0, .28); }
 .front-buttons a:active { transform: translateY(.15rem); box-shadow: 0 .15rem 0 rgba(0, 0, 0, .28); }
-.front-buttons .front-puzzles { background: linear-gradient(160deg, #1f8a5b, #14613f); }
 .front-buttons .front-game { background: linear-gradient(160deg, #6a3fd0, #3f2496); }
-.front-buttons .front-practice { background: linear-gradient(160deg, #c2410c, #96300a); }
 .front-buttons .front-algebra { background: linear-gradient(160deg, #0e7490, #0b4f63); }
-.front-buttons .front-puzzle-game { background: linear-gradient(160deg, #be185d, #8a1145); }
+.front-buttons .front-puzzle-game { background: linear-gradient(160deg, #1f8a5b, #14613f); }
 .front-buttons em { font-style: normal; font-size: 2.8rem; line-height: 1.1; }
 .front-buttons b { font-family: 'DM Serif Text', Georgia, serif; font-weight: 400; font-size: clamp(1.6rem, 5vw, 2rem); line-height: 1.15; }
 .front-buttons span { font-size: 1.02rem; opacity: .95; }

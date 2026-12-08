@@ -635,8 +635,9 @@ final class SiteUI {
     }
 
     /**
-     * The main site's front page: just five big buttons, to the puzzles (the
-     * list of everyone's sites), the Puzzle Game, the lightning game, lightning practice and Algebra.
+     * The main site's front page: just three big buttons, to the three games:
+     * "Lightning Math" (the Lightning Skills Game), "Puzzle Math" (the Puzzle Game) and "Algebra".
+     * Practice (the children's puzzle sites, lightning practice) is reached from the header of any game page.
      * No links in the header: the buttons are the page.
      */
     public static function frontPage(): void {
@@ -654,10 +655,8 @@ final class SiteUI {
            . '<h1>' . self::h($appTitle) . '</h1>'
            . '<p class="front-tagline">A scoop of puzzles. A bolt of lightning.</p></div>';
         echo '<nav class="front-buttons" aria-label="Where to go">'
-           . '<a class="front-puzzles" href="/puzzles/"><em aria-hidden="true">🧩</em><b>Puzzles</b><span>Solve puzzles written for kids, and get your own.</span></a>'
-           . '<a class="front-puzzle-game" href="' . self::h(SiteResolver::puzzleGameUrl('')) . '"><em aria-hidden="true">🎯</em><b>Puzzle Game</b><span>A new kind of puzzle on every level.</span></a>'
-           . '<a class="front-game" href="' . self::h(SiteResolver::lightningGameUrl('')) . '"><em aria-hidden="true">⚡</em><b>Lightning Skills Game</b><span>Learn the tricks one level at a time.</span></a>'
-           . '<a class="front-practice" href="' . self::h(SiteResolver::lightningUrl('')) . '"><em aria-hidden="true">⏱️</em><b>Lightning Skills Practice</b><span>Pick any skills and race the clock.</span></a>'
+           . '<a class="front-game" href="' . self::h(SiteResolver::lightningGameUrl('')) . '"><em aria-hidden="true">⚡</em><b>Lightning Math</b><span>Learn the tricks one level at a time.</span></a>'
+           . '<a class="front-puzzle-game" href="' . self::h(SiteResolver::puzzleGameUrl('')) . '"><em aria-hidden="true">🧩</em><b>Puzzle Math</b><span>A new kind of puzzle on every level.</span></a>'
            . '<a class="front-algebra" href="' . self::h(SiteResolver::algebraUrl('')) . '"><em aria-hidden="true">🧮</em><b>Algebra</b><span>From your first x to the quadratic formula.</span></a>'
            . '</nav>';
         echo '</main>';
