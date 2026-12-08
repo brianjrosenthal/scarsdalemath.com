@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/LightningSkills.php';
 require_once __DIR__ . '/AlgebraSkills.php';
+require_once __DIR__ . '/AlgebraCourses.php';
 require_once __DIR__ . '/fpdf/fpdf.php';
 
 /**
@@ -50,7 +51,7 @@ final class LightningWorksheet {
      * @param bool $withAnswers add the answers on a page of their own at the end
      */
     public static function pdf(string $skill, int $count, bool $withAnswers): string {
-        if (AlgebraSkills::isSkill($skill)) {
+        if (AlgebraCourses::isSkill($skill)) {
             return self::algebraPdf($skill, $count, $withAnswers);
         }
         if (!LightningSkills::isSkill($skill)) {
@@ -229,30 +230,33 @@ final class LightningWorksheet {
 
     /** Small raised characters, written with the ordinary ones at a smaller size. */
     private const RAISED = ['⁰' => '0', '¹' => '1', '²' => '2', '³' => '3', '⁴' => '4', '⁵' => '5', '⁶' => '6', '⁷' => '7', '⁸' => '8', '⁹' => '9', 'ⁿ' => 'n', '⁻' => '−'];
+    /** Small lowered characters (the base of a log), written the same way. */
+    private const LOWERED = ['₀' => '0', '₁' => '1', '₂' => '2', '₃' => '3', '₄' => '4', '₅' => '5', '₆' => '6', '₇' => '7', '₈' => '8', '₉' => '9', 'ₓ' => 'x'];
     /** Signs the fonts do not have, drawn with lines: the sign => its width, in font sizes. */
-    private const DRAWN = ['√' => 0.6, '→' => 1.0, '≥' => 0.6, '≤' => 0.6];
+    private const DRAWN = ['√' => 0.6, '→' => 1.0, '≥' => 0.6, '≤' => 0.6, 'π' => 0.62, 'Σ' => 0.66];
 
     /** The worksheet of an algebra level: what to know, the problems in boxes with room to work, and the answers. */
     private static function algebraPdf(string $skill, int $count, bool $withAnswers): string {
         $count = max(self::MIN_COUNT, min(self::MAX_COUNT, $count));
-        $about = AlgebraSkills::SKILLS[$skill];
-        $title = 'Level ' . AlgebraSkills::levelOf($skill) . ': ' . $about['title'];
+        $about = AlgebraCourses::info($skill);
+        $course = AlgebraCourses::name((string)AlgebraCourses::of($skill));
+        $title = 'Level ' . AlgebraCourses::levelOf($skill) . ': ' . $about['title'];
 
         $pdf = new LightningWorksheetPdf('P', 'mm', 'Letter');
-        $pdf->footerText = self::t('Algebra  ·  ' . $title);
-        $pdf->SetTitle(self::t('Algebra: ' . $about['title']));
+        $pdf->footerText = self::t($course . '  ·  ' . $title);
+        $pdf->SetTitle(self::t($course . ': ' . $about['title']));
         $pdf->SetMargins(self::MARGIN, 12, self::MARGIN);
         $pdf->SetAutoPageBreak(false);
         $pdf->AddPage();
 
-        self::titleBar($pdf, 'ALGEBRA', $title);
+        self::titleBar($pdf, strtoupper($course), $title);
         $pdf->SetFont('Helvetica', '', 11);
         $pdf->SetTextColor(...self::NAVY);
         $pdf->SetXY(self::MARGIN, 40);
         $pdf->Cell(self::WIDTH, 6, 'Name ______________________________        Date ______________', 0, 1);
         self::trickBox($pdf, $about['trick'], 'WHAT TO KNOW');
 
-        $problems = AlgebraSkills::problems($skill, $count);
+        $problems = AlgebraCourses::problems($skill, $count);
         self::heading($pdf, 'Your turn! No calculators.');
         self::algebraGrid($pdf, array_column($problems, 'prompt'));
         if ($withAnswers) {
@@ -305,7 +309,7 @@ final class LightningWorksheet {
 
     /**
      * A line of algebra cut into pieces that are each written one way:
-     * ['text', bytes for the font], ['raised', bytes], or ['drawn', the sign].
+     * ['text', bytes for the font], ['raised', bytes], ['lowered', bytes] or ['drawn', the sign].
      * @return array<int,array{0:string,1:string}>
      */
     private static function pieces(string $text): array {
@@ -315,8 +319,8 @@ final class LightningWorksheet {
                 $pieces[] = ['drawn', $char];
                 continue;
             }
-            $kind = isset(self::RAISED[$char]) ? 'raised' : 'text';
-            $bytes = self::t(self::RAISED[$char] ?? $char);
+            $kind = isset(self::RAISED[$char]) ? 'raised' : (isset(self::LOWERED[$char]) ? 'lowered' : 'text');
+            $bytes = self::t(self::RAISED[$char] ?? self::LOWERED[$char] ?? $char);
             if ($pieces !== [] && $pieces[count($pieces) - 1][0] === $kind) {
                 $pieces[count($pieces) - 1][1] .= $bytes;
             } else {
@@ -333,7 +337,7 @@ final class LightningWorksheet {
             if ($kind === 'drawn') {
                 $width += self::DRAWN[$what] * $size * 0.3528;
             } else {
-                $pdf->SetFont('Helvetica', $style, $kind === 'raised' ? $size * 0.62 : $size);
+                $pdf->SetFont('Helvetica', $style, $kind === 'text' ? $size : $size * 0.62);
                 $width += $pdf->GetStringWidth($what);
             }
         }
@@ -346,9 +350,9 @@ final class LightningWorksheet {
         $pdf->SetDrawColor(...self::NAVY);
         $pdf->SetLineWidth($em * ($style === 'B' ? 0.085 : 0.06));
         foreach (self::pieces($text) as [$kind, $what]) {
-            if ($kind === 'text' || $kind === 'raised') {
-                $pdf->SetFont('Helvetica', $style, $kind === 'raised' ? $size * 0.62 : $size);
-                $pdf->Text($x, $kind === 'raised' ? $y - $em * 0.36 : $y, $what);
+            if ($kind !== 'drawn') {
+                $pdf->SetFont('Helvetica', $style, $kind === 'text' ? $size : $size * 0.62);
+                $pdf->Text($x, $kind === 'raised' ? $y - $em * 0.36 : ($kind === 'lowered' ? $y + $em * 0.16 : $y), $what);
                 $x += $pdf->GetStringWidth($what);
                 continue;
             }
@@ -365,6 +369,14 @@ final class LightningWorksheet {
                 case '→':
                     $stroke([[0.08, 0.30], [0.92, 0.30]]);
                     $stroke([[0.72, 0.46], [0.92, 0.30], [0.72, 0.14]]);
+                    break;
+                case 'π':
+                    $stroke([[0.06, 0.44], [0.12, 0.50], [0.56, 0.50]]);
+                    $stroke([[0.22, 0.50], [0.18, 0.0]]);
+                    $stroke([[0.42, 0.50], [0.42, 0.06], [0.48, 0.0], [0.54, 0.04]]);
+                    break;
+                case 'Σ':
+                    $stroke([[0.56, 0.60], [0.56, 0.70], [0.08, 0.70], [0.34, 0.36], [0.08, 0.02], [0.56, 0.02], [0.56, 0.12]]);
                     break;
                 default:        // ≥ and ≤: the plain sign, raised a little, with a bar under it
                     $stroke($what === '≥' ? [[0.08, 0.62], [0.52, 0.42], [0.08, 0.22]] : [[0.52, 0.62], [0.08, 0.42], [0.52, 0.22]]);

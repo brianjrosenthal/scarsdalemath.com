@@ -35,7 +35,7 @@ final class SiteUI {
      */
     public const HIDDEN_LINKS = ['practice', 'lightning', 'everyone', 'teams'];
 
-    /** The grades whose students are shown the way to Algebra (see algebraOffered()). */
+    /** The grades whose students are shown the way to Algebra; everyone above them is shown the way to Algebra II (see algebraCourseFor()). */
     public const ALGEBRA_GRADES = [0, 1, 2, 3, 4, 5, 6, 7];
 
     private static function h($s): string {
@@ -503,7 +503,8 @@ final class SiteUI {
 
     /**
      * "Lightning Levels | Puzzle Levels | Algebra Levels | Lightning Practice | Individual Puzzles | Team Leaderboard": the boards, with the one being shown
-     * ($current: 'everyone', 'teams', 'puzzle_game', 'lightning', 'levels' or 'algebra') marked. Teams is there
+     * ($current: 'everyone', 'teams', 'puzzle_game', 'lightning', 'levels', 'algebra' or 'algebra2') marked. Of the two algebra
+     * boards a person sees their own course's (algebraCourseFor()), and the one they are on. Teams is there
      * only once there is a team to have a board for.
      */
     public static function leaderboardTabsHtml(string $basePath, string $current): string {
@@ -511,11 +512,14 @@ final class SiteUI {
             'levels' => ['Lightning Levels', SiteResolver::lightningLevelsUrl($basePath)],
             'puzzle_game' => ['Puzzle Levels', SiteResolver::puzzleGameLevelsUrl($basePath)],
             'algebra' => ['Algebra Levels', SiteResolver::algebraLevelsUrl($basePath)],
+            'algebra2' => ['Algebra II Levels', SiteResolver::algebraLevelsUrl($basePath, 0, 'algebra2')],
             'lightning' => ['Lightning Practice', SiteResolver::lightningLeaderboardUrl($basePath)],
             'everyone' => ['Individual Puzzles', SiteResolver::puzzleLeaderboardUrl($basePath)],
         ];
-        if ($current !== 'algebra' && !self::algebraOffered()) {
-            unset($tabs['algebra']);
+        foreach (['algebra', 'algebra2'] as $course) {
+            if ($current !== $course && self::algebraCourseFor(current_user()) !== $course) {
+                unset($tabs[$course]);
+            }
         }
         if (TeamManagement::hasTeams()) {
             $tabs['teams'] = ['Team Leaderboard', SiteResolver::teamLeaderboardUrl($basePath)];
@@ -616,34 +620,41 @@ final class SiteUI {
      * closes it on a click elsewhere.)
      */
     /**
-     * Whether the person looking is shown the way to Algebra (the header link and the "Algebra Levels" board):
-     * a guest is; someone signed in is when the grade on their account is one of ALGEBRA_GRADES (below 8th),
-     * whether they are a student, a teacher or an admin, and the class they are looking at has not been given
-     * the AMC curriculum (which says "eighth grade and up" whatever grade is on each account). The pages
-     * themselves stay open to everyone: this only hides the links.
+     * Which algebra course (AlgebraCourses) a person is shown the way to, in the header and among the
+     * leaderboards: 'algebra' or 'algebra2'. A guest ($user null) gets Algebra. Someone signed in gets
+     * Algebra when the grade on their account is one of ALGEBRA_GRADES (below 8th), whether they are a
+     * student, a teacher or an admin, and Algebra II above that; and Algebra II whatever their grade when
+     * the class they are looking at has been given the AMC curriculum (which says "eighth grade and up").
+     * Both courses stay open to everyone, and each links to the other: this only chooses the link.
      */
+    public static function algebraCourseFor(?array $user): string {
+        if (!$user) {
+            return 'algebra';
+        }
+        $userId = (int)$user['id'];
+        $signedIn = UserContext::getLoggedInUserContext();
+        $classId = $signedIn !== null && $signedIn->id === $userId ? ClassManagement::viewingClassId() : ClassManagement::classIdOf($userId);
+        if (ClassManagement::curriculumOf($classId) === 'amc') {
+            return 'algebra2';
+        }
+        return in_array(UserManagement::gradeOf($user), self::ALGEBRA_GRADES, true) ? 'algebra' : 'algebra2';
+    }
+
+    /** Whether the person looking is shown the way to Algebra (and not to Algebra II). */
     public static function algebraOffered(): bool {
         return self::algebraOfferedTo(current_user());
     }
 
     /** algebraOffered() for a users row (null: a guest). */
     public static function algebraOfferedTo(?array $user): bool {
-        if (!$user) {
-            return true;
-        }
-        $userId = (int)$user['id'];
-        $signedIn = UserContext::getLoggedInUserContext();
-        $classId = $signedIn !== null && $signedIn->id === $userId ? ClassManagement::viewingClassId() : ClassManagement::classIdOf($userId);
-        if (ClassManagement::curriculumOf($classId) === 'amc') {
-            return false;
-        }
-        return in_array(UserManagement::gradeOf($user), self::ALGEBRA_GRADES, true);
+        return self::algebraCourseFor($user) === 'algebra';
     }
 
     private static function gamesNavHtml(string $basePath, string $puzzlesUrl): string {
         return '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills</a>'
              . '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzles</a>'
-             . (self::algebraOffered() ? '<a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Algebra</a>' : '')
+             . '<a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, self::algebraCourseFor(current_user()))) . '">'
+             . AlgebraCourses::name(self::algebraCourseFor(current_user())) . '</a>'
              . (in_array('practice', self::HIDDEN_LINKS, true) ? ''
                 : '<details class="nav-menu"><summary>Practice</summary><div class="nav-menu-list">'
                 . '<a href="' . self::h($puzzlesUrl) . '">Puzzle Practice</a>'

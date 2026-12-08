@@ -88,6 +88,13 @@ final class TrophyManagement {
         'algebra_solving' => ['title' => 'Root Hunter', 'how' => 'Finish every level of the Algebra unit "Quadratics: solving"', 'counts' => 'algebra_unit_solving', 'needs' => 0, 'icon' => 'cup'],
         'algebra_formula' => ['title' => 'Formula Master', 'how' => 'Finish every level of the Algebra unit "The quadratic formula"', 'counts' => 'algebra_unit_formula', 'needs' => 0, 'icon' => 'crown'],
         'algebra_all' => ['title' => 'Algebra Ace', 'how' => 'Finish every level of Algebra', 'counts' => 'algebra_levels', 'needs' => 0, 'icon' => 'crown'],
+        // Algebra II (the same counts, under algebra2_): the first level, so many levels, and all of it.
+        'algebra2_first' => ['title' => 'Second Course', 'how' => 'Finish a level of Algebra II', 'counts' => 'algebra2_levels', 'needs' => 1, 'icon' => 'star'],
+        'algebra2_10' => ['title' => 'Function Machine', 'how' => 'Finish 10 levels of Algebra II', 'counts' => 'algebra2_levels', 'needs' => 10, 'icon' => 'medal'],
+        'algebra2_25' => ['title' => 'Log Roller', 'how' => 'Finish 25 levels of Algebra II', 'counts' => 'algebra2_levels', 'needs' => 25, 'icon' => 'rosette'],
+        'algebra2_50' => ['title' => 'Imaginary Friend', 'how' => 'Finish 50 levels of Algebra II', 'counts' => 'algebra2_levels', 'needs' => 50, 'icon' => 'cup'],
+        'algebra2_75' => ['title' => 'Conic Collector', 'how' => 'Finish 75 levels of Algebra II', 'counts' => 'algebra2_levels', 'needs' => 75, 'icon' => 'cup'],
+        'algebra2_all' => ['title' => 'Algebra II Ace', 'how' => 'Finish every level of Algebra II', 'counts' => 'algebra2_levels', 'needs' => 0, 'icon' => 'crown'],
         // The Puzzle Game (LightningManagement::puzzleGameTrophyCounts()).
         'pzgame_first' => ['title' => 'Puzzle Pioneer',  'how' => 'Finish a level of the Puzzle Game',                      'counts' => 'pzgame_levels',       'needs' => 1,  'icon' => 'star'],
         'pzgame_clean' => ['title' => 'Sharp Eyes',      'how' => 'Finish a Puzzle Game level with no wrong answers',       'counts' => 'pzgame_clean_levels', 'needs' => 1,  'icon' => 'rosette'],

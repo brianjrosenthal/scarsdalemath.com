@@ -39,7 +39,7 @@ try {
         'time_ms' => $result['time_ms'],
         'is_best' => $result['saved'] && $result['is_best'],
         // An algebra level has its own result (and its own "Next level"), whoever played it.
-        'result_html' => AlgebraSkills::isSkill($result['skills'])
+        'result_html' => AlgebraCourses::isSkill($result['skills'])
             ? AlgebraUI::resultHtml($basePath, $result, $me)
             : (($_POST['mode'] ?? '') === 'game' || $ctx === null
                 ? LightningUI::gameResultHtml($basePath, $result, $me)

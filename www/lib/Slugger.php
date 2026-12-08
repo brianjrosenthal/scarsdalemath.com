@@ -20,7 +20,7 @@ final class Slugger {
         'admin', 'manage', 'profile', 'site', 'sites', 'logs', 'db_migrations', 'lib',
         'fonts', 'assets', 'login', 'logout', 'index', 'public_site', 'api', 'static',
         'cgi-bin', 'stats', 'failed_auth', 'favicon', 'robots',
-        'puzzles', 'puzzle', 'about', 'rss', 'feed', 'leaderboard', 'lightning', 'algebra', 'puzzle-game', 'www', 'app', 'dev', 'test',
+        'puzzles', 'puzzle', 'about', 'rss', 'feed', 'leaderboard', 'lightning', 'algebra', 'algebra2', 'puzzle-game', 'www', 'app', 'dev', 'test',
         'mail', 'webmail', 'smtp', 'imap', 'pop', 'ftp', 'mysql', 'ns1', 'ns2',
     ];
 

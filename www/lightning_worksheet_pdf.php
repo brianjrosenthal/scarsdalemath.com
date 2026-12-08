@@ -14,7 +14,7 @@ if (!current_user()) {
 }
 
 $skill = is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '';
-$algebra = AlgebraSkills::isSkill($skill);
+$algebra = AlgebraCourses::isSkill($skill);
 if (!$algebra && !LightningSkills::isSkill($skill)) {
     http_response_code(404);
     header('Content-Type: text/plain; charset=UTF-8');
@@ -24,7 +24,7 @@ if (!$algebra && !LightningSkills::isSkill($skill)) {
 
 $pdf = LightningWorksheet::pdf($skill, (int)($_GET['count'] ?? LightningWorksheet::DEFAULT_COUNT), !empty($_GET['answers']));
 header('Content-Type: application/pdf');
-header('Content-Disposition: inline; filename="' . ($algebra ? 'algebra-' . str_replace('_', '-', substr($skill, strlen(AlgebraSkills::PREFIX))) : 'lightning-' . str_replace('_', '-', $skill)) . '.pdf"');
+header('Content-Disposition: inline; filename="' . ($algebra ? str_replace('_', '-', (string)preg_replace('/^alg(2?)_/', 'algebra$1-', $skill)) : 'lightning-' . str_replace('_', '-', $skill)) . '.pdf"');
 header('Content-Length: ' . strlen($pdf));
 header('Cache-Control: no-store');
 echo $pdf;

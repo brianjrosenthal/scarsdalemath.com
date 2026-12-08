@@ -8,6 +8,7 @@ require_once __DIR__ . '/ActivityLog.php';
 require_once __DIR__ . '/LightningSkills.php';
 require_once __DIR__ . '/ClassManagement.php';
 require_once __DIR__ . '/AlgebraSkills.php';
+require_once __DIR__ . '/AlgebraCourses.php';
 require_once __DIR__ . '/PuzzleGameSkills.php';
 require_once __DIR__ . '/AmcSkills.php';
 
@@ -39,7 +40,8 @@ require_once __DIR__ . '/AmcSkills.php';
  *
  * Algebra (AlgebraSkills) runs on the same rounds: a level of it is a round
  * of one algebra skill, filed in lightning_rounds under that skill's key
- * (they all start with AlgebraSkills::PREFIX). Its levels have boards and
+ * (they all start with AlgebraSkills::PREFIX; Algebra II's, Algebra2Skills,
+ * with its own; AlgebraCourses finds a level in either). Its levels have boards and
  * bests like any set of skills; the lightning trophies and the Lightning
  * Skills Game leave those rounds out.
  *
@@ -104,7 +106,7 @@ final class LightningManagement {
 
     /** What someone who is not signed in may play: one level of the Lightning Skills Game or of Algebra, so one skill. */
     public static function guestMayPlay(array $skills): bool {
-        if (AlgebraSkills::only($skills) !== null) {
+        if (AlgebraCourses::only($skills) !== null) {
             return true;
         }
         $skills = LightningSkills::selection($skills);
@@ -116,20 +118,20 @@ final class LightningManagement {
      *
      * @param ?UserContext $ctx null for a guest: someone not signed in, who may play a level of the game
      *                          (guestMayPlay()) but whose time finishRound() will not save
-     * @param string[] $skills what was ticked: lightning skills, or one algebra level (AlgebraSkills::only()),
+     * @param string[] $skills what was ticked: lightning skills, or one algebra level (AlgebraCourses::only()),
      *                          which someone signed in must have reached (algebraProgress())
      * @param array    $store  the session, or an array standing in for it
      * @return array{token:string,salt:string,skills:string,problems:array<int,array{type:string,prompt:string,choices?:string[],hash:string}>}
      *         what the browser may know: no answers
      */
     public static function startRound(?UserContext $ctx, array $skills, array &$store, ?float $now = null): array {
-        $algebra = AlgebraSkills::only($skills);
+        $algebra = AlgebraCourses::only($skills);
         if ($algebra !== null) {
-            if ($ctx !== null && !self::algebraProgress($ctx->id)['levels'][AlgebraSkills::levelOf($algebra) - 1]['open']) {
+            if ($ctx !== null && !self::algebraProgress($ctx->id, (string)AlgebraCourses::of($algebra))['levels'][AlgebraCourses::levelOf($algebra) - 1]['open']) {
                 throw new InvalidArgumentException('That level is not open yet.');
             }
             $setKey = $algebra;
-            $problems = AlgebraSkills::dealRound($algebra);
+            $problems = AlgebraCourses::dealRound($algebra);
         } else {
             $skills = LightningSkills::selection($skills);
             if ($skills === []) {
@@ -250,7 +252,7 @@ final class LightningManagement {
             'INSERT INTO lightning_rounds (user_id, skills, skill_count, is_all, time_ms, wrong_count) VALUES (?, ?, ?, ?, ?, ?)'
         );
         $st->execute([
-            $ctx->id, $setKey, AlgebraSkills::isSkill($setKey) || PuzzleGameSkills::isSkill($setKey) ? 1 : count(LightningSkills::selection($setKey)),
+            $ctx->id, $setKey, AlgebraCourses::isSkill($setKey) || PuzzleGameSkills::isSkill($setKey) ? 1 : count(LightningSkills::selection($setKey)),
             $setKey === LightningSkills::allKey() ? 1 : 0, $timeMs, $wrong,
         ]);
         $result['round_id'] = (int)self::pdo()->lastInsertId();
@@ -392,9 +394,21 @@ final class LightningManagement {
         return self::progressThrough(LightningSkills::gameLevels(), $userId);
     }
 
-    /** How far a person is in Algebra: the same as gameProgress(), over AlgebraSkills::levels(). */
-    public static function algebraProgress(int $userId): array {
-        return self::progressThrough(AlgebraSkills::levels(), $userId);
+    /**
+     * How far a person is in an algebra course (AlgebraCourses): the same as
+     * gameProgress(), over the course's levels. In a course whose levels are
+     * all open from the start (Algebra II) every level is 'open', and
+     * 'current' is only the first one not done yet.
+     */
+    public static function algebraProgress(int $userId, string $course = AlgebraCourses::DEFAULT_COURSE): array {
+        $progress = self::progressThrough(AlgebraCourses::levels($course), $userId);
+        if (AlgebraCourses::allOpen($course)) {
+            foreach ($progress['levels'] as &$level) {
+                $level['open'] = true;
+            }
+            unset($level);
+        }
+        return $progress;
     }
 
     /**
@@ -501,9 +515,9 @@ final class LightningManagement {
                         COALESCE(SUM(time_ms < ' . self::QUICK_MS . '), 0) AS lightning_quick,
                         COALESCE(SUM(time_ms < ' . self::VERY_QUICK_MS . '), 0) AS lightning_very_quick,
                         COALESCE(SUM(is_all = 1 AND time_ms < ' . self::ALL_SKILLS_QUICK_MS . '), 0) AS lightning_all_quick
-                 FROM lightning_rounds WHERE user_id = ? AND skills NOT LIKE ? AND skills NOT LIKE ? AND skills NOT LIKE ?'
+                 FROM lightning_rounds WHERE user_id = ? AND skills NOT LIKE ? AND skills NOT LIKE ? AND skills NOT LIKE ? AND skills NOT LIKE ?'
             );
-            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%', addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%', addcslashes(AmcSkills::PREFIX, '_%') . '%']);
+            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%', addcslashes(Algebra2Skills::PREFIX, '_%') . '%', addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%', addcslashes(AmcSkills::PREFIX, '_%') . '%']);
             $row = $st->fetch();
         } catch (\Throwable $e) {
             return $zero;                   // the table is not there yet
@@ -637,32 +651,38 @@ final class LightningManagement {
     }
 
     /**
-     * The numbers Algebra's trophies watch for one person: different levels
-     * finished (algebra_levels, of algebra_levels_of), and the same for each
-     * unit (algebra_unit_{unit}, with its _of). Every round ever counts.
+     * The numbers the algebra courses' trophies watch for one person: for
+     * Algebra, different levels finished (algebra_levels, of algebra_levels_of),
+     * and the same for each unit (algebra_unit_{unit}, with its _of); for
+     * Algebra II the same under algebra2_. Every round ever counts.
      * With the table missing, everything is 0 but the _of totals.
      * @return array<string,int>
      */
     public static function algebraTrophyCounts(int $userId): array {
-        $counts = ['algebra_levels' => 0, 'algebra_levels_of' => count(AlgebraSkills::SKILLS)];
-        foreach (array_keys(AlgebraSkills::UNITS) as $unit) {
-            $counts['algebra_unit_' . $unit] = 0;
-            $counts['algebra_unit_' . $unit . '_of'] = 0;
-        }
-        foreach (AlgebraSkills::SKILLS as $skill) {
-            $counts['algebra_unit_' . $skill['unit'] . '_of']++;
+        $counts = [];
+        foreach (array_keys(AlgebraCourses::COURSES) as $course) {
+            $counts[$course . '_levels'] = 0;
+            $counts[$course . '_levels_of'] = count(AlgebraCourses::skills($course));
+            foreach (array_keys(AlgebraCourses::units($course)) as $unit) {
+                $counts[$course . '_unit_' . $unit] = 0;
+                $counts[$course . '_unit_' . $unit . '_of'] = 0;
+            }
+            foreach (AlgebraCourses::skills($course) as $skill) {
+                $counts[$course . '_unit_' . $skill['unit'] . '_of']++;
+            }
         }
         try {
-            $st = self::pdo()->prepare('SELECT DISTINCT skills FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 AND skills LIKE ?');
-            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%']);
+            $st = self::pdo()->prepare('SELECT DISTINCT skills FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 AND (skills LIKE ? OR skills LIKE ?)');
+            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%', addcslashes(Algebra2Skills::PREFIX, '_%') . '%']);
             $done = $st->fetchAll(PDO::FETCH_COLUMN);
         } catch (\Throwable $e) {
             return $counts;                 // the table is not there yet
         }
         foreach ($done as $key) {
-            if (AlgebraSkills::isSkill((string)$key)) {
-                $counts['algebra_levels']++;
-                $counts['algebra_unit_' . AlgebraSkills::SKILLS[$key]['unit']]++;
+            $course = AlgebraCourses::of((string)$key);
+            if ($course !== null) {
+                $counts[$course . '_levels']++;
+                $counts[$course . '_unit_' . AlgebraCourses::info((string)$key)['unit']]++;
             }
         }
         return $counts;
