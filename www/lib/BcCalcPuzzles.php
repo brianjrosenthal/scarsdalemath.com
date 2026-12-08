@@ -304,6 +304,40 @@ final class BcCalcPuzzles {
         return ['prompt' => $prompt, 'answer' => (string)$answer, 'show' => (string)$answer, 'kind' => $kind];
     }
 
+    /** Keys offered for typing: the signs a keyboard lacks, and the ones used most. */
+    private const KEYS_ANGLES = ['π', '/', ','];
+    private const KEYS_FAMILIES = ['π', 'k', '/', '+', '−', ','];
+    private const KEYS_VALUE = ['√', 'π', '/', '−'];
+
+    /**
+     * A problem answered by typing mathematics, which MathAnswer checks against $expect (see MathAnswer::matches()).
+     * $show is the answer as it is told to someone who has used up their tries.
+     */
+    private static function math(string $kind, string $prompt, array $expect, string $show, array $keys, string $hint): array {
+        return ['prompt' => $prompt, 'answer' => $show, 'show' => $show, 'kind' => $kind . ' typed', 'expect' => $expect, 'keys' => $keys, 'hint' => $hint];
+    }
+
+    /** Ticks as radians. @param int[] $ticks @return float[] */
+    private static function radians(array $ticks): array {
+        return array_map(static fn(int $t): float => $t * M_PI / self::HALF, array_values($ticks));
+    }
+
+    /** "List every angle" typed. @param int[] $solutions */
+    private static function typeAngles(string $kind, string $prompt, array $solutions): array {
+        return self::math($kind, $prompt . "\nType every solution, with commas between them.", ['type' => 'angles', 'angles' => self::radians($solutions)], self::listed($solutions), self::KEYS_ANGLES, 'like π/4, 3π/4');
+    }
+
+    /** "Every solution, with k" typed. $families as families() takes them. */
+    private static function typeFamilies(string $kind, string $prompt, array $families): array {
+        return self::math($kind, $prompt . "\nType every family of solutions, with commas between them.", ['type' => 'families', 'angles' => self::radians(self::covered($families))],
+            self::families($families), self::KEYS_FAMILIES, 'like π/4 + 2πk, 3π/4 + 2πk');
+    }
+
+    /** Whether this one is to be typed (half of those that can be are). */
+    private static function toType(): bool {
+        return self::r(1, 2) === 1;
+    }
+
     /** Ticks brought into one turn. */
     private static function turn(int $ticks): int {
         return (($ticks % self::TURN) + self::TURN) % self::TURN;
@@ -337,6 +371,9 @@ final class BcCalcPuzzles {
             $right = [$quadrant($solutions[0]), $quadrant($solutions[1])];
             return self::choices('quadrants', 'In which quadrants are the solutions of ' . self::NAMES[$f] . " θ = $value?", implode(' and ', $right), $right,
                 [...array_map(static fn(array $p): array => [implode(' and ', $p), $p], $pairs), ['I only', ['I']], ['IV only', ['IV']]]);
+        }
+        if (self::toType()) {
+            return self::typeAngles(self::NAMES[$f], 'Solve on [0, 2π): ' . self::NAMES[$f] . " θ = $value", $solutions);
         }
         return self::choices(self::NAMES[$f], 'Solve on [0, 2π): ' . self::NAMES[$f] . " θ = $value", self::listed($solutions), $solutions, $candidates);
     }
@@ -372,6 +409,9 @@ final class BcCalcPuzzles {
             self::familyCandidates(self::placements($ref === 90 ? 60 : 90), self::TURN),
             self::familyCandidates([[$solutions[0]]], 180)
         );
+        if (self::toType()) {
+            return self::typeFamilies(self::NAMES[$f], 'Find every solution (k is any integer): ' . self::NAMES[$f] . " θ = $value", $right);
+        }
         return self::choices(self::NAMES[$f], 'Find every solution (k is any integer): ' . self::NAMES[$f] . " θ = $value", self::families($right), self::covered($right), $candidates);
     }
 
@@ -387,6 +427,9 @@ final class BcCalcPuzzles {
             self::familyCandidates([[$first]], 180),
             self::familyCandidates([[$first + 180]], self::HALF)
         );
+        if (self::toType()) {
+            return self::typeFamilies('tan', "Find every solution (k is any integer): tan θ = $value", $right);
+        }
         return self::choices('tan', "Find every solution (k is any integer): tan θ = $value", self::families($right), self::covered($right), $candidates);
     }
 
@@ -420,6 +463,9 @@ final class BcCalcPuzzles {
             $wrong = array_map(static fn(array $fam): array => [(int)$fam[0], (int)$fam[1]], $wrong);
             $candidates[] = [self::families($wrong), self::covered($wrong)];
         }
+        if (self::toType()) {
+            return self::typeFamilies(self::NAMES[$f] . ' ' . $m, 'Find every solution (k is any integer): ' . self::NAMES[$f] . " {$m}θ = $value", $right);
+        }
         return self::choices(self::NAMES[$f] . ' ' . $m, 'Find every solution (k is any integer): ' . self::NAMES[$f] . " {$m}θ = $value", self::families($right), self::covered($right), $candidates);
     }
 
@@ -427,10 +473,15 @@ final class BcCalcPuzzles {
         $f = self::r(0, 2);
         $m = self::r(2, 5);
         $value = self::pick(array_values(array_unique(self::special($f))));
-        $perCycle = count(self::solve($f, $value));
         $half = self::r(1, 4) === 1;
-        return self::typed(self::NAMES[$f] . ($perCycle === 1 ? ' once' : ''), 'How many solutions does ' . self::NAMES[$f] . " {$m}θ = $value have on " . ($half ? '[0, π)' : '[0, 2π)') . '?',
-            $half ? intdiv($perCycle * $m, 2) + (($perCycle * $m) % 2 === 1 ? (int)(self::solve($f, $value)[0] < self::HALF) : 0) : $perCycle * $m);
+        // Count them: mθ is one of the solutions of a turn, plus any number of turns, and θ must be in the interval.
+        $count = 0;
+        foreach (self::solve($f, $value) as $base) {
+            for ($turns = 0; $turns < $m; $turns++) {
+                $count += (int)($base + self::TURN * $turns < ($half ? self::HALF : self::TURN) * $m);
+            }
+        }
+        return self::typed(self::NAMES[$f] . (count(self::solve($f, $value)) === 1 ? ' once' : ''), 'How many solutions does ' . self::NAMES[$f] . " {$m}θ = $value have on " . ($half ? '[0, π)' : '[0, 2π)') . '?', $count);
     }
 
     /**
@@ -482,6 +533,9 @@ final class BcCalcPuzzles {
         }
         $candidates[] = array_values(array_unique(array_map(static fn(int $t): int => self::turn(self::HALF - $t), $solutions)));
         $candidates[] = array_values(array_unique(array_map(static fn(int $t): int => self::turn(self::TURN - $t), $solutions)));
+        if (self::toType()) {
+            return self::typeAngles('solve', "Solve on [0, 2π):\n$equation", $solutions);
+        }
         return self::choices('solve', "Solve on [0, 2π):\n$equation", self::listed($solutions), self::sorted($solutions),
             array_map(static fn(array $set): array => [self::listed($set), self::sorted($set)], $candidates));
     }
@@ -512,6 +566,12 @@ final class BcCalcPuzzles {
             if ($id !== $right) {
                 $candidates[] = [$text, $id];
             }
+        }
+        if (self::toType()) {
+            $one = ['asin', 'acos', 'atan'][$f]((float)MathAnswer::value($v));
+            return self::math(self::NAMES[$f], 'Find every solution (k is any integer): ' . self::NAMES[$f] . " θ = $v\nType every family of solutions, with commas between them.",
+                ['type' => 'families', 'angles' => [$one, [M_PI - $one, -$one, $one + M_PI][$f]]], $forms[$right], [['arcsin(', 'arccos(', 'arctan('][$f], ')', 'π', 'k', '√', '/', '+', '−', ','],
+                'like ' . ['arcsin(1/3) + 2πk, π − arcsin(1/3) + 2πk', 'arccos(1/3) + 2πk, −arccos(1/3) + 2πk', 'arctan(2) + πk'][$f]);
         }
         return self::choices(self::NAMES[$f], 'Find every solution (k is any integer): ' . self::NAMES[$f] . " θ = $v", $forms[$right], $right, $candidates);
     }
@@ -610,6 +670,9 @@ final class BcCalcPuzzles {
         $right = $askX ? $x : $y;
         $numbers = [$askX ? $y : $x, self::negated($right), self::negated($askX ? $y : $x), $r, self::negated($r),
                     self::times($r, [1, 2, 1]), self::times($r, [1, 2, 3]), self::times($r, [1, 2, 2]), self::times($r, [-1, 2, 1]), self::times($r, [-1, 2, 3]), [0, 1, 1]];
+        if (self::toType()) {
+            return self::math($askX ? 'x' : 'y', "$given has what " . ($askX ? 'x' : 'y') . '-coordinate?', ['type' => 'value', 'value' => self::surdValue($right)], self::surdText($right), self::KEYS_VALUE, 'like 2√3 or −5/2');
+        }
         return self::choices($askX ? 'x' : 'y', "$given has what " . ($askX ? 'x' : 'y') . '-coordinate?', self::surdText($right), self::id(self::surdValue($right)),
             array_map(static fn(array $s): array => [self::surdText($s), self::id(self::surdValue($s))], $numbers));
     }
@@ -622,12 +685,18 @@ final class BcCalcPuzzles {
         if (self::r(1, 3) === 1) {
             $numbers = [self::times($r, $r), self::times($r, [1, 2, 1]), self::times($r, [2, 1, 1]), self::times($r, [1, 1, 2]), self::times($r, [1, 1, 3]), self::times($r, [1, 2, 2]),
                         self::surd(abs($x[0] * $y[1]) + abs($y[0] * $x[1]), $x[1] * $y[1], 1)];
+            if (self::toType()) {
+                return self::math('r', "$given: what is r?", ['type' => 'value', 'value' => self::surdValue($r)], self::surdText($r), self::KEYS_VALUE, 'like 4 or 3√2');
+            }
             return self::choices('r', "$given: what is r?", self::surdText($r), self::id(self::surdValue($r)),
                 array_map(static fn(array $s): array => [self::surdText($s), self::id(self::surdValue($s))], $numbers));
         }
         $ref = self::reference($ticks);
         $other = $ref === 90 ? 60 : (self::HALF / 2 - $ref);          // the angle that goes with x and y swapped
         $angles = [$ref, self::HALF - $ref, self::HALF + $ref, self::TURN - $ref, (int)$other, self::HALF - (int)$other, self::HALF + (int)$other, self::TURN - (int)$other];
+        if (self::toType()) {
+            return self::math('θ', "$given: what is θ?", ['type' => 'angles', 'angles' => self::radians([$ticks])], self::ang($ticks), ['π', '/'], 'like 3π/4');
+        }
         return self::choices('θ', "$given: what is θ?", self::ang($ticks), [$ticks], array_map(static fn(int $t): array => [self::ang($t), [$t]], $angles));
     }
 
@@ -665,17 +734,29 @@ final class BcCalcPuzzles {
     private static function gen_polar_equations(): ?array {
         $a = self::r(2, 9);
         $b = 2 * self::r(1, 5);
-        // Each curve as [its polar equation, its rectangular equation].
+        // Each curve as [its polar equation, its rectangular equation, r as a function of θ (null: a line through the pole at that θ)].
         $curves = [
-            'circle' => ["r = $a", 'x² + y² = ' . $a * $a],
-            'cos' => ["r = $b cos θ", "x² + y² = {$b}x"],
-            'sin' => ["r = $b sin θ", "x² + y² = {$b}y"],
-            'vertical' => ["r = $a sec θ", "x = $a"],
-            'horizontal' => ["r = $a csc θ", "y = $a"],
-            'diagonal' => ['θ = π/4', 'y = x'],
-            'steep' => ['θ = π/3', 'y = √3 x'],
-            'sum' => ["r = $a/(cos θ + sin θ)", "x + y = $a"],
+            'circle' => ["r = $a", 'x² + y² = ' . $a * $a, static fn(float $t): float => $a],
+            'cos' => ["r = $b cos θ", "x² + y² = {$b}x", static fn(float $t): float => $b * cos($t)],
+            'sin' => ["r = $b sin θ", "x² + y² = {$b}y", static fn(float $t): float => $b * sin($t)],
+            'vertical' => ["r = $a sec θ", "x = $a", static fn(float $t): float => $a / cos($t)],
+            'horizontal' => ["r = $a csc θ", "y = $a", static fn(float $t): float => $a / sin($t)],
+            'diagonal' => ['θ = π/4', 'y = x', M_PI / 4],
+            'steep' => ['θ = π/3', 'y = √3 x', M_PI / 3],
+            'sum' => ["r = $a/(cos θ + sin θ)", "x + y = $a", static fn(float $t): float => $a / (cos($t) + sin($t))],
         ];
+        /** Points of a curve, each with its rectangular and its polar coordinates. */
+        $points = static function (string $key) use ($curves): array {
+            $r = $curves[$key][2];
+            $out = [];
+            foreach ([0.35, 0.8, 1.25, 2.0, 2.9, 3.6, 4.3, 5.4] as $i => $t) {
+                [$radius, $theta] = is_float($r) ? [[2.0, -1.5, 0.7, 3.2, -2.4, 1.1, 4.0, -0.6][$i], $r] : [$r($t), $t];
+                if (abs($radius) < 40) {
+                    $out[] = ['x' => $radius * cos($theta), 'y' => $radius * sin($theta), 'r' => $radius, 'theta' => $theta];
+                }
+            }
+            return $out;
+        };
         $which = self::pick(array_keys($curves));
         switch (self::r(1, 4)) {
             case 1:
@@ -687,12 +768,40 @@ final class BcCalcPuzzles {
                 return self::choices('center', "The graph of {$curves[$name][0]} is a circle. Where is its center?", $center, $center,
                     array_map(static fn(string $c): array => [$c, $c], ["(0, $half)", "($half, 0)", "($b, 0)", "(0, $b)", '(0, 0)', "(−$half, 0)", "(0, −$half)"]));
             case 2:
+                if (self::toType()) {
+                    return self::equationTyped('to polar ' . $which, "Write {$curves[$which][1]} as a polar equation.", $curves[$which][0], $points, $which, array_keys($curves), ['r', 'θ'], [],
+                        ['r', 'θ', '=', 'sin(', 'cos(', 'sec(', 'csc(', ')', 'π', '/', '+', '−'], 'like r = 4 cos(θ)');
+                }
                 return self::choices('to polar ' . $which, "Which polar equation is the same curve as {$curves[$which][1]}?", $curves[$which][0], $which,
                     array_map(static fn(string $k): array => [$curves[$k][0], $k], array_keys($curves)));
             default:
+                if (self::toType()) {
+                    return self::equationTyped('to rectangular ' . $which, "Write {$curves[$which][0]} as an equation in x and y.", $curves[$which][1], $points, $which, array_keys($curves), ['x', 'y'], ['r', 'θ'],
+                        ['x', 'y', '²', '=', '+', '−', '√', '/'], 'like x² + y² = 4x');
+                }
                 return self::choices('to rectangular ' . $which, "Which rectangular equation is the same curve as {$curves[$which][0]}?", $curves[$which][1], $which,
                     array_map(static fn(string $k): array => [$curves[$k][1], $k], array_keys($curves)));
         }
+    }
+
+    /**
+     * "Write this as a polar (or rectangular) equation", typed. The equation typed must hold at points of the curve and
+     * at none of the points of the other curves that are well off it.
+     * @param callable(string):array $points the points of a curve, by its key
+     */
+    private static function equationTyped(string $kind, string $prompt, string $show, callable $points, string $which, array $all, array $needs, array $forbids, array $keys, string $hint): array {
+        $on = $points($which);
+        $off = [];
+        foreach ($all as $other) {
+            foreach ($other === $which ? [] : $points($other) as $point) {
+                // only points clear of the curve: no nearer to any of its points than this
+                $nearest = min(array_map(static fn(array $p): float => hypot($p['x'] - $point['x'], $p['y'] - $point['y']), $on));
+                if ($nearest > 0.4 && count($off) < 14) {
+                    $off[] = $point;
+                }
+            }
+        }
+        return self::math($kind, $prompt, ['type' => 'equation', 'on' => $on, 'off' => $off, 'needs' => $needs] + ($forbids !== [] ? ['forbids' => $forbids] : []), $show, $keys, $hint);
     }
 
     /** How many petals r = a cos nθ or a sin nθ has. */
@@ -854,6 +963,9 @@ final class BcCalcPuzzles {
                 $candidates[] = [self::listed([...$set, 0, self::HALF]), self::sorted(array_values(array_unique([...$set, 0, self::HALF])))];
             }
         }
+        if (self::toType()) {
+            return self::typeAngles(self::NAMES[$f], "Set the two formulas for r equal. Which values of θ in [0, 2π) solve the equation?\n$one and $two", $solutions);
+        }
         return self::choices(self::NAMES[$f], "Set the two formulas for r equal. Which values of θ in [0, 2π) solve the equation?\n$one and $two", self::listed($solutions), self::sorted($solutions), $candidates);
     }
 
@@ -944,19 +1056,23 @@ final class BcCalcPuzzles {
                 for ($i = 0; $i < 2000; $i++) {
                     $sum += $f($lo + ($i + 0.5) * ($hi - $lo) / 2000);
                 }
-                return round($sum * ($hi - $lo) / 2000, 4);
+                return $sum * ($hi - $lo) / 2000;
             };
+            $key = static fn(float $value): float => round($value, 3) + 0.0;
             $square = static fn(float $t): float => $r($t) ** 2;
             [$otherLimits, $otherFrom, $otherTo] = $limits === 'from 0 to 2π' ? ['from 0 to π', 0.0, M_PI] : ['from 0 to 2π', 0.0, 2 * M_PI];
-            return self::choices('set up', "Which integral gives the area $what?", "½ ∫ $limits of {$inside}² dθ", 0.5 * $integral($square, $from, $to), [
-                ["∫ $limits of {$inside}² dθ", $integral($square, $from, $to)], ["½ ∫ $limits of $inside dθ", 0.5 * $integral($r, $from, $to)],
-                ["½ ∫ $otherLimits of {$inside}² dθ", 0.5 * $integral($square, $otherFrom, $otherTo)], ["∫ $limits of $inside dθ", $integral($r, $from, $to)],
-                ["2 ∫ $limits of {$inside}² dθ", 2 * $integral($square, $from, $to)], ["∫ $otherLimits of {$inside}² dθ", $integral($square, $otherFrom, $otherTo)],
+            return self::choices('set up', "Which integral gives the area $what?", "½ ∫ $limits of {$inside}² dθ", $key(0.5 * $integral($square, $from, $to)), [
+                ["∫ $limits of {$inside}² dθ", $key($integral($square, $from, $to))], ["½ ∫ $limits of $inside dθ", $key(0.5 * $integral($r, $from, $to))],
+                ["½ ∫ $otherLimits of {$inside}² dθ", $key(0.5 * $integral($square, $otherFrom, $otherTo))], ["∫ $limits of $inside dθ", $key($integral($r, $from, $to))],
+                ["2 ∫ $limits of {$inside}² dθ", $key(2 * $integral($square, $from, $to))], ["∫ $otherLimits of {$inside}² dθ", $key($integral($square, $otherFrom, $otherTo))],
             ]);
         }
         $candidates = [];
         foreach ([[2, 1], [1, 2], [4, 1], [1, 4], [3, 1], [1, 3], [3, 2], [2, 3], [3, 4], [6, 1]] as [$p, $q]) {
             $candidates[] = [self::piTimes($num * $p, $den * $q), round($num * $p / ($den * $q), 6)];
+        }
+        if (self::toType()) {
+            return self::math('value', "What is the area $what?", ['type' => 'value', 'value' => M_PI * $num / $den], self::piTimes($num, $den), ['π', '/'], 'like 3π/2');
         }
         return self::choices('value', "What is the area $what?", self::piTimes($num, $den), round($num / $den, 6), $candidates);
     }
@@ -989,6 +1105,9 @@ final class BcCalcPuzzles {
         }
         foreach ([8 * $a, 4 * $a, 2 * $a, 6 * $a, 16 * $a] as $n) {
             $candidates[] = [(string)$n, round((float)$n, 6)];
+        }
+        if (self::toType()) {
+            return self::math(is_array($length) ? 'circle' : 'cardioid', "What is the length of $what?", ['type' => 'value', 'value' => $value], $text, ['π', '/'], 'like 3π/2 or 8');
         }
         return self::choices(is_array($length) ? 'circle' : 'cardioid', "What is the length of $what?", $text, round($value, 6), $candidates);
     }

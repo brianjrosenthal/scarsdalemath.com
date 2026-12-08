@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class BcCalcTest extends TestCase
 {
-    private const TRIES = 120;
+    private const TRIES = 400;
     private const TURN = 720;
 
     private UserContext $eve;
@@ -122,6 +122,62 @@ final class BcCalcTest extends TestCase
         }
     }
 
+    /** Whether a problem is one answered by typing mathematics (and so has no choices). */
+    private function isTyped(array $p): bool
+    {
+        return isset($p['expect']);
+    }
+
+    /**
+     * A problem answered by typing mathematics: the answer it shows is taken, so is $right (the answer worked out here,
+     * written another way), and none of $wrong is. What cannot be read at all is not counted as an answer.
+     */
+    private function typedIs(array $p, string $right, array $wrong): void
+    {
+        $this->assertArrayNotHasKey('choices', $p);
+        $this->assertStringEndsWith(' typed', $p['kind']);
+        $this->assertNotSame([], $p['keys']);
+        $this->assertNotSame('', $p['hint']);
+        $this->assertTrue(PuzzleGameSkills::isRight($p, $p['show']), 'the answer shown is taken: ' . $p['prompt'] . ' -> ' . $p['show']);
+        $this->assertTrue(PuzzleGameSkills::isRight($p, $right), $p['prompt'] . ' -> ' . $right);
+        foreach ($wrong as $answer) {
+            $this->assertFalse(PuzzleGameSkills::isRight($p, $answer), $p['prompt'] . ' -> ' . $answer);
+        }
+        $this->assertSame('', PuzzleGameSkills::read($p, 'hello there'));
+        $this->assertSame('', PuzzleGameSkills::read($p, ''));
+        $this->assertNotSame('', PuzzleGameSkills::read($p, $right));
+    }
+
+    /** Angles (radians) to be typed as a list: taken as they are, and not with one missing, one too many or one a little off. */
+    private function typedAngles(array $p, array $angles): void
+    {
+        $write = static fn(array $a): string => implode(', ', array_map(static fn(float $x): string => sprintf('%.10f', $x), $a));
+        $wrong = [$write([...$angles, 0.1234]), $write(array_map(static fn(float $x): float => $x + 0.01, $angles)), $write([...array_slice($angles, 1), fmod($angles[0] + 1, 6.2)])];
+        if (count($angles) > 1) {
+            $wrong[] = $write(array_slice($angles, 1));
+        }
+        $this->typedIs($p, $write(array_reverse($angles)), $wrong);
+    }
+
+    /** The angles of one turn (radians) to be typed as families with k. */
+    private function typedFamilies(array $p, array $angles): void
+    {
+        $write = static fn(array $a, string $period = '2 pi k'): string => implode(', ', array_map(static fn(float $x): string => sprintf('%.10f + %s', $x, $period), $a));
+        $wrong = [$write([...$angles, 0.1234]), $write($angles, '4 pi k'), $write(array_map(static fn(float $x): float => $x + 0.01, $angles)), implode(', ', array_map(static fn(float $x): string => sprintf('%.10f', $x), $angles))];
+        if (count($angles) > 1) {
+            $wrong[] = $write(array_slice($angles, 1));
+        }
+        // Written two ways: each angle with + 2πk, and each a turn further on with − 2πk.
+        $this->typedIs($p, $write($angles), $wrong);
+        $this->assertTrue(PuzzleGameSkills::isRight($p, implode(' or ', array_map(static fn(float $x): string => sprintf('θ = %.10f − 2πk', $x + 2 * M_PI), $angles))), $p['prompt']);
+    }
+
+    /** One number to be typed. */
+    private function typedValue(array $p, float $value): void
+    {
+        $this->typedIs($p, sprintf('%.10f', $value), [sprintf('%.10f', $value + 0.01), sprintf('%.10f', 2 * $value + 0.5), sprintf('%.10f', -$value - 1)]);
+    }
+
     /** TRIES problems of a level, each handed to $check with its lines. */
     private function each(string $skill, callable $check): array
     {
@@ -173,6 +229,10 @@ final class BcCalcTest extends TestCase
                 $truth = $this->solvedAt($this->equation(substr($l[0], strlen('Solve on [0, 2π): '))));
                 $this->assertCount(2, $truth, $p['prompt']);
                 $this->assertSame($skill === 'trig_negative', str_contains($l[0], '= −'));
+                if ($this->isTyped($p)) {
+                    $this->typedAngles($p, array_map(static fn(int $t): float => $t * M_PI / 360, $truth));
+                    return;
+                }
                 $this->onlyTheMarkedOne($p, fn(string $c): bool => $this->listed($c) === $truth);
             });
             $this->assertGreaterThanOrEqual(3, count($kinds));
@@ -183,6 +243,10 @@ final class BcCalcTest extends TestCase
             $this->each($skill, function (array $p, array $l) use ($ticksOf): void {
                 $truth = $this->solvedAt($this->equation($l[0]));
                 $this->assertNotSame([], $truth);
+                if ($this->isTyped($p)) {
+                    $this->typedFamilies($p, array_map(static fn(int $t): float => $t * M_PI / 360, $truth));
+                    return;
+                }
                 $this->onlyTheMarkedOne($p, static fn(string $c): bool => $ticksOf($c) === $truth);
             });
         }
@@ -227,13 +291,15 @@ final class BcCalcTest extends TestCase
         }
         $kinds = $this->each('trig_factor', function (array $p, array $l) use ($solve): void {
             $truth = $solve($l[1]);
-            if (isset($p['choices'])) {
+            if ($this->isTyped($p)) {
+                $this->typedAngles($p, array_map(static fn(int $t): float => $t * M_PI / 360, $truth));
+            } elseif (isset($p['choices'])) {
                 $this->onlyTheMarkedOne($p, fn(string $c): bool => $this->listed($c) === $truth);
             } else {
                 $this->assertSame((string)count($truth), $p['answer']);
             }
         });
-        $this->assertCount(2, $kinds);
+        $this->assertCount(3, $kinds);
 
         $this->each('trig_inverse', function (array $p, array $l): void {
             $this->assertSame(1, preg_match('/: (sin|cos|tan) θ = (\S+)$/u', $l[0], $m));
@@ -245,10 +311,18 @@ final class BcCalcTest extends TestCase
             for ($i = 0; $i < 200000; $i++) {
                 [$a, $b] = [$i * 2 * M_PI / 200000, ($i + 1) * 2 * M_PI / 200000];
                 if ($g($a) * $g($b) <= 0 && abs($g($a) - $g($b)) < 1) {
+                    for ($halving = 0; $halving < 60; $halving++) {         // close in on it
+                        $mid = ($a + $b) / 2;
+                        [$a, $b] = $g($a) * $g($mid) <= 0 ? [$a, $mid] : [$mid, $b];
+                    }
                     $truth[] = ($a + $b) / 2;
                 }
             }
             $this->assertCount(2, $truth, $p['prompt']);
+            if ($this->isTyped($p)) {
+                $this->typedFamilies($p, $truth);
+                return;
+            }
             $this->onlyTheMarkedOne($p, function (string $c) use ($arc, $truth): bool {
                 $covered = $this->covered($c, $arc);
                 return count($covered) === 2 && abs($covered[0] - $truth[0]) < 1e-4 && abs($covered[1] - $truth[1]) < 1e-4;
@@ -279,14 +353,26 @@ final class BcCalcTest extends TestCase
                 $this->onlyTheMarkedOne($p, fn(string $c): bool => $this->same($this->pair($c)[0], $x) && $this->same($this->pair($c)[1], $y));
             } else {
                 $want = str_contains($l[0], 'x-coordinate') ? $x : $y;
+                if ($this->isTyped($p)) {
+                    $this->typedValue($p, $want);
+                    return;
+                }
                 $this->onlyTheMarkedOne($p, fn(string $c): bool => $this->same($this->number($c), $want));
             }
         });
-        $this->assertCount(3, $kinds);
+        $this->assertCount(5, $kinds);
 
         $this->each('rect_to_polar', function (array $p, array $l): void {
             [$x, $y] = $this->pair($l[0]);
             $this->assertGreaterThan(0.5, hypot($x, $y));
+            if ($this->isTyped($p)) {
+                if (str_contains($l[0], 'what is r?')) {
+                    $this->typedValue($p, hypot($x, $y));
+                } else {
+                    $this->typedAngles($p, [fmod(atan2($y, $x) + 2 * M_PI, 2 * M_PI)]);
+                }
+                return;
+            }
             if (str_contains($l[0], 'what is r?')) {
                 $this->onlyTheMarkedOne($p, fn(string $c): bool => $this->same($this->number($c), hypot($x, $y)));
             } else {
@@ -348,7 +434,48 @@ final class BcCalcTest extends TestCase
 
     public function testEquationsAreConvertedAndFamiliesNamedRightly(): void
     {
-        $this->each('polar_equations', function (array $p, array $l): void {
+        // The same curves entered a second time, each in both systems and as it might be typed.
+        $toPolar = [
+            '/^x² \+ y² = (\d+)$/u' => fn($m) => 'r = sqrt(' . $m[1] . ')', '/^x² \+ y² = (\d+)x$/u' => fn($m) => 'r = ' . $m[1] . ' cos(θ)', '/^x² \+ y² = (\d+)y$/u' => fn($m) => 'r = ' . $m[1] . 'sin θ',
+            '/^x = (\d+)$/' => fn($m) => 'r cos(theta) = ' . $m[1], '/^y = (\d+)$/' => fn($m) => 'r = ' . $m[1] . '/sin(t)', '/^y = x$/' => fn($m) => 'θ = pi/4', '/^y = √3 x$/u' => fn($m) => 'theta = π/3',
+            '/^x \+ y = (\d+)$/' => fn($m) => 'r cos θ + r sin θ = ' . $m[1],
+        ];
+        $toRectangular = [
+            '/^r = (\d+)$/' => fn($m) => 'x^2 + y^2 = ' . $m[1] . '^2', '/^r = (\d+) cos θ$/u' => fn($m) => '(x - ' . $m[1] . '/2)^2 + y^2 = (' . $m[1] . '/2)^2', '/^r = (\d+) sin θ$/u' => fn($m) => 'x² + y² − ' . $m[1] . 'y = 0',
+            '/^r = (\d+) sec θ$/u' => fn($m) => 'x = ' . $m[1], '/^r = (\d+) csc θ$/u' => fn($m) => $m[1] . ' = y', '/^θ = π\/4$/u' => fn($m) => 'y - x = 0', '/^θ = π\/3$/u' => fn($m) => 'y = sqrt(3) x',
+            '/^r = (\d+)\/\(cos θ \+ sin θ\)$/u' => fn($m) => 'y = ' . $m[1] . ' - x',
+        ];
+        $convert = function (array $table, string $equation): array {
+            $right = null;
+            $others = [];
+            foreach ($table as $pattern => $write) {
+                if (preg_match($pattern, $equation, $m) === 1) {
+                    $right = $write($m);
+                }
+            }
+            $this->assertNotNull($right, "cannot convert '$equation'");
+            preg_match('/\d+/', $equation, $number);
+            foreach ($table as $write) {
+                $other = $write([1 => $number[0] ?? '5']);
+                if ($other !== $right) {
+                    $others[] = $other;         // the other curves, with this one's number
+                }
+            }
+            return [$right, $others];
+        };
+        $typedKinds = [];
+        $this->each('polar_equations', function (array $p, array $l) use ($toPolar, $toRectangular, $convert, &$typedKinds): void {
+            if ($this->isTyped($p)) {
+                $polar = preg_match('/^Write (.+) as a polar equation\.$/u', $l[0], $m) === 1;
+                if (!$polar) {
+                    $this->assertSame(1, preg_match('/^Write (.+) as an equation in x and y\.$/u', $l[0], $m), $l[0]);
+                }
+                [$right, $others] = $convert($polar ? $toPolar : $toRectangular, $m[1]);
+                // Not the other curves; not something true everywhere; and not the same curve left in the system it was given in.
+                $this->typedIs($p, $right, [...$others, 'x = x', 'r = r', '0 = 0', $m[1], 'x^2 + y^2']);
+                $typedKinds[$polar ? 'polar' : 'rectangular'] = true;
+                return;
+            }
             if (preg_match('/^The graph of (r = .+) is a circle\. (.+)$/u', $l[0], $m) === 1) {
                 // A circle through the pole: its points farthest apart are the pole and the one where |r| is biggest.
                 $r = $this->curve(substr($m[1], 4));
@@ -388,6 +515,8 @@ final class BcCalcTest extends TestCase
                 return true;
             });
         });
+
+        $this->assertCount(2, $typedKinds, 'equations are typed both ways');
 
         // The family of a curve, told here from its formula by a second set of rules.
         $family = function (string $text): string {
@@ -537,7 +666,9 @@ final class BcCalcTest extends TestCase
             [$r1, $r2] = [$this->curve(substr($one, 4)), $this->curve(substr($two, 4))];
             $truth = $this->solvedAt(static fn(float $t): bool => abs($r1($t) - $r2($t)) < 1e-9);
             $this->assertNotSame([], $truth, $p['prompt']);
-            if (isset($p['choices'])) {
+            if ($this->isTyped($p)) {
+                $this->typedAngles($p, array_map(static fn(int $t): float => $t * M_PI / 360, $truth));
+            } elseif (isset($p['choices'])) {
                 $this->onlyTheMarkedOne($p, fn(string $c): bool => $this->listed($c) === $truth);
             } else {
                 $this->assertSame((string)count($truth), $p['answer'], $p['prompt']);
@@ -611,6 +742,10 @@ final class BcCalcTest extends TestCase
             }
             $this->assertSame(1, preg_match('/^What is the area (.+)\?$/u', $q, $m), $q);
             $area = $this->areaOf($m[1]);
+            if ($this->isTyped($p)) {
+                $this->typedValue($p, $area);
+                return;
+            }
             $this->onlyTheMarkedOne($p, fn(string $c): bool => abs($this->number($c) - $area) < 1e-6);
         });
 
@@ -627,6 +762,12 @@ final class BcCalcTest extends TestCase
             $limits = $this->limits($q) ?? (preg_match('/^r = \d+ (sin|cos) θ$/', trim($m[1])) === 1 ? [0.0, M_PI] : [0.0, 2 * M_PI]);
             $h = 1e-5;
             $length = $this->integral(static fn(float $t): float => hypot($r($t), ($r($t + $h) - $r($t - $h)) / (2 * $h)), $limits[0], $limits[1], 20000);
+            if ($this->isTyped($p)) {
+                // (the integral here is only good to about four places, so the answer shown is what is checked against it)
+                $this->assertEqualsWithDelta($length, (float)MathAnswer::value($p['show']), 1e-4, $q);
+                $this->typedValue($p, (float)MathAnswer::value($p['show']));
+                return;
+            }
             $this->onlyTheMarkedOne($p, fn(string $c): bool => abs($this->number($c) - $length) < 1e-4);
         });
     }
@@ -695,6 +836,22 @@ final class BcCalcTest extends TestCase
         $store = [];
         $round = PuzzleGameManagement::start($this->eve, 'bc_polar_arc', $store, 1000.0);
         $this->assertSame(5, $round['goal']);
+
+        // A problem answered by typing mathematics, played through the game: the browser gets keys and a hint and never
+        // what is expected; what cannot be read costs nothing; an equal answer written another way is right.
+        do {
+            $round = PuzzleGameManagement::start($this->eve, 'bc_trig_general', $store, 1000.0);
+        } while (!isset($store['puzzle_game_round']['puzzle']['expect']));
+        $this->assertSame(['token', 'skill', 'prompt', 'tries', 'keys', 'hint', 'right', 'goal'], array_keys($round));
+        $this->assertSame(3, $round['tries']);
+        $this->assertContains('π', $round['keys']);
+        $this->assertSame(['unread', 0], [($reply = PuzzleGameManagement::answer($this->eve, $round['token'], 'what?', $store, 1010.0))['status'], $reply['wrong']]);
+        $this->assertSame('wrong', PuzzleGameManagement::answer($this->eve, $round['token'], 'π/7 + 2πk', $store, 1020.0)['status']);
+        $shown = (string)$store['puzzle_game_round']['puzzle']['show'];
+        $otherWay = implode(', ', array_map(static fn(string $f): string => str_replace('θ = ', '', $f) . ' + 4π', explode(' or ', $shown)));
+        $reply = PuzzleGameManagement::answer($this->eve, $round['token'], $otherWay, $store, 1030.0);
+        $this->assertSame(['right', 1, 1], [$reply['status'], $reply['right'], $reply['wrong']], $otherWay);
+        $this->assertArrayNotHasKey('expect', $reply);
         try {
             PuzzleGameManagement::start($this->dean, 'bc_polar_arc', $store, 1000.0);
             $this->fail('an eleventh grader played the BC review');

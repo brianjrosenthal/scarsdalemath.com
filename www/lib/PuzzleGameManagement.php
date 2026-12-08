@@ -90,7 +90,9 @@ final class PuzzleGameManagement {
              + (isset($puzzle['choices']) ? ['choices' => array_values($puzzle['choices'])] : [])
              + (isset($puzzle['choice_figures']) ? ['choice_figures' => array_values($puzzle['choice_figures'])] : [])   // SVGs made by FirstGradeFigures
              + (isset($puzzle['figure']) ? ['figure' => (string)$puzzle['figure']] : [])
-             + (!empty($puzzle['exact']) ? ['exact' => true] : []);          // a chart, read off exactly: not "a sketch"          // an SVG made by AmcFigures
+             + (!empty($puzzle['exact']) ? ['exact' => true] : [])
+             // an answer typed as mathematics: the keys to offer for the signs a keyboard lacks, and what to say when it cannot be read
+             + (isset($puzzle['expect']) ? ['keys' => array_values($puzzle['keys'] ?? []), 'hint' => (string)($puzzle['hint'] ?? '')] : []);          // a chart, read off exactly: not "a sketch"          // an SVG made by AmcFigures
     }
 
     /**

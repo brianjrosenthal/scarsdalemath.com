@@ -259,6 +259,8 @@ final class PuzzleGameUI {
              . '<figure class="pg-figure" data-pg-figure hidden><div data-pg-figure-drawing></div>' . ($young ? '' : '<figcaption data-pg-figure-note>A sketch: not drawn to scale.</figcaption>') . '</figure>'
              . '<p class="lt-answer-row" data-pg-answer-row><input type="text" data-pg-input inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">'
              . '<button type="submit">Answer</button></p>'
+             // keys for the signs a keyboard lacks (π, √, θ), on a puzzle answered with typed mathematics: puzzlegame.js fills this in
+             . '<div class="pg-keys" data-pg-keys hidden></div>'
              // five answers to choose from, on a mixed set: puzzlegame.js fills this in
              . '<div class="pg-choices" data-pg-choices hidden></div>'
              . '<p class="lt-feedback" data-pg-feedback role="status"></p>'

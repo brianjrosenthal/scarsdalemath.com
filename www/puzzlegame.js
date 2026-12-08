@@ -30,6 +30,7 @@ function setupPuzzleGame(root) {
   var answerButton = answerRow.querySelector('button');
   var feedback = root.querySelector('[data-pg-feedback]');
   var choicesEl = root.querySelector('[data-pg-choices]');      // five answers to pick from, when the puzzle has them
+  var keysEl = root.querySelector('[data-pg-keys]');            // keys for π, √, θ and the like, when the answer is typed as mathematics
   var nextRow = root.querySelector('[data-pg-next-row]');
   var nextButton = root.querySelector('[data-pg-next]');
   var countEl = root.querySelector('[data-pg-count]');
@@ -117,6 +118,34 @@ function setupPuzzleGame(root) {
         choicesEl.appendChild(button);
       });
     }
+    if (choicesEl) {
+      // long answers (a general solution, an equation) go one to a line
+      var longest = 0;
+      (choices || []).forEach(function (text) { longest = Math.max(longest, text.length); });
+      choicesEl.classList.toggle('pg-choices-long', longest > 14);
+    }
+    // an answer typed as mathematics: a wider box, and keys that put in the signs a keyboard lacks
+    var keys = !choices && puzzle.keys ? puzzle.keys : null;
+    round.hint = puzzle.hint || '';
+    input.classList.toggle('pg-math', !!keys);
+    input.placeholder = keys ? round.hint : '';
+    if (keysEl) {
+      keysEl.hidden = !keys || !keys.length;
+      keysEl.innerHTML = '';
+      (keys || []).forEach(function (key) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = key.replace(/\($/, '');
+        button.addEventListener('click', function () {
+          var from = input.selectionStart == null ? input.value.length : input.selectionStart;
+          var to = input.selectionEnd == null ? from : input.selectionEnd;
+          input.value = input.value.slice(0, from) + key + input.value.slice(to);
+          input.focus();
+          input.setSelectionRange(from + key.length, from + key.length);
+        });
+        keysEl.appendChild(button);
+      });
+    }
     if (!choices) {
       input.value = '';
       input.focus();
@@ -165,7 +194,7 @@ function setupPuzzleGame(root) {
       round.right = reply.right;
       round.wrong = reply.wrong;
       if (reply.status === 'unread') {
-        say(round.choosing ? 'Choose one of the answers.' : 'Type a number, like 12, 4.5 or 3/4.', 'wrong');
+        say(round.choosing ? 'Choose one of the answers.' : (round.hint ? 'That could not be read. Type it ' + round.hint + '.' : 'Type a number, like 12, 4.5 or 3/4.'), 'wrong');
         if (!round.choosing) input.select();
       } else if (reply.status === 'wrong') {
         say('Not that.' + penaltyWords + ' ' + (reply.tries_left === 1 ? 'One try left.' : reply.tries_left + ' tries left.'), 'wrong');
@@ -179,6 +208,7 @@ function setupPuzzleGame(root) {
         say('Not that.' + penaltyWords + ' The answer was ' + reply.answer + '.', 'wrong');
         round.waiting = reply;
         answerRow.hidden = true;
+        if (keysEl) keysEl.hidden = true;
         if (choicesEl) choicesEl.hidden = true;
         nextRow.hidden = false;
         nextButton.focus();

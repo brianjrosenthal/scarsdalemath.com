@@ -233,3 +233,43 @@ fraction line, fraction bars, a jug, a tally chart, a rounding line); all its
 pictures are `'exact'`. `ThirdGradePuzzlesTest` reads them back, several by
 where things are drawn (which mark the dot or the water line sits on).
 
+## Ad Hoc BC Calculus Review
+
+`bc` ("Ad Hoc BC Calculus Review", `www/lib/BcCalcPuzzles.php`, keys start
+`bc_`): review sets for a BC Calculus class, a unit at a time. It is offered
+to 12th grade beside AMC 8–10 (`ALSO_FOR_GRADE`); every level is open. So
+far 18 levels in three units (`UNITS`): solving trig equations (special
+angles, negative values, the general solution with k, tangent's period,
+multiple angles, counting solutions, equations that factor, inverse
+functions), polar coordinates (to and from rectangular, other names for a
+point, converting equations, families of curves and counting a rose's
+petals, limaçons and cardioids, where curves meet), and the calculus of polar
+curves (slope, area, arc length). Each level has a lesson (`LESSONS`), shown
+by the same learn page as the AMC lessons.
+
+- **Angles are whole numbers of "ticks"**, 720 to a turn, and a set of
+  solutions is the set of ticks it covers. Right and wrong answers are built
+  as such sets (`covered()`), and `choices()` throws out any wrong answer that
+  comes to the same as the right one.
+- **Five choices, or typed.** About half the problems that can be are
+  answered by typing mathematics (`'expect'` on the puzzle): a list of angles,
+  families with k, a value like 2√3 or 6π, or an equation. `MathAnswer`
+  (`www/lib/MathAnswer.php`) reads what is typed (π or pi, √ or sqrt, θ,
+  theta or t, k, trig and inverse trig, things side by side multiplied) and
+  compares numbers, never text: "5π/4 + πk" is the same family as "π/4 + πk",
+  "(x − 2)² + y² = 4" the same curve as "x² + y² = 4x". Families are checked
+  over three turns each way, so "π/3 + 4πk" is not taken; an equation must
+  hold at points of the curve and at none of a set of points off it, and must
+  be in the system asked for (`'needs'`, `'forbids'`). The page gives keys
+  for the signs a keyboard lacks (`'keys'`) and says how to type it when it
+  cannot be read (`'hint'`); `'expect'` never reaches the browser.
+- **Graphs** (`BcCalcFigures`) are plotted from the formula and are exact.
+- **Tests**: `BcCalcTest` solves every problem again by brute force (every
+  half-degree of a turn for the trig, sampled curves, difference quotients
+  and numeric integrals for the rest) and checks that of the five answers
+  only the marked one is right, or that a typed answer is taken written
+  another way and not when it is a little off. It has caught wrong "wrong
+  answers" that happened to be right, so run it on a few seeds
+  (`mt_srand(...)` in its `setUp`) after changing a generator.
+  `MathAnswerTest` covers the reader itself.
+

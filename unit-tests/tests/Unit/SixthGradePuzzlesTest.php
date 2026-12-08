@@ -437,7 +437,7 @@ final class SixthGradePuzzlesTest extends TestCase
         $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
         $this->assertSame(['g4', 'g6', 'amc'], PuzzleGameManagement::curriculaFor($user($this->eve)), 'a sixth grader');
         $this->assertSame(['g4'], PuzzleGameManagement::curriculaFor($user($this->dean)), 'a fourth grader');
-        foreach ([5 => ['g4'], 7 => ['amc', 'g6'], 10 => ['amc', 'g6'], 12 => ['amc', 'g6'], 1 => ['g1'], 2 => ['g2'], 3 => ['g3'], 0 => ['g4']] as $grade => $sets) {
+        foreach ([5 => ['g4'], 7 => ['amc', 'g6'], 10 => ['amc', 'g6'], 12 => ['amc', 'bc', 'g6'], 11 => ['amc', 'g6'], 1 => ['g1'], 2 => ['g2'], 3 => ['g3'], 0 => ['g4']] as $grade => $sets) {
             pdo()->prepare('UPDATE users SET grade = ? WHERE id = ?')->execute([$grade, $this->dean->id]);
             $this->assertSame($sets, PuzzleGameManagement::curriculaFor($user($this->dean)), "grade $grade");
         }

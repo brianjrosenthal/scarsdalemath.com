@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/LightningSkills.php';
+require_once __DIR__ . '/MathAnswer.php';
 require_once __DIR__ . '/FirstGradePuzzles.php';
 require_once __DIR__ . '/SixthGradePuzzles.php';
 require_once __DIR__ . '/SecondGradePuzzles.php';
@@ -309,9 +310,15 @@ final class PuzzleGameSkills {
     /**
      * What was answered to $puzzle, as its 'answer' is kept: a number
      * (normalize()), or for a puzzle with 'choices' the letter picked, A to
-     * E. '' when it is neither: something that cannot be an answer at all.
+     * E; or for a puzzle with 'expect' (an answer typed as mathematics, checked
+     * by MathAnswer) what was typed. '' when it is none of those: something that
+     * cannot be an answer at all.
      */
     public static function read(array $puzzle, string $raw): string {
+        if (isset($puzzle['expect'])) {
+            // Typed as mathematics (MathAnswer): anything that can be read as what is expected, as it was typed.
+            return MathAnswer::read($puzzle['expect'], $raw) === null ? '' : trim($raw);
+        }
         if (isset($puzzle['choices'])) {
             $letter = strtoupper(trim($raw));
             return strlen($letter) === 1 && $letter >= 'A' && $letter < chr(65 + count($puzzle['choices'])) ? $letter : '';
@@ -320,6 +327,9 @@ final class PuzzleGameSkills {
     }
 
     public static function isRight(array $puzzle, string $raw): bool {
+        if (isset($puzzle['expect'])) {
+            return MathAnswer::matches($puzzle['expect'], $raw);
+        }
         $given = self::read($puzzle, $raw);
         return $given !== '' && $given === (string)$puzzle['answer'];
     }
