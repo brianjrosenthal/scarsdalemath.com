@@ -345,7 +345,7 @@ final class SecondGradeSkills {
                 }
                 return self::num(implode(', ', $said), $n);
             default:
-                return self::r(1, 2) === 1 ? self::num("How many tens in the tens place of $n?", $t) : self::num("How many hundreds in $n?", $h);
+                return self::r(1, 2) === 1 ? self::num("Tens digit of $n?", $t) : self::num("How many hundreds in $n?", $h);
         }
     }
 

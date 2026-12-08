@@ -184,7 +184,7 @@ final class FirstGradeTest extends TestCase
         $this->assertStringContainsString('href="/eve/lightning1/?level=1">Start First Grade Lightning</a>', $map);
         $this->assertStringContainsString('Unit 5: Tens and ones', $map);
         $this->assertSame(23, substr_count($map, 'Not open yet'));
-        $this->assertStringContainsString('href="/eve/lightning/game/">Go on to the Lightning Skills Game</a>', $map);
+        $this->assertStringContainsString('href="/eve/lightning2/">Go on to Second Grade Lightning</a>', $map);
 
         $level = AlgebraUI::gameHtml('/eve', $this->eve->id, 1, 'lightning1');
         $this->assertStringContainsString('<h1>Level 1: One more</h1>', $level);
@@ -227,7 +227,7 @@ final class FirstGradeTest extends TestCase
     {
         $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
         $this->assertNull(SiteUI::lightningCourseFor(null), 'a guest');
-        foreach ([0 => null, 1 => 'lightning1', 2 => null, 4 => null, 8 => null] as $grade => $course) {
+        foreach ([0 => null, 1 => 'lightning1', 2 => 'lightning2', 3 => null, 4 => null, 8 => null] as $grade => $course) {
             pdo()->prepare('UPDATE users SET grade = ? WHERE id = ?')->execute([$grade, $this->dean->id]);
             $this->assertSame($course, SiteUI::lightningCourseFor($user($this->dean)), "grade $grade");
         }
