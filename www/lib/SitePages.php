@@ -116,6 +116,7 @@ final class SitePages {
                 self::feed($view);
                 return;
             case 'leaderboard':
+            case 'puzzle_leaderboard':
             case 'team_leaderboard':
             case 'lightning':
             case 'lightning_game':
@@ -153,7 +154,7 @@ final class SitePages {
 
     /** Pages that are the same inside every site and on the main host (SiteResolver::parseSitePath names). */
     private const SHARED_PAGES = [
-        'leaderboard', 'team_leaderboard',
+        'leaderboard', 'puzzle_leaderboard', 'team_leaderboard',
         'lightning', 'lightning_game', 'lightning_levels', 'lightning_leaderboard', 'lightning_history', 'lightning_learn', 'lightning_worksheet', 'lightning_trophies',
         'algebra', 'algebra_learn', 'algebra_levels', 'algebra_worksheet',
         'puzzle_game', 'puzzle_game_levels',
@@ -168,6 +169,8 @@ final class SitePages {
     private static function sharedPage(string $page, string $basePath): array {
         $me = (int)(current_user()['id'] ?? 0);
         switch ($page) {
+            case 'puzzle_leaderboard':
+                return ['title' => 'Puzzle leaderboard', 'path' => '/leaderboard/puzzles/', 'html' => SiteUI::leaderboardHtml(LeaderboardManagement::standings(), $basePath)];
             case 'team_leaderboard':
                 return ['title' => 'Team leaderboard', 'path' => '/leaderboard/teams/', 'html' => self::teamBoardHtml($basePath)];
             case 'lightning':
@@ -219,7 +222,9 @@ final class SitePages {
                 return ['title' => 'Algebra Levels', 'path' => '/algebra/levels/',
                         'html' => AlgebraUI::boardHtml($basePath, $me, SiteUI::leaderboardTabsHtml($basePath, 'algebra'), (int)($_GET['level'] ?? 0))];
             default:
-                return ['title' => 'Leaderboard', 'path' => '/leaderboard/', 'html' => SiteUI::leaderboardHtml(LeaderboardManagement::standings(), $basePath)];
+                // 'leaderboard': the first of the boards (SiteUI::leaderboardTabsHtml), which is Lightning Levels.
+                return ['title' => 'Leaderboard', 'path' => '/leaderboard/',
+                        'html' => LightningUI::levelsBoardHtml($basePath, $me, SiteUI::leaderboardTabsHtml($basePath, 'levels'), (int)($_GET['level'] ?? 0))];
         }
     }
 

@@ -511,7 +511,7 @@ final class SiteUI {
             'puzzle_game' => ['Puzzle Levels', SiteResolver::puzzleGameLevelsUrl($basePath)],
             'algebra' => ['Algebra Levels', SiteResolver::algebraLevelsUrl($basePath)],
             'lightning' => ['Lightning Practice', SiteResolver::lightningLeaderboardUrl($basePath)],
-            'everyone' => ['Individual Puzzles', SiteResolver::leaderboardUrl($basePath)],
+            'everyone' => ['Individual Puzzles', SiteResolver::puzzleLeaderboardUrl($basePath)],
         ];
         if (TeamManagement::hasTeams()) {
             $tabs['teams'] = ['Team Leaderboard', SiteResolver::teamLeaderboardUrl($basePath)];

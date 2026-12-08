@@ -244,6 +244,11 @@ final class SiteResolver {
         return $basePath . '/leaderboard/';
     }
 
+    /** The puzzle points board ("Individual Puzzles"). /leaderboard/ itself shows the first of the boards, Lightning Levels. */
+    public static function puzzleLeaderboardUrl(string $basePath): string {
+        return $basePath . '/leaderboard/puzzles/';
+    }
+
     public static function teamLeaderboardUrl(string $basePath): string {
         return $basePath . '/leaderboard/teams/';
     }
@@ -335,7 +340,8 @@ final class SiteResolver {
      *   'puzzles/{slug}'  -> ['page' => 'puzzle', 'slug' => ...]
      *   'about'           -> ['page' => 'about']
      *   'rss.xml'         -> ['page' => 'feed']
-     *   'leaderboard'     -> ['page' => 'leaderboard']  (the same board on every site)
+     *   'leaderboard'     -> ['page' => 'leaderboard']  (the boards, the same on every site: it shows the first of them, Lightning Levels)
+     *   'leaderboard/puzzles' -> ['page' => 'puzzle_leaderboard']  (the puzzle points board)
      *   'leaderboard/teams' -> ['page' => 'team_leaderboard']
      *   'lightning'       -> ['page' => 'lightning']  (lightning arithmetic, the same on every site)
      *   'lightning/game' | 'lightning/levels' | 'lightning/leaderboard' | 'lightning/history' | 'lightning/learn' | 'lightning/worksheet'
@@ -357,6 +363,9 @@ final class SiteResolver {
             case 2:
                 if ($segments[0] === 'puzzles' && Slugger::isValid($segments[1])) {
                     return ['page' => 'puzzle', 'slug' => $segments[1]];
+                }
+                if ($segments[0] === 'leaderboard' && $segments[1] === 'puzzles') {
+                    return ['page' => 'puzzle_leaderboard'];
                 }
                 if ($segments[0] === 'leaderboard' && $segments[1] === 'teams') {
                     return ['page' => 'team_leaderboard'];
