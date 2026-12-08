@@ -36,6 +36,37 @@ class ApplicationUI {
     /**
      * Generate a complete JS script tag with cache-busting
      */
+    /**
+     * A box to find one person by typing part of their name, in place of a
+     * list of every account: it sets a hidden field named $name to the
+     * person's id. Admin pages only (it asks admin/user_search_eval.php as
+     * the admin types; the script is "user picker" in main.js).
+     *
+     * @param array $options
+     *   'placeholder'  the words in the empty box
+     *   'label'        its name for screen readers (default: the placeholder)
+     *   'required'     true: the form cannot be sent without someone chosen
+     *   'selected'     ['id' => int, 'name' => string]: who is chosen to begin with
+     *   'not_teaching' a class id: do not offer the people who already teach it
+     *   'not_home'     a class id: do not offer the people whose own class it is
+     *   'submit'       true: send the form as soon as someone is chosen (or the box is emptied)
+     */
+    public static function userPickerHtml(string $name, array $options = []): string {
+        $placeholder = (string)($options['placeholder'] ?? 'Type a name');
+        $selected = $options['selected'] ?? null;
+        $query = array_filter([
+            'not_teaching' => (int)($options['not_teaching'] ?? 0),
+            'not_home' => (int)($options['not_home'] ?? 0),
+        ]);
+        return '<span class="user-picker" data-user-picker data-url="/admin/user_search_eval.php' . ($query !== [] ? '?' . h(http_build_query($query)) : '') . '"'
+             . (!empty($options['required']) ? ' data-required' : '') . (!empty($options['submit']) ? ' data-submit' : '') . '>'
+             . '<input type="text" class="user-picker-text" value="' . h((string)($selected['name'] ?? '')) . '" placeholder="' . h($placeholder) . '"'
+             . ' aria-label="' . h((string)($options['label'] ?? $placeholder)) . '" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list">'
+             . '<input type="hidden" name="' . h($name) . '" value="' . (isset($selected['id']) ? (int)$selected['id'] : '') . '">'
+             . '<ul class="user-picker-list" role="listbox" hidden></ul>'
+             . '</span>';
+    }
+
     public static function jsScript(string $path): string {
         $url = self::staticResourceUrl($path);
         return '<script src="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"></script>';

@@ -301,3 +301,124 @@ document.addEventListener('click', function (e) {
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') document.querySelectorAll('details.nav-menu[open]').forEach(function (menu) { menu.removeAttribute('open'); });
 });
+
+// User picker (ApplicationUI::userPickerHtml): a box to find one person by
+// typing part of their name. It asks the server as you type, lists the
+// matches under the box, and puts the chosen person's id in the hidden field
+// beside it. Arrow keys move through the list, Enter chooses, Escape closes.
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-user-picker]').forEach(function (picker) {
+    var text = picker.querySelector('.user-picker-text');
+    var hidden = picker.querySelector('input[type="hidden"]');
+    var list = picker.querySelector('.user-picker-list');
+    var url = picker.getAttribute('data-url');
+    var required = picker.hasAttribute('data-required');
+    var chosenName = hidden.value ? text.value : '';      // the name that goes with the id in the hidden field
+    var people = [], active = -1, timer = null, asked = 0;
+
+    function validity() {
+      text.setCustomValidity(required && !hidden.value ? 'Choose someone from the list.' : '');
+    }
+    function close() {
+      list.hidden = true;
+      active = -1;
+      text.setAttribute('aria-expanded', 'false');
+    }
+    function highlight(index) {
+      active = index;
+      Array.prototype.forEach.call(list.children, function (item, i) {
+        item.classList.toggle('active', i === index);
+        item.setAttribute('aria-selected', i === index ? 'true' : 'false');
+      });
+    }
+    function choose(person) {
+      hidden.value = person.id;
+      text.value = person.name;
+      chosenName = person.name;
+      validity();
+      close();
+      if (picker.hasAttribute('data-submit') && text.form) text.form.submit();
+    }
+    function draw(note) {
+      list.innerHTML = '';
+      people.forEach(function (person, i) {
+        var item = document.createElement('li');
+        item.setAttribute('role', 'option');
+        var name = document.createElement('b');
+        name.textContent = person.name;
+        item.appendChild(name);
+        if (person.detail) {
+          var detail = document.createElement('small');
+          detail.textContent = person.detail;
+          item.appendChild(detail);
+        }
+        // mousedown, not click: it comes before the box loses the focus and the list closes
+        item.addEventListener('mousedown', function (e) { e.preventDefault(); choose(person); });
+        item.addEventListener('mousemove', function () { highlight(i); });
+        list.appendChild(item);
+      });
+      if (people.length === 0) {
+        var none = document.createElement('li');
+        none.className = 'empty';
+        none.textContent = note || 'Nobody by that name.';
+        list.appendChild(none);
+      }
+      list.hidden = false;
+      text.setAttribute('aria-expanded', 'true');
+      highlight(people.length ? 0 : -1);
+    }
+    function search() {
+      var mine = ++asked;
+      fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'q=' + encodeURIComponent(text.value.trim()),
+            { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (reply) {
+          if (mine !== asked) return;                     // an answer to something typed earlier
+          people = reply.ok ? reply.people : [];
+          draw(reply.ok ? '' : (reply.message || 'The search did not work.'));
+        })
+        .catch(function () {
+          if (mine !== asked) return;
+          people = [];
+          draw('The search did not work. Check your connection.');
+        });
+    }
+
+    text.addEventListener('input', function () {
+      // Typing over a chosen name un-chooses it: the id must never be for a name that is no longer shown.
+      if (hidden.value && text.value !== chosenName) {
+        hidden.value = '';
+        validity();
+      }
+      clearTimeout(timer);
+      timer = setTimeout(search, 150);
+      // An optional box that sends its form at once (a filter) does so when it is emptied, too.
+      if (text.value.trim() === '' && !required && picker.hasAttribute('data-submit') && text.form) text.form.submit();
+    });
+    text.addEventListener('focus', function () {
+      text.select();
+      search();
+    });
+    text.addEventListener('blur', function () {
+      close();
+      // Left with half a name typed: back to whoever is chosen, or empty.
+      if (hidden.value) text.value = chosenName;
+      else if (required) text.value = '';
+    });
+    text.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (list.hidden) { search(); return; }
+        if (people.length) highlight((active + (e.key === 'ArrowDown' ? 1 : people.length - 1)) % people.length);
+      } else if (e.key === 'Enter') {
+        if (!list.hidden && active >= 0 && people[active]) {
+          e.preventDefault();                             // choose; do not send the form yet
+          choose(people[active]);
+        }
+      } else if (e.key === 'Escape') {
+        close();
+      }
+    });
+    validity();
+  });
+});

@@ -208,22 +208,13 @@ header_html($class['name']);
   <?php if ($elsewhere !== []): ?>
     <p class="small">Also in this class, and teaching another one (so not counted as students here): <?=h(implode(', ', array_map(static fn(array $m): string => $m['first_name'] . ' ' . $m['last_name'], $elsewhere)))?>.</p>
   <?php endif; ?>
-  <?php if ($ctx->admin):
-      $teaching = array_column($teachers, 'id');
-      $candidates = array_values(array_filter(UserManagement::listUsers(), static fn(array $u): bool => !in_array((int)$u['id'], $teaching, true)));
-      usort($candidates, static fn(array $a, array $b): int => strcasecmp($a['first_name'] . ' ' . $a['last_name'], $b['first_name'] . ' ' . $b['last_name']));
-      $homeOf = ClassManagement::classesByUser(); ?>
+  <?php if ($ctx->admin): ?>
     <form method="post" action="/manage/class_eval.php" class="inline-form" style="margin-top:10px">
       <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
       <input type="hidden" name="action" value="teacher">
       <input type="hidden" name="class_id" value="<?= $classId ?>">
       <input type="hidden" name="is_teacher" value="1">
-      <select name="user_id" required aria-label="Who to add as a teacher">
-        <option value="">Add a teacher: choose an account</option>
-        <?php foreach ($candidates as $o): ?>
-          <option value="<?= (int)$o['id'] ?>"><?=h(trim($o['first_name'] . ' ' . $o['last_name']))?> (<?=h($homeOf[(int)$o['id']]['name'] ?? 'no class')?><?= !empty($homeOf[(int)$o['id']]['is_teacher']) ? ', a teacher' : '' ?>)</option>
-        <?php endforeach; ?>
-      </select>
+      <?= ApplicationUI::userPickerHtml('user_id', ['placeholder' => 'Add a teacher: type a name', 'required' => true, 'not_teaching' => $classId]) ?>
       <button type="submit" class="button">Add as a teacher</button>
     </form>
     <p class="small">Someone can teach several classes, and stays in their own class when they are added here. A teacher of any class is left off the leaderboards.</p>
@@ -231,28 +222,18 @@ header_html($class['name']);
   <p class="small">A teacher changes their own name and password under their profile. <?= $ctx->admin ? 'Only an admin (you) can say who teaches a class.' : 'Only an admin can say who teaches a class, or move someone out of it.' ?></p>
 </div>
 
-<?php if ($ctx->admin):
-    $inClass = array_column(array_filter($members, static fn(array $m): bool => $m['home']), 'id');
-    $classOfUser = ClassManagement::classesByUser();
-    $others = array_values(array_filter(UserManagement::listUsers(), static fn(array $u): bool => !in_array((int)$u['id'], $inClass, true)));
-    usort($others, static fn(array $a, array $b): int => strcasecmp($a['first_name'] . ' ' . $a['last_name'], $b['first_name'] . ' ' . $b['last_name']));
-    if ($others !== []): ?>
+<?php if ($ctx->admin): ?>
 <div class="card">
   <h3>Move someone into this class</h3>
   <form method="post" action="/manage/class_eval.php" class="inline-form">
     <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
     <input type="hidden" name="action" value="move">
     <input type="hidden" name="class_id" value="<?= $classId ?>">
-    <select name="user_id" required aria-label="Who to move">
-      <option value="">Choose an account</option>
-      <?php foreach ($others as $o): ?>
-        <option value="<?= (int)$o['id'] ?>"><?=h(trim($o['first_name'] . ' ' . $o['last_name']))?> (<?=h($classOfUser[(int)$o['id']]['name'] ?? 'no class')?>)</option>
-      <?php endforeach; ?>
-    </select>
+    <?= ApplicationUI::userPickerHtml('user_id', ['placeholder' => 'Type a name', 'label' => 'Who to move', 'required' => true, 'not_home' => $classId]) ?>
     <label class="inline"><input type="checkbox" name="is_teacher" value="1"> as a teacher</label>
     <button type="submit" class="button">Move here</button>
   </form>
   <p class="small">This changes which class the account belongs to: it takes them out of the class they are in now. Their puzzles, times and trophies come with them. (To have a teacher teach this class as well as their own, use "Add as a teacher" above instead.)</p>
 </div>
-<?php endif; endif; ?>
+<?php endif; ?>
 <?php footer_html();

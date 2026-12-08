@@ -83,12 +83,11 @@ header_html('Activity Log');
 <div class="card">
   <form method="get" class="grid filter-grid">
     <label>User
-      <select name="user_id">
-        <option value="">Anyone</option>
-        <?php foreach ($users as $u): $sel = ($qUserId === (int)$u['id']) ? ' selected' : ''; ?>
-          <option value="<?= (int)$u['id'] ?>"<?= $sel ?>><?= h($userMap[(int)$u['id']]) ?></option>
-        <?php endforeach; ?>
-      </select>
+      <?php $filterUser = $qUserId ? UserManagement::findById((int)$qUserId) : null; ?>
+      <?= ApplicationUI::userPickerHtml('user_id', [
+            'placeholder' => 'Anyone (type a name)', 'label' => 'Whose activity',
+            'selected' => $filterUser ? ['id' => (int)$qUserId, 'name' => trim($filterUser['first_name'] . ' ' . $filterUser['last_name'])] : null,
+          ]) ?>
     </label>
     <label>Action Type
       <select name="action_type">

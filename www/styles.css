@@ -473,3 +473,13 @@ details.reveal > summary { list-style: none; display: inline-block; cursor: poin
 details.reveal > summary::-webkit-details-marker { display: none; }
 details.reveal[open] { flex-basis: 100%; order: 2; }
 details.reveal[open] > summary { margin-bottom: 8px; }
+
+/* A box to find a person by typing (ApplicationUI::userPickerHtml): the matches drop down under it. */
+.user-picker { position: relative; display: inline-block; flex: 1 1 240px; max-width: 340px; vertical-align: middle; }
+.user-picker .user-picker-text { width: 100%; }
+.user-picker-list { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; min-width: 260px; margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #d9d2c5; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); max-height: 320px; overflow-y: auto; text-align: left; }
+.user-picker-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+.user-picker-list li b { font-weight: 700; }
+.user-picker-list li small { color: #6b6557; white-space: nowrap; }
+.user-picker-list li.active { background: #e8efff; }
+.user-picker-list li.empty { cursor: default; color: #6b6557; }

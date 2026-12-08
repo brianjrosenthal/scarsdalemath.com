@@ -432,6 +432,29 @@ class UserManagement {
         return $st->fetchAll();
     }
 
+    /**
+     * Accounts whose name or email has every word of $query in it, by name;
+     * with nothing typed, the first by name. For the "find a person" boxes
+     * (admin/user_search_eval.php). Admins only.
+     * @return array<int,array{id:int,first_name:string,last_name:string,email:?string,is_admin:int}>
+     */
+    public static function search(UserContext $ctx, string $query, int $limit = 12): array {
+        self::assertAdmin($ctx);
+        $where = [];
+        $params = [];
+        foreach (array_slice(preg_split('/\s+/', trim(mb_substr($query, 0, 100)), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 4) as $word) {
+            $like = '%' . addcslashes($word, '%_\\') . '%';
+            $where[] = '(first_name LIKE ? OR last_name LIKE ? OR email LIKE ?)';
+            array_push($params, $like, $like, $like);
+        }
+        $st = self::pdo()->prepare(
+            'SELECT id, first_name, last_name, email, is_admin FROM users' . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY first_name, last_name, id LIMIT ' . max(1, min(200, $limit))
+        );
+        $st->execute($params);
+        return $st->fetchAll();
+    }
+
     // Update user profile (name/email). A non-empty email must be valid and unused.
     public static function updateProfile(UserContext $ctx, int $id, array $fields): bool {
         self::assertCanUpdate($ctx, $id);

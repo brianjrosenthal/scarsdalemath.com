@@ -57,16 +57,15 @@ final class ManageUI {
         if (empty($me['is_admin'])) {
             return '';
         }
-        $users = UserManagement::listUsers();
-        $html = '<form method="get" action="/manage/" class="site-switcher" data-auto-submit>'
-              . '<label class="inline"><span class="small">Managing:</span> <select name="user_id">';
-        foreach ($users as $u) {
-            $name = trim((string)$u['first_name'] . ' ' . (string)$u['last_name']);
-            $html .= '<option value="' . (int)$u['id'] . '"' . ((int)$u['id'] === $currentUserId ? ' selected' : '') . '>'
-                   . h($name) . '</option>';
-        }
-        $html .= '</select></label></form>';
-        return $html;
+        // A box to type a name into, not a list of every account: choosing someone goes straight to their puzzles.
+        $current = UserManagement::findById($currentUserId);
+        return '<form method="get" action="/manage/" class="site-switcher">'
+             . '<label class="inline"><span class="small">Managing:</span> '
+             . ApplicationUI::userPickerHtml('user_id', [
+                   'placeholder' => 'Type a name', 'label' => 'Whose puzzles to manage', 'required' => true, 'submit' => true,
+                   'selected' => $current ? ['id' => $currentUserId, 'name' => trim($current['first_name'] . ' ' . $current['last_name'])] : null,
+               ])
+             . '</label></form>';
     }
 
     // ---- form round-tripping ---------------------------------------------
