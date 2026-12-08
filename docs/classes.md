@@ -30,7 +30,8 @@ counted. A password set by a teacher needs at least 4 characters.
 | Tables `classes`, `class_members` (migration 007); site names unique per class, not overall (migration 008) | `www/db_migrations/007_classes.sql`, `008_site_names_per_class.sql`, `www/schema.sql` |
 | All SQL for those tables; who may manage whom; `scopeSql()` | `www/lib/ClassManagement.php` |
 | Accounts made and changed by teachers | `UserManagement::createInClass()`, `updateStudent()`, `setStudentPassword()` |
-| Admin → Classes: make, rename, delete classes only (no people on it) | `www/admin/classes.php`, `classes_eval.php` |
+| Admin → Classes: the list of classes (no editing on it) | `www/admin/classes.php` |
+| A class's properties (name, code; the place for new fields), a new class, and deleting one | `www/admin/class_edit.php`, `classes_eval.php` |
 | A class's page: its students and teachers ("My Class" for a teacher; an admin opens any class from Admin → Classes). Adding people, names, grades, passwords; and for admins only, who is a teacher and moving an account in from another class | `www/manage/class.php`, `class_eval.php` |
 | The class step of signing in | `www/login.php`, `UserManagement::listForLogin($classId)` |
 
