@@ -66,31 +66,31 @@ final class SiteResolverTest extends TestCase
         $this->assertSame('milton', $r['path']);
     }
 
-    public function testSubdomainServesItsSiteAtTheRoot(): void
+    public function testSubdomainsAreNoLongerServedAndGoToTheMainHost(): void
     {
+        // A site's old subdomain is read like the main host, by path: it is not that site's address any more.
         $r = $this->resolve('Milton.ScarsdaleMath.com', 'puzzles/the-ribbon-loop/');
-        $this->assertSame(8, $r['site']['id']);
-        $this->assertSame('', $r['base_path']);
-        $this->assertTrue($r['is_custom_domain'], 'served at / on this hostname');
-        $this->assertTrue($r['is_subdomain']);
-        $this->assertSame('puzzles/the-ribbon-loop', $r['path']);
-
-        $r = $this->resolve('milton.scarsdalemath.com', 'eve/');
-        $this->assertSame(8, $r['site']['id'], 'on a subdomain the path is never another site');
-        $this->assertSame('eve', $r['path']);
-
-        $r = $this->resolve('puzzles.everosenthal.com', '');
-        $this->assertFalse($r['is_subdomain'], 'a custom domain is not a subdomain');
-    }
-
-    public function testSubdomainThatNamesNoSiteBehavesLikeTheMainHost(): void
-    {
-        $r = $this->resolve('nobody.scarsdalemath.com', '');
         $this->assertNull($r['site']);
-        $r = $this->resolve('nobody.scarsdalemath.com', 'eve/about');
-        $this->assertSame(7, $r['site']['id']);
-        $this->assertSame('/eve', $r['base_path']);
         $this->assertFalse($r['is_custom_domain']);
+        $r = $this->resolve('milton.scarsdalemath.com', 'eve/about');
+        $this->assertSame([7, '/eve', false], [$r['site']['id'], $r['base_path'], $r['is_custom_domain']]);
+        $this->assertArrayNotHasKey('is_subdomain', $r);
+
+        // What Application::init() does with such a request: a page of the child's site goes under /{slug}/ ...
+        $to = static fn(string $host, ?string $sitePath, string $uri): ?string => SiteResolver::retiredSubdomainUrl($host, self::MAIN, $sitePath, $uri);
+        $this->assertSame('https://scarsdalemath.com/milton/', $to('milton.scarsdalemath.com', '', '/'));
+        $this->assertSame('https://scarsdalemath.com/milton/puzzles/the-ribbon-loop/', $to('Milton.ScarsdaleMath.com:443', 'puzzles/the-ribbon-loop/', '/puzzles/the-ribbon-loop/'));
+        $this->assertSame('https://scarsdalemath.com/milton/lightning/game/?level=3', $to('milton.scarsdalemath.com', 'lightning/game', '/lightning/game/?level=3'));
+        // ... and any other page keeps its own address.
+        $this->assertSame('https://scarsdalemath.com/manage/class.php?class_id=1', $to('brian.scarsdalemath.com', null, '/manage/class.php?class_id=1'));
+        $this->assertSame('https://scarsdalemath.com/login.php', $to('brian.scarsdalemath.com', null, '/login.php'));
+        // A subdomain of one of the site's other names goes to that name.
+        $this->assertSame('https://icecreammath.com/eve/', SiteResolver::retiredSubdomainUrl('eve.icecreammath.com', 'icecreammath.com', '', '/'));
+        // Nothing else is sent anywhere: the main host, www, a custom domain, a deeper name, localhost.
+        foreach (['scarsdalemath.com', 'www.scarsdalemath.com', 'puzzles.everosenthal.com', 'a.b.scarsdalemath.com', 'localhost'] as $host) {
+            $this->assertNull($to($host, '', '/'), $host);
+        }
+        $this->assertNull(SiteResolver::retiredSubdomainUrl('eve.localhost', 'localhost', '', '/'));
     }
 
     public function testSubdomainSlugOnlyReadsOneValidLabelUnderTheMainHost(): void
@@ -103,13 +103,6 @@ final class SiteResolverTest extends TestCase
         }
         $this->assertNull(SiteResolver::subdomainSlug('eve.localhost', 'localhost'), 'no subdomains of localhost');
         $this->assertNull(SiteResolver::subdomainSlug('eve.scarsdalemath.com', ''));
-    }
-
-    public function testSubdomainHostForNeedsSubdomainsSwitchedOn(): void
-    {
-        $this->assertSame('milton.scarsdalemath.com', SiteResolver::subdomainHostFor($this->milton, self::MAIN, true));
-        $this->assertSame('', SiteResolver::subdomainHostFor($this->milton, self::MAIN, false));
-        $this->assertSame('', SiteResolver::subdomainHostFor($this->milton, 'localhost', true));
     }
 
     public function testWwwPrefixedCustomDomainResolvesToTheSameSite(): void
@@ -211,13 +204,9 @@ final class SiteResolverTest extends TestCase
         $this->assertSame('icecreammath.com', main_host_for('eve.icecreammath.com', 'scarsdalemath.com', ['icecreammath.com']));
         $this->assertSame('scarsdalemath.com', main_host_for('icecreammath.com', 'scarsdalemath.com', ''), 'no aliases configured');
 
-        // On the alias, a child's subdomain is of the alias, and the other name's subdomain is not a site there.
         $eve = ['id' => 1, 'slug' => 'eve', 'domain' => null];
         $bySlug = static fn(string $slug): ?array => $slug === 'eve' ? $eve : null;
         $none = static fn(string $domain): ?array => null;
-        $onAlias = SiteResolver::resolve('eve.icecreammath.com', '', $bySlug, $none, main_host_for('eve.icecreammath.com', 'scarsdalemath.com', $aliases));
-        $this->assertSame([true, 'eve'], [$onAlias['is_subdomain'], $onAlias['site']['slug']]);
-        $this->assertSame('eve.icecreammath.com', SiteResolver::subdomainHostFor($eve, 'icecreammath.com', true));
         $front = SiteResolver::resolve('icecreammath.com', '', $bySlug, $none, main_host_for('icecreammath.com', 'scarsdalemath.com', $aliases));
         $this->assertNull($front['site'], 'the alias itself is the front page');
     }

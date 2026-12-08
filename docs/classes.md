@@ -27,7 +27,7 @@ counted. A password set by a teacher needs at least 4 characters.
 
 | What | Where |
 |---|---|
-| Tables `classes`, `class_members` (migration 007) | `www/db_migrations/007_classes.sql`, `www/schema.sql` |
+| Tables `classes`, `class_members` (migration 007); site names unique per class, not overall (migration 008) | `www/db_migrations/007_classes.sql`, `008_site_names_per_class.sql`, `www/schema.sql` |
 | All SQL for those tables; who may manage whom; `scopeSql()` | `www/lib/ClassManagement.php` |
 | Accounts made and changed by teachers | `UserManagement::createInClass()`, `updateStudent()`, `setStudentPassword()` |
 | Admin → Classes: make, rename, delete classes only (no people on it) | `www/admin/classes.php`, `classes_eval.php` |
@@ -42,12 +42,43 @@ choose their picture the first time they sign in. "Forgot your password?"
 cannot help them (there is no email to send to): their teacher sets a new
 one on My Class.
 
+## A class's own address
+
+A class's code is also its address: code `HACKLEY1` is at
+`hackley1.icecreammath.com` (`ClassManagement::hostFor()`, `findByHost()`).
+The whole site answers there exactly as on the main host (the games, the
+leaderboards, Manage); two things are particular to it:
+
+- **Signing in** there lists only that class's people and asks nothing else.
+- **A child's site** is at `hackley1.icecreammath.com/eve/`: "eve" there
+  means the Eve of that class. A site's name is unique within its class, not
+  across the site (migration 008; `SiteManagement::findBySlug($slug, $classId)`,
+  `slugTakenInClassOf()`). Moving someone to a class where their name is
+  taken renames their site ("eve-2").
+
+Every link to a child's site goes to its class's address
+(`SiteResolver::basePathFor()`), and a site asked for on the main host is
+redirected there (`SitePages`). On the main host a bare `/eve/` means the only
+site of that name, or of several the one in the viewer's class, else the one
+in the first class. The old per-child hostnames (`eve.icecreammath.com`) are
+redirected the same way.
+
+A sign-in is shared between the main host and every class address (one
+cookie for the whole domain), so moving between them never signs anyone out.
+
+The addresses need the wildcard route on the Cloudflare Worker
+(docs/deployment.md). `define('CLASS_DOMAINS', false);` in `config.local.php`
+switches them off. A class code cannot be a name with another job (`www`,
+`mail`, `admin`...). Changing a code changes the address.
+
 ## Signing in
 
-The login form asks for the class first (a list; each class also has a code,
-`classes.code`, for when it is typed instead), then lists that class's people.
-The class is remembered in a cookie (`login_class`). A link to a child's site
-picks that child's class. With only one class the question is skipped.
+On a class's address, the login form lists that class. On the main host it
+asks which class (a list), remembers the answer in a cookie (`login_class`),
+and goes to that class's address; a link to a child's site picks that child's
+class, and with only one class the question is skipped. Where classes have no
+addresses (local development, or `CLASS_DOMAINS` off) the class is picked and
+the names listed on the one login form.
 
 ## Leaderboards
 

@@ -94,17 +94,18 @@ INSERT IGNORE INTO schema_migrations (filename) VALUES
   ('004_teams.sql'),
   ('005_user_grade.sql'),
   ('006_lightning_rounds.sql'),
-  ('007_classes.sql');
+  ('007_classes.sql'),
+  ('008_site_names_per_class.sql');
 
 -- ===== Sites =====
 -- One public puzzle site per user: its branding and About page, the slug that
--- serves it at /{slug}/ on the main host and at {slug}.<main host>, and the
+-- serves it at /{slug}/ on its class's address ({class code}.<main host>) and on the main host, and the
 -- optional custom domain (e.g. puzzles.example.org) that serves it at /. Admins set slug and domain;
 -- the owner edits everything else.
 CREATE TABLE sites (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL UNIQUE,
-  slug VARCHAR(50) NOT NULL UNIQUE,
+  slug VARCHAR(50) NOT NULL COMMENT 'Unique within the owner''s class (SiteManagement), not across the table',
   domain VARCHAR(255) DEFAULT NULL UNIQUE COMMENT 'Lowercase hostname, no scheme or port; NULL = no custom domain',
   title VARCHAR(150) NOT NULL,
   tagline VARCHAR(255) NOT NULL DEFAULT '',
@@ -113,6 +114,7 @@ CREATE TABLE sites (
   is_public TINYINT(1) NOT NULL DEFAULT 1 COMMENT '0 = only the owner/admin can view the site',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_sites_slug (slug),
   CONSTRAINT fk_sites_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 

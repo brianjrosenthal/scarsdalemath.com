@@ -15,7 +15,14 @@ require_once __DIR__ . '/ActivityLog.php';
  *     cannot change another teacher or an admin, and nobody but an admin
  *     deletes an account. The accounts themselves are written by
  *     UserManagement, which asks here whether it is allowed.
- *   - The login form asks for the class first and lists only its people.
+ *   - Every class has its own address, its code in front of the main host:
+ *     the class with code SCARSDALE4 is at scarsdale4.<main host> (hostFor(),
+ *     findByHost()). The whole site answers there as it does on the main
+ *     host; what differs is that signing in there lists only that class.
+ *     On the main host the login form asks which class, and goes to its
+ *     address. (config.local.php can switch the addresses off with
+ *     define('CLASS_DOMAINS', false): the class is then chosen on the main
+ *     host's own login form, and nobody is sent to another hostname.)
  *   - Leaderboards show the viewer's own class: LightningManagement and
  *     LeaderboardManagement add scopeSql() to their queries.
  *
@@ -203,6 +210,63 @@ final class ClassManagement {
         return $byUser;
     }
 
+    // ---- a class's own address ---------------------------------------------------
+
+    /** True when classes have addresses of their own: on unless config.local.php says define('CLASS_DOMAINS', false). */
+    public static function domainsEnabled(): bool {
+        return !defined('CLASS_DOMAINS') || (bool)CLASS_DOMAINS;
+    }
+
+    /**
+     * A class's own hostname, "scarsdale4.icecreammath.com": its code, in
+     * small letters, in front of the main host. '' when there is no real
+     * main host to put it in front of (localhost) or the addresses are off.
+     * $mainHost defaults to the one this request is on.
+     */
+    public static function hostFor(array $class, ?string $mainHost = null): string {
+        require_once __DIR__ . '/SiteResolver.php';
+        $main = strtolower(trim($mainHost ?? SiteResolver::mainHost()));
+        if (!self::domainsEnabled() || $main === '' || $main === 'localhost' || $main === '127.0.0.1') {
+            return '';
+        }
+        return strtolower((string)$class['code']) . '.' . $main;
+    }
+
+    /** The class whose own address $host is ("Scarsdale4.icecreammath.com" under the main host "icecreammath.com"), or null. */
+    public static function findByHost(string $host, ?string $mainHost = null): ?array {
+        require_once __DIR__ . '/SiteResolver.php';
+        $main = $mainHost ?? SiteResolver::mainHost();
+        $label = SiteResolver::subdomainSlug($host, $main);
+        if ($label === null || !self::domainsEnabled() || !self::isAvailable()) {
+            return null;
+        }
+        $st = self::pdo()->prepare('SELECT * FROM classes WHERE code = ? LIMIT 1');
+        $st->execute([strtoupper($label)]);
+        return $st->fetch() ?: null;
+    }
+
+    /** The address of the class a person is in, or '' (no class, or classes have no addresses here). */
+    public static function hostOfUser(int $userId, ?string $mainHost = null): string {
+        static $classes = null;
+        $classId = self::classIdOf($userId);
+        if ($classId === null) {
+            return '';
+        }
+        if ($classes === null || !isset($classes[$classId])) {
+            $classes = array_column(self::listClasses(), null, 'id');
+        }
+        return isset($classes[$classId]) ? self::hostFor($classes[$classId], $mainHost) : '';
+    }
+
+    /** The class whose address this request is on, or null (the main host, a child's custom domain, the command line). */
+    public static function ofRequestHost(): ?array {
+        static $found = false;
+        if ($found === false) {
+            $found = PHP_SAPI === 'cli' ? null : self::findByHost(request_host());
+        }
+        return $found;
+    }
+
     // ---- who is on the boards ---------------------------------------------------
 
     /**
@@ -236,6 +300,11 @@ final class ClassManagement {
         $code = substr($code, 0, self::MAX_CODE_CHARS);
         if (strlen($code) < 3) {
             throw new InvalidArgumentException('A class code needs at least 3 letters or digits.');
+        }
+        // The code is also the class's address ({code}.<main host>), so not a name that means something else there.
+        require_once __DIR__ . '/Slugger.php';
+        if (in_array(strtolower($code), Slugger::RESERVED, true)) {
+            throw new InvalidArgumentException('The class code ' . $code . ' cannot be used. Choose another.');
         }
         return $code;
     }
@@ -334,6 +403,9 @@ final class ClassManagement {
         );
         $st->execute([$userId, $classId, $asTeacher ? 1 : 0]);
         self::forget();
+        // Their site's name must be unlike the others in the class they are now in.
+        require_once __DIR__ . '/SiteManagement.php';
+        SiteManagement::fitSlugToClass($userId);
         self::log($ctx, 'class.place', ['user_id' => $userId, 'class_id' => $classId, 'is_teacher' => $asTeacher]);
     }
 }

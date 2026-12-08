@@ -81,9 +81,10 @@ No framework and no build step. The app is modelled on kidsthatteach.org
   box and no hint, and the child lands on its page. Off unless `ANTHROPIC_API_KEY`
   is set in `config.local.php` (or, on a laptop, `CLAUDE_BIN`, which uses the
   logged-in `claude` command instead).
-- **Subdomains.** Every site is also `{name}.scarsdalemath.com`, through a
-  Cloudflare Worker (`deploy/cloudflare-worker/`). `SITE_SUBDOMAINS` in
-  `config.local.php` decides whether the app's links use them.
+- **Class addresses.** Each class has its own address, its code in front of
+  the site's name (`hackley1.scarsdalemath.com`), through a Cloudflare Worker
+  (`deploy/cloudflare-worker/`). Its students sign in there, and a child's
+  site is at `hackley1.scarsdalemath.com/{name}/`. See `docs/classes.md`.
 - **Custom domains.** An admin sets a site's domain under its Site settings →
   Routing, after pointing that domain at the app's directory at the web host.
   See `docs/deployment.md`.

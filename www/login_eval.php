@@ -4,6 +4,7 @@
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/lib/Application.php';
 require_once __DIR__ . '/lib/UserManagement.php';
+require_once __DIR__ . '/lib/ClassManagement.php';
 require_once __DIR__ . '/lib/SiteManagement.php';
 require_once __DIR__ . '/lib/SiteResolver.php';
 require_once __DIR__ . '/lib/ActivityLog.php';
@@ -67,5 +68,14 @@ TrophyManagement::awardAndRemember(UserContext::getLoggedInUserContext(), (int)$
 
 // To choosing a look (the first time), else to the page they were heading for
 // when they were sent here (?next=), else to their own site.
-header('Location: ' . after_sign_in_url($u, $next));
+// ... on their class's own address, if they signed in somewhere else (the main host, with the
+// super password or before classes had addresses): the sign-in is shared between the two.
+$to = after_sign_in_url($u, $next);
+$class = ClassManagement::findById((int)ClassManagement::classIdOf((int)$u['id']));
+$classHost = $class !== null ? ClassManagement::hostFor($class) : '';
+if ($classHost !== '' && $classHost !== request_host() && strncmp($to, '/', 1) === 0
+    && (request_host() === SiteResolver::mainHost() || ClassManagement::ofRequestHost() !== null)) {
+    $to = 'https://' . $classHost . $to;
+}
+header('Location: ' . $to);
 exit;

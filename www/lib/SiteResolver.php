@@ -7,30 +7,29 @@ require_once __DIR__ . '/Slugger.php';
 
 /**
  * Decides which child's public site a request is for, and builds that site's
- * public URLs. Three ways in:
+ * public URLs. Two ways in:
  *
- *   - subdomain    : eve.scarsdalemath.com/...        (derived from sites.slug)
  *   - path form    : scarsdalemath.com/eve/...        (the main host)
  *   - custom domain: puzzles.example.org/...          (sites.domain)
  *
- * A hostname that is a site's subdomain or custom domain serves that site at
- * /. Every other hostname (the main host, localhost, a name nobody has
- * claimed) behaves as the main host: the first path segment names the site,
- * and an empty path is the directory of all sites.
+ * A hostname that is a site's custom domain serves that site at /. Every
+ * other hostname (the main host, localhost, a name nobody has claimed)
+ * behaves as the main host: the first path segment names the site, and an
+ * empty path is the front page.
+ *
+ * Sites were once also served at {slug}.<main host>. They are not any more:
+ * a request on such a hostname is redirected to the main host
+ * (retiredSubdomainUrl(), from Application::init()), and no link points at one.
  *
  * The result is a "resolved site" array used by every public page:
- *   ['site' => row|null, 'base_path' => '' | '/{slug}', 'is_custom_domain' => bool,
- *    'is_subdomain' => bool, 'path' => string]
+ *   ['site' => row|null, 'base_path' => '' | '/{slug}', 'is_custom_domain' => bool, 'path' => string]
  * where is_custom_domain means "this site is served at / on the request's
- * hostname" (its subdomain or its custom domain), is_subdomain says which of
- * the two, and 'path' is what is left of the request path inside the site
+ * hostname", and 'path' is what is left of the request path inside the site
  * ("puzzles/the-ribbon-loop").
  *
  * The request's hostname comes from request_host() (config.php), which honours
- * the X-Forwarded-Host set by the subdomain Worker when its secret matches.
- * Requests for a subdomain are always answered; SITE_SUBDOMAINS only decides
- * whether the app's own links and canonical addresses use the subdomains, so
- * it can stay off until the Worker is in place.
+ * the X-Forwarded-Host set by the Cloudflare Worker when its secret matches
+ * (the Worker is how the site's other names, MAIN_HOST_ALIASES, reach the server).
  *
  * resolve() takes the lookups as callables so the routing rules are unit
  * testable without a database.
@@ -47,11 +46,6 @@ final class SiteResolver {
         return $mainHost !== '' && $mainHost !== 'localhost' && $mainHost !== '127.0.0.1';
     }
 
-    /** True when the app links to sites at {slug}.MAIN_HOST (config: SITE_SUBDOMAINS). */
-    public static function subdomainsEnabled(): bool {
-        return defined('SITE_SUBDOMAINS') && SITE_SUBDOMAINS && self::mainHostSupportsSubdomains(self::mainHost());
-    }
-
     /** "Puzzles.Example.org:8080" -> "puzzles.example.org" */
     public static function normalizeHost(string $host): string {
         $h = strtolower(trim($host));
@@ -59,6 +53,7 @@ final class SiteResolver {
     }
 
     /**
+     * (Subdomains are not served any more: see retiredSubdomainUrl(). This is still what recognises one.)
      * The slug a hostname of the form {slug}.{mainHost} names, or null when the
      * host is anything else (the main host itself, www., a deeper label, an
      * unrelated domain, or a label that is not a valid slug).
@@ -81,16 +76,29 @@ final class SiteResolver {
     }
 
     /**
-     * "{slug}.{mainHost}" for a site row, or '' when subdomains are not in use.
-     * $mainHost and $enabled default to the configuration; tests pass them.
+     * Sites used to be served at {slug}.{mainHost} as well as at
+     * {mainHost}/{slug}/. They no longer are: a request that still arrives on
+     * such a hostname is sent to the same page on the main host
+     * (Application::init() does the redirect), so old links and bookmarks
+     * keep working. Returns the address to go to, or null for any other host.
+     *
+     * @param ?string $sitePath   the path the site router was given (public_site.php's ?path=): it was a
+     *                            page of that child's site, so it goes under /{slug}/. Null for any other
+     *                            script (login.php, /manage/...), which keeps its own address.
+     * @param string  $requestUri the path and query asked for, used when $sitePath is null
      */
-    public static function subdomainHostFor(array $site, ?string $mainHost = null, ?bool $enabled = null): string {
-        $main = strtolower(trim($mainHost ?? self::mainHost()));
-        $enabled = $enabled ?? self::subdomainsEnabled();
-        if (!$enabled || !self::mainHostSupportsSubdomains($main)) {
-            return '';
+    public static function retiredSubdomainUrl(string $host, string $mainHost, ?string $sitePath, string $requestUri): ?string {
+        $slug = self::subdomainSlug($host, $mainHost);
+        if ($slug === null) {
+            return null;
         }
-        return strtolower((string)$site['slug']) . '.' . $main;
+        $main = 'https://' . strtolower(trim($mainHost));
+        if ($sitePath === null) {
+            return $main . '/' . ltrim($requestUri, '/');
+        }
+        $sitePath = trim($sitePath, '/');
+        $query = (string)parse_url($requestUri, PHP_URL_QUERY);
+        return $main . '/' . $slug . '/' . ($sitePath !== '' ? $sitePath . '/' : '') . ($query !== '' ? '?' . $query : '');
     }
 
     /**
@@ -98,31 +106,24 @@ final class SiteResolver {
      * @param callable(string):?array $findBySlug
      * @param callable(string):?array $findByDomain
      * @param ?string $mainHost defaults to MAIN_HOST; tests pass it explicitly
-     * @return array{site:?array,base_path:string,is_custom_domain:bool,is_subdomain:bool,path:string}
+     * @return array{site:?array,base_path:string,is_custom_domain:bool,path:string}
      */
     public static function resolve(string $host, string $path, callable $findBySlug, callable $findByDomain, ?string $mainHost = null): array {
         $path = trim($path, '/');
         $main = strtolower(trim($mainHost ?? self::mainHost()));
         $h = self::normalizeHost($host);
 
-        if ($h !== '' && $h !== $main && $h !== 'www.' . $main) {
-            $subSlug = self::subdomainSlug($h, $main);
-            if ($subSlug !== null) {
-                // {slug}.scarsdalemath.com: derived from the slug, nothing to configure.
-                $site = $findBySlug($subSlug);
-                if ($site !== null) {
-                    return ['site' => $site, 'base_path' => '', 'is_custom_domain' => true, 'is_subdomain' => true, 'path' => $path];
-                }
-            } else {
-                // A host's "Add WWW" option can serve the site as www.<domain>;
-                // treat that as the same site.
-                $site = $findByDomain($h);
-                if ($site === null && strpos($h, 'www.') === 0) {
-                    $site = $findByDomain(substr($h, 4));
-                }
-                if ($site !== null) {
-                    return ['site' => $site, 'base_path' => '', 'is_custom_domain' => true, 'is_subdomain' => false, 'path' => $path];
-                }
+        // A site's own custom domain serves it at /. ({slug}.<main host> is not such a domain:
+        // those hostnames are no longer served, and are read like the main host, by path.)
+        if ($h !== '' && $h !== $main && $h !== 'www.' . $main && self::subdomainSlug($h, $main) === null) {
+            // A host's "Add WWW" option can serve the site as www.<domain>;
+            // treat that as the same site.
+            $site = $findByDomain($h);
+            if ($site === null && strpos($h, 'www.') === 0) {
+                $site = $findByDomain(substr($h, 4));
+            }
+            if ($site !== null) {
+                return ['site' => $site, 'base_path' => '', 'is_custom_domain' => true, 'path' => $path];
             }
         }
 
@@ -130,9 +131,9 @@ final class SiteResolver {
         $slug = strtolower($segments[0]);
         $site = Slugger::isValid($slug) ? $findBySlug($slug) : null;
         if ($site === null) {
-            return ['site' => null, 'base_path' => '', 'is_custom_domain' => false, 'is_subdomain' => false, 'path' => $path];
+            return ['site' => null, 'base_path' => '', 'is_custom_domain' => false, 'path' => $path];
         }
-        return ['site' => $site, 'base_path' => '/' . $site['slug'], 'is_custom_domain' => false, 'is_subdomain' => false, 'path' => trim($segments[1] ?? '', '/')];
+        return ['site' => $site, 'base_path' => '/' . $site['slug'], 'is_custom_domain' => false, 'path' => trim($segments[1] ?? '', '/')];
     }
 
     /** Resolve from the live request: the hostname and ?path= (set by the rewrite). */
@@ -141,32 +142,31 @@ final class SiteResolver {
         if ($cached !== null) {
             return $cached;
         }
+        // On a class's own address a name means the site of that name in that class.
+        require_once __DIR__ . '/ClassManagement.php';
+        $hostClass = ClassManagement::ofRequestHost();
         $cached = self::resolve(
             request_host(),
             (string)($_GET['path'] ?? ''),
-            [SiteManagement::class, 'findBySlug'],
+            static fn(string $slug): ?array => SiteManagement::findBySlug($slug, $hostClass !== null ? (int)$hostClass['id'] : null),
             [SiteManagement::class, 'findByDomain']
         );
         return $cached;
     }
 
-    /** True when the current request's host is the site's own subdomain or custom domain. */
+    /** True when the current request's host is the site's own custom domain. */
     public static function requestIsOnDomainOf(array $site): bool {
         $h = request_host();
-        $main = self::mainHost();
-        if (self::subdomainSlug($h, $main) === strtolower((string)$site['slug'])) {
-            return true;
-        }
         $domain = (string)($site['domain'] ?? '');
         return $domain !== '' && ($h === $domain || $h === 'www.' . $domain);
     }
 
     /**
      * Prefix for a site's URLs as seen from the current request:
-     *   - '' on the site's own subdomain or custom domain;
-     *   - 'https://{slug}.MAIN_HOST' from anywhere else, once subdomains are in
-     *     use (the login cookie is shared with the subdomains, so a signed-in
-     *     owner stays signed in, which a custom domain could not promise);
+     *   - '' on the site's own custom domain;
+     *   - 'https://{class code}.MAIN_HOST/{slug}' when the site's class has an
+     *     address of its own (ClassManagement::hostOfUser) and this request is
+     *     not on it: that is where the site lives, and where its name is unique;
      *   - otherwise '/{slug}', made absolute on some other site's custom
      *     domain, where '/{slug}' would be read as a page of that other site.
      */
@@ -175,18 +175,23 @@ final class SiteResolver {
             return '';
         }
         $main = self::mainHost();
-        $onRealHost = PHP_SAPI !== 'cli' && $main !== ''
-            && (request_host() === $main || request_host() === 'www.' . $main || self::resolveFromRequest()['is_custom_domain']);
-        if ($onRealHost) {
-            $sub = self::subdomainHostFor($site);
-            if ($sub !== '') {
-                return 'https://' . $sub;
-            }
-            if (self::resolveFromRequest()['is_custom_domain']) {
-                return 'https://' . $main . '/' . $site['slug'];
-            }
+        $classHost = self::classHostOf($site);
+        if ($classHost !== '' && $classHost !== request_host()) {
+            return 'https://' . $classHost . '/' . $site['slug'];
+        }
+        if (PHP_SAPI !== 'cli' && $main !== '' && self::resolveFromRequest()['is_custom_domain']) {
+            return 'https://' . $main . '/' . $site['slug'];
         }
         return '/' . $site['slug'];
+    }
+
+    /** The address of the class the site's owner is in, or '' (none, or not a real web request). */
+    public static function classHostOf(array $site): string {
+        if (PHP_SAPI === 'cli') {
+            return '';
+        }
+        require_once __DIR__ . '/ClassManagement.php';
+        return ClassManagement::hostOfUser((int)($site['user_id'] ?? 0));
     }
 
     /** The site's homepage as a URL usable from the current host. */
@@ -205,17 +210,16 @@ final class SiteResolver {
     }
 
     /**
-     * The site's canonical absolute homepage: its custom domain when set, else
-     * its subdomain when those are in use, else the path form on the main site.
+     * The site's canonical absolute homepage: its custom domain when set, else its place on its class's address, else the path form on the main site.
      */
     public static function canonicalHomeUrl(array $site): string {
         $domain = (string)($site['domain'] ?? '');
         if ($domain !== '') {
             return 'https://' . $domain . '/';
         }
-        $sub = self::subdomainHostFor($site);
-        if ($sub !== '') {
-            return 'https://' . $sub . '/';
+        $classHost = self::classHostOf($site);
+        if ($classHost !== '') {
+            return 'https://' . $classHost . '/' . $site['slug'] . '/';
         }
         require_once __DIR__ . '/../settings.php';
         return Settings::siteBaseUrl() . '/' . $site['slug'] . '/';

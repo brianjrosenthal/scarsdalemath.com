@@ -79,10 +79,50 @@ final class SiteManagement {
         return $st->fetch() ?: null;
     }
 
-    public static function findBySlug(string $slug): ?array {
-        $st = self::pdo()->prepare('SELECT * FROM sites WHERE slug = ? LIMIT 1');
-        $st->execute([strtolower(trim($slug))]);
-        return $st->fetch() ?: null;
+    /**
+     * The site with this name. A name is unique within a class, so:
+     *   - with $classId (a request on that class's own address), the site of
+     *     that name whose owner is in the class, or null;
+     *   - without it (the main host), the one site of that name if there is
+     *     only one; of several, the one in the signed-in viewer's class, else
+     *     the one in the first class, else the oldest.
+     * Someone in no class counts as being in the first class. Before
+     * migration 007 there are no classes and names are unique anyway.
+     */
+    public static function findBySlug(string $slug, ?int $classId = null): ?array {
+        require_once __DIR__ . '/ClassManagement.php';
+        $slug = strtolower(trim($slug));
+        if (!ClassManagement::isAvailable()) {
+            $st = self::pdo()->prepare('SELECT * FROM sites WHERE slug = ? LIMIT 1');
+            $st->execute([$slug]);
+            return $st->fetch() ?: null;
+        }
+        $default = ClassManagement::defaultClassId();
+        $st = self::pdo()->prepare(
+            'SELECT s.*, COALESCE(m.class_id, ?) AS in_class FROM sites s LEFT JOIN class_members m ON m.user_id = s.user_id
+             WHERE s.slug = ? ORDER BY s.id'
+        );
+        $st->execute([$default, $slug]);
+        $rows = $st->fetchAll();
+        $inClass = static function (?int $wanted) use ($rows): ?array {
+            foreach ($rows as $row) {
+                if ($wanted !== null && $row['in_class'] !== null && (int)$row['in_class'] === $wanted) {
+                    unset($row['in_class']);
+                    return $row;
+                }
+            }
+            return null;
+        };
+        if ($classId !== null) {
+            return $inClass($classId);
+        }
+        if ($rows === []) {
+            return null;
+        }
+        $viewer = UserContext::getLoggedInUserContext();
+        $site = (count($rows) > 1 ? ($inClass($viewer ? ClassManagement::classIdOf($viewer->id) : null) ?? $inClass($default)) : null) ?? $rows[0];
+        unset($site['in_class']);
+        return $site;
     }
 
     public static function findByDomain(string $domain): ?array {
@@ -120,10 +160,54 @@ final class SiteManagement {
         )->fetchAll();
     }
 
+    /** Is the name taken by any site at all? (What mattered before names were per class, and still does until migration 008.) */
     public static function slugExists(string $slug): bool {
         $st = self::pdo()->prepare('SELECT COUNT(*) FROM sites WHERE slug = ?');
         $st->execute([$slug]);
         return (int)$st->fetchColumn() > 0;
+    }
+
+    /**
+     * Is the name taken by another site in the class $userId is in? That is
+     * all a name has to avoid. ($exceptSiteId: a site that does not count,
+     * the one being renamed.) Someone in no class counts as in the first class.
+     */
+    public static function slugTakenInClassOf(int $userId, string $slug, int $exceptSiteId = 0): bool {
+        require_once __DIR__ . '/ClassManagement.php';
+        if (!ClassManagement::isAvailable()) {
+            $other = self::findBySlug($slug);
+            return $other !== null && (int)$other['id'] !== $exceptSiteId;
+        }
+        $default = ClassManagement::defaultClassId();
+        $classId = ClassManagement::classIdOf($userId) ?? $default;
+        $st = self::pdo()->prepare(
+            'SELECT COUNT(*) FROM sites s LEFT JOIN class_members m ON m.user_id = s.user_id
+             WHERE s.slug = ? AND s.id <> ? AND COALESCE(m.class_id, ?) <=> ?'
+        );
+        $st->execute([strtolower(trim($slug)), $exceptSiteId, $default, $classId]);
+        return (int)$st->fetchColumn() > 0;
+    }
+
+    /**
+     * After a person has moved to another class: if their site's name is
+     * already used there, give it the next free one ("eve" -> "eve-2").
+     * Called by ClassManagement, which has checked who is asking.
+     */
+    public static function fitSlugToClass(int $userId): void {
+        $site = self::findByUserId($userId);
+        if ($site === null || !self::slugTakenInClassOf($userId, (string)$site['slug'], (int)$site['id'])) {
+            return;
+        }
+        $slug = Slugger::makeUnique((string)$site['slug'], static fn(string $s): bool => self::slugTakenInClassOf($userId, $s, (int)$site['id']));
+        $st = self::pdo()->prepare('UPDATE sites SET slug = ? WHERE id = ?');
+        try {
+            $st->execute([$slug, (int)$site['id']]);
+        } catch (\PDOException $e) {
+            // Before migration 008: a name unique across every class.
+            $slug = Slugger::makeUnique((string)$site['slug'], [self::class, 'slugExists']);
+            $st->execute([$slug, (int)$site['id']]);
+        }
+        self::log('site.rename_for_class', ['site_id' => (int)$site['id'], 'user_id' => $userId, 'from' => (string)$site['slug'], 'slug' => $slug]);
     }
 
     /** "Eve" -> "Eve's Math Puzzles": the title a new site starts with. */
@@ -156,14 +240,24 @@ final class SiteManagement {
         if ($base === '' || Slugger::isReserved($base)) {
             $base = 'site-' . $userId;
         }
-        $slug = Slugger::makeUnique($base, [self::class, 'slugExists']);
+        // A name only has to be free in the owner's own class.
+        $slug = Slugger::makeUnique($base, static fn(string $s): bool => self::slugTakenInClassOf($userId, $s));
 
         $about = "These are math puzzles I made. Grab a pencil and some scrap paper, try one, and type in your answer to see if you are right.";
         $st = self::pdo()->prepare(
             'INSERT INTO sites (user_id, slug, title, tagline, about_markdown, accent_color)
              VALUES (?, ?, ?, ?, ?, ?)'
         );
-        $st->execute([$userId, $slug, $title, '', $about, self::DEFAULT_ACCENT]);
+        try {
+            $st->execute([$userId, $slug, $title, '', $about, self::DEFAULT_ACCENT]);
+        } catch (\PDOException $e) {
+            // Before migration 008 the database still wants names unique across every class: take one that is.
+            if (self::findByUserId($userId) !== null || !self::slugExists($slug)) {
+                throw $e;
+            }
+            $slug = Slugger::makeUnique($base, [self::class, 'slugExists']);
+            $st->execute([$userId, $slug, $title, '', $about, self::DEFAULT_ACCENT]);
+        }
         $id = (int)self::pdo()->lastInsertId();
         self::log('site.create', ['site_id' => $id, 'user_id' => $userId, 'slug' => $slug]);
         return $id;
@@ -225,9 +319,8 @@ final class SiteManagement {
         if (strlen($slug) > 50) {
             throw new InvalidArgumentException('Site URL name must be 50 characters or fewer.');
         }
-        $other = self::findBySlug($slug);
-        if ($other && (int)$other['id'] !== $siteId) {
-            throw new InvalidArgumentException('Another site already uses the URL name "' . $slug . '".');
+        if (self::slugTakenInClassOf((int)$site['user_id'], $slug, $siteId)) {
+            throw new InvalidArgumentException('Another site in the same class already uses the URL name "' . $slug . '".');
         }
 
         $domainNorm = null;

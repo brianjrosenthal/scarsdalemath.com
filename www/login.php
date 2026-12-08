@@ -35,9 +35,11 @@ $resolved = SiteResolver::resolveFromRequest();
 $site = $resolved['is_custom_domain'] ? $resolved['site'] : null;
 if ($site === null && $next !== '') {
     $site = SiteResolver::resolve(request_host(), (string)parse_url($next, PHP_URL_PATH),
-        [SiteManagement::class, 'findBySlug'], [SiteManagement::class, 'findByDomain'])['site'];
+        static fn(string $slug): ?array => SiteManagement::findBySlug($slug, ClassManagement::ofRequestHost()['id'] ?? null),
+        [SiteManagement::class, 'findByDomain'])['site'];
 }
 $brandTitle = $site !== null ? (string)$site['title'] : Settings::siteTitle();
+// (On a class's own address the card also names the class, below.)
 
 // One-shot flash values set by login_eval.php on failure
 $error = $_SESSION['login_error'] ?? null;
@@ -47,15 +49,22 @@ if ($pickedUserId === 0 && $site !== null) {
     $pickedUserId = (int)$site['user_id'];
 }
 
-// Which class's people to list. In order: the one just chosen (?class=), the
-// class of whoever is already picked (the owner of the site being visited, or
-// the name of a failed try), the one this browser chose last time (a cookie),
-// and the only class when there is just one. ?class=0 asks to choose again.
-// With no classes yet (before migration 007) everyone is listed, as before.
+// Which class's people to list. On a class's own address
+// (scarsdale4.icecreammath.com) it is that class, and nothing else is asked.
+// Anywhere else, in order: the one just chosen (?class=), the class of whoever
+// is already picked (the owner of the site being visited, or the name of a
+// failed try), the one this browser chose last time (a cookie), and the only
+// class when there is just one. ?class=0 asks to choose again. Once it is
+// known, the visitor is sent to that class's own address to sign in, where
+// there is one (ClassManagement::hostFor). With no classes yet (before
+// migration 007) everyone is listed, as before.
 $classes = ClassManagement::listClasses();
 $classNames = array_column($classes, 'name', 'id');
 $classId = null;
-if ($classes !== []) {
+$hostClass = ClassManagement::ofRequestHost();
+if ($hostClass !== null) {
+    $classId = (int)$hostClass['id'];
+} elseif ($classes !== []) {
     if (isset($_GET['class'])) {
         $classId = isset($classNames[(int)$_GET['class']]) ? (int)$_GET['class'] : null;
         if ($classId !== null) {
@@ -70,6 +79,15 @@ if ($classes !== []) {
         $classId = (int)$classes[0]['id'];
     }
 }
+if ($hostClass === null && $classId !== null) {
+    $classHost = ClassManagement::hostFor(array_column($classes, null, 'id')[$classId]);
+    if ($classHost !== '') {
+        header('Location: https://' . $classHost . '/login.php' . ($next !== '' ? '?next=' . urlencode($next) : ''));
+        exit;
+    }
+}
+// Where "Not your class?" goes: the main host's list of classes.
+$chooseClassUrl = ($hostClass !== null ? 'https://' . SiteResolver::mainHost() : '') . '/login.php?class=0' . ($next !== '' ? '&next=' . urlencode($next) : '');
 $choosingClass = $classes !== [] && $classId === null;
 $people = $choosingClass ? [] : UserManagement::listForLogin($classId);
 
@@ -111,7 +129,7 @@ $resetDone = !empty($_GET['reset']);
     <?php else: ?>
     <?php if ($classId !== null && count($classes) > 1): ?>
       <p class="small login-class">Class: <b><?= h($classNames[$classId]) ?></b> ·
-        <a href="/login.php?class=0<?= !empty($next) ? '&amp;next=' . h(urlencode($next)) : '' ?>">Not your class?</a></p>
+        <a href="<?= h($chooseClassUrl) ?>">Not your class?</a></p>
     <?php endif; ?>
     <form method="post" action="/login_eval.php" class="stack">
       <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">

@@ -11,6 +11,22 @@ class Application {
             return;
         }
 
+        // {name}.<main host> is a class's own address when {name} is a class code (ClassManagement::findByHost):
+        // the site answers there as on the main host. Any other such hostname is one where a child's site used to
+        // be served, and goes to the main host (SiteResolver::retiredSubdomainUrl): a page of that child's site
+        // to /{slug}/..., anything else to the same address.
+        require_once __DIR__ . '/ClassManagement.php';
+        if (PHP_SAPI !== 'cli' && ClassManagement::ofRequestHost() === null) {
+            require_once __DIR__ . '/SiteResolver.php';
+            $throughSiteRouter = basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) === 'public_site.php';
+            $to = SiteResolver::retiredSubdomainUrl(request_host(), SiteResolver::mainHost(),
+                $throughSiteRouter ? (string)($_GET['path'] ?? '') : null, (string)($_SERVER['REQUEST_URI'] ?? '/'));
+            if ($to !== null) {
+                header('Location: ' . $to, true, 302);
+                exit;
+            }
+        }
+
         // Start session if not already started
         if (session_status() === PHP_SESSION_NONE) {
             session_start();

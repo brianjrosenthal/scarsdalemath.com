@@ -62,6 +62,16 @@ final class SitePages {
             return;
         }
 
+        // A site lives on its class's own address ({class code}.<main host>/{name}/). Asked for on the main host
+        // (an old link, or one that went through the main host), it is sent there.
+        $classHost = empty($resolved['is_custom_domain']) ? SiteResolver::classHostOf($site) : '';
+        if ($classHost !== '' && $classHost !== request_host()) {
+            $query = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY);
+            $path = trim((string)$resolved['path'], '/');
+            header('Location: https://' . $classHost . '/' . $site['slug'] . '/' . ($path !== '' ? $path . '/' : '') . ($query !== '' ? '?' . $query : ''));
+            return;
+        }
+
         // A child's site is only for people with an account: everyone else is
         // sent to sign in (and then lands back on the page they asked for: login_eval.php). (The
         // directory on the main host stays open.) current_user() may sign the
@@ -96,7 +106,7 @@ final class SitePages {
             'can_edit' => $canEdit,
             'owner' => UserManagement::findById((int)$site['user_id']),
             // A custom domain is the child's own place: no link back to the directory.
-            'directory_url' => empty($resolved['is_custom_domain']) || !empty($resolved['is_subdomain']) ? SiteResolver::directoryUrl() : null,
+            'directory_url' => empty($resolved['is_custom_domain']) ? SiteResolver::directoryUrl() : null,
             'canonical' => rtrim(SiteResolver::canonicalHomeUrl($site), '/'),
             // Which puzzles the signed-in reader has already solved: id => true.
             'solved' => PuzzleAnswerManagement::solvedPuzzleIds($ctx->id),

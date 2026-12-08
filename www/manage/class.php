@@ -45,7 +45,12 @@ header_html($class['name']);
 </div>
 <?php if ($msg): ?><p class="flash"><?=h($msg)?></p><?php endif; ?>
 <?php if ($err): ?><p class="error"><?=h($err)?></p><?php endif; ?>
+<?php $classHost = ClassManagement::hostFor($class); ?>
+<?php if ($classHost !== ''): ?>
+<p class="small">This class's address is <b><a href="https://<?=h($classHost)?>/"><?=h($classHost)?></a></b>. To sign in, a student goes there, picks their name, and types their password.</p>
+<?php else: ?>
 <p class="small">Class code: <b><?=h($class['code'])?></b>. To sign in, a student picks <b><?=h($class['name'])?></b>, then their name, and types their password.</p>
+<?php endif; ?>
 
 <div class="card">
   <h3>Add someone</h3>

@@ -6,6 +6,7 @@
 require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/ClassManagement.php';
 require_once __DIR__ . '/../lib/UserManagement.php';
+require_once __DIR__ . '/../lib/SiteResolver.php';
 Application::init();
 require_admin();
 
@@ -25,12 +26,12 @@ $unplaced = count(UserManagement::listUsers()) - count(ClassManagement::classesB
 <div class="page-head"><h2>Classes</h2></div>
 <?php if ($msg): ?><p class="flash"><?=h($msg)?></p><?php endif; ?>
 <?php if ($err): ?><p class="error"><?=h($err)?></p><?php endif; ?>
-<p class="small">Everyone is in one class. People sign in by picking their class and then their name, and the leaderboards show only their own class. A class's teachers can add students to it and set their passwords.</p>
+<p class="small">Everyone is in one class. A class's code is also its address: the class with code <b>HACKLEY1</b> is at <b>hackley1.<?=h(SiteResolver::mainHost())?></b>, where its students sign in and where their sites are (<b>hackley1.<?=h(SiteResolver::mainHost())?>/eve/</b>). The leaderboards show only one's own class. A class's teachers can add students to it and set their passwords.</p>
 
 <div class="card">
   <h3>Classes</h3>
   <div class="table-scroll"><table class="list">
-    <thead><tr><th>Name and class code</th><th>Students</th><th>Teachers</th><th></th></tr></thead>
+    <thead><tr><th>Name and class code</th><th>Address</th><th>Students</th><th>Teachers</th><th></th></tr></thead>
     <tbody>
       <?php foreach ($classes as $c): ?>
         <tr>
@@ -44,6 +45,7 @@ $unplaced = count(UserManagement::listUsers()) - count(ClassManagement::classesB
               <button type="submit" class="button small">Save</button>
             </form>
           </td>
+          <td class="small"><?php $ch = ClassManagement::hostFor($c); if ($ch !== ''): ?><a href="https://<?=h($ch)?>/"><?=h($ch)?></a><?php endif; ?></td>
           <td><?= (int)$c['student_count'] ?> of <?= ClassManagement::MAX_STUDENTS ?></td>
           <td><?= (int)$c['teacher_count'] ?></td>
           <td class="small">
@@ -61,7 +63,7 @@ $unplaced = count(UserManagement::listUsers()) - count(ClassManagement::classesB
       <?php endforeach; ?>
     </tbody>
   </table></div>
-  <p class="small">"Open the class" is where its students and teachers are: adding them, passwords, who teaches, and moving someone in from another class. A class can be deleted once nobody is in it.</p>
+  <p class="small">"Open the class" is where its students and teachers are: adding them, passwords, who teaches, and moving someone in from another class. A class can be deleted once nobody is in it. Changing a class's code changes its address, so tell the class if you do.</p>
   <?php if ($unplaced > 0): ?>
     <p class="error"><?= $unplaced === 1 ? '1 account is' : $unplaced . ' accounts are' ?> in no class. Open a class and use "Move someone into this class" to place them.</p>
   <?php endif; ?>

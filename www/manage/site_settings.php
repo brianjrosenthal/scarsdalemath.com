@@ -66,7 +66,7 @@ header_html('Site settings');
     <?php if ($isAdmin): ?>
       <h3>Routing <span class="small">(admins only)</span></h3>
       <div class="grid form-grid">
-        <label>URL name <span class="hint">serves the site at <?= SiteResolver::subdomainsEnabled() ? '{name}.' . h(SiteResolver::mainHost()) . ' and ' : '' ?><?=h(SiteResolver::mainHost())?>/{name}/</span>
+        <label>URL name <span class="hint">serves the site at <?=h(SiteResolver::mainHost())?>/{name}/</span>
           <input type="text" name="slug" value="<?=h($form['slug'])?>" required maxlength="50" pattern="[a-z0-9]+(-[a-z0-9]+)*">
         </label>
         <label>Custom domain <span class="hint">optional (e.g. puzzles.example.org): also serves the site at / on that domain. The domain must also be pointed at this app's directory at the web host (see docs/deployment.md).</span>

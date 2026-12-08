@@ -122,7 +122,13 @@ sign in first (pick a name, type the password), and signing in always lands
 on your own site; only the list of sites is
 open to everyone.
 
-## 4. Cloudflare: the subdomain Worker
+## 4. Cloudflare: the Worker
+
+DreamHost's managed hosting cannot host a wildcard domain, so a Cloudflare
+Worker carries every `{something}.scarsdalemath.com` to it. That is what
+makes each class's own address work: the class with code `HACKLEY1` is at
+`hackley1.scarsdalemath.com` (docs/classes.md). It also carries the site's
+other names (section 5a).
 
 1. **Workers & Pages → Create → Start with Hello World**, name it
    `scarsdalemath-subdomains`, deploy, then **Edit code**: replace everything
@@ -133,26 +139,22 @@ open to everyone.
 3. **Worker → Settings → Domains & Routes → Add → Route**: route
    `*.scarsdalemath.com/*`, zone `scarsdalemath.com`.
 
-Check: `curl -I https://eve.scarsdalemath.com/` returns `200`, and the page is
-Eve's site. `https://www.scarsdalemath.com/` redirects to the bare domain.
-A request that reaches DreamHost directly cannot pretend to be a subdomain:
+Check: `curl -I https://scarsdale.scarsdalemath.com/login.php` returns `200`
+and the page lists the people of the class whose code is `SCARSDALE`.
+`https://www.scarsdalemath.com/` redirects to the bare domain. A request that
+reaches DreamHost directly cannot pretend to come from another hostname:
 without the matching key PHP ignores `X-Forwarded-Host`.
 
-If the subdomain shows the directory of sites instead of Eve's site, the two
-keys differ. If it shows a Cloudflare error 526, the Let's Encrypt
-certificate of step 2.4 is not in place yet.
+The wildcard route and DNS record must stay: without them no class address
+resolves, and since the login form sends people to their class's address,
+nobody could sign in. (To run without class addresses, put
+`define('CLASS_DOMAINS', false);` in `config.local.php`: the class is then
+picked on the main host's login form and nothing links to another hostname.)
 
-## 5. Switch the links over to the subdomains
-
-Set `SITE_SUBDOMAINS` to `true` in the secrets directory's `config.local.php`
-and deploy again (every config change is made there and deployed, never
-edited in the web root). From then on the
-directory, "View site", canonical addresses and RSS feeds use
-`https://{slug}.scarsdalemath.com/`. The `/{slug}/` addresses keep working.
-
-A sign-in on `scarsdalemath.com` is shared with every subdomain (the session
-cookie's Domain is the main host), so a child who logs in on the main site
-sees the owner bar on their own subdomain.
+A child's site used to be at `{slug}.scarsdalemath.com`. Such a hostname that
+is not a class code is redirected to the main host, and from there to the
+site's place on its class's address. `SITE_SUBDOMAINS` in `config.local.php`
+is no longer read and can be deleted.
 
 ## 5a. A second name for the whole site (e.g. icecreammath.com)
 

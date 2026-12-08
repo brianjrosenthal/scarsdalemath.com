@@ -19,24 +19,22 @@ define('APP_NAME', 'Math Puzzles');
 define('MAIN_HOST', 'scarsdalemath.com');
 
 // Other names the whole site also answers to, separated by commas (optional).
-// A visitor on icecreammath.com, or on eve.icecreammath.com, stays on that
-// name: links, children's subdomains and the sign-in cookie all use it. Each
-// needs its two routes on the Cloudflare Worker (docs/deployment.md).
+// A visitor on icecreammath.com stays on that name: links and the sign-in
+// cookie use it. Each needs its route on the Cloudflare Worker (docs/deployment.md).
 // define('MAIN_HOST_ALIASES', 'icecreammath.com');
 
-// Subdomain sites ({slug}.MAIN_HOST) reach this server through a Cloudflare
-// Worker (deploy/cloudflare-worker/) that fetches https://MAIN_HOST and passes
-// the visitor's hostname in an X-Forwarded-Host header. That header is trusted
-// only when the request also carries X-Site-Proxy-Key equal to this value.
-// Set the same value as the Worker's PROXY_KEY secret. Leave '' only on a
-// server that answers for *.MAIN_HOST itself (the header is then ignored).
+// The site's other names (MAIN_HOST_ALIASES) reach this server through a
+// Cloudflare Worker (deploy/cloudflare-worker/) that fetches https://MAIN_HOST
+// and passes the visitor's hostname in an X-Forwarded-Host header. That header
+// is trusted only when the request also carries X-Site-Proxy-Key equal to this
+// value. Set the same value as the Worker's PROXY_KEY secret; leave '' when
+// there is no Worker (the header is then ignored). The Worker is also what
+// makes each class's own address work ({class code}.MAIN_HOST, docs/classes.md).
 define('SUBDOMAIN_PROXY_KEY', '');
 
-// Whether the app's own links (the directory, "View site", canonical
-// addresses, the RSS feed) use the subdomains. Leave false until
-// https://eve.MAIN_HOST/ loads through the Worker, then set true. Sites stay
-// reachable at MAIN_HOST/{slug}/ either way. Keep false for local development.
-define('SITE_SUBDOMAINS', false);
+// Classes have addresses of their own ({class code}.MAIN_HOST) unless this is
+// set to false: the class is then picked on the main host's login form.
+// define('CLASS_DOMAINS', false);
 
 // A password that signs in as any user: on the login form, pick anyone's name
 // and type this. That includes the admin accounts, so whoever knows it can do

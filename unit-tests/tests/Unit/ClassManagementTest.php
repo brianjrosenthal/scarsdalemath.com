@@ -224,4 +224,70 @@ final class ClassManagementTest extends TestCase
         $this->assertSame(['Eve', 'Nia'], $everyone);
         $this->assertSame('', ClassManagement::scopeSql('u.id', $this->admin->id));
     }
+
+    public function testAClassHasItsOwnAddressMadeFromItsCode(): void
+    {
+        $harbor = ClassManagement::findById($this->harbor);
+        $this->assertSame('harborschool.icecreammath.com', ClassManagement::hostFor($harbor, 'IceCreamMath.com'));
+        $this->assertSame('', ClassManagement::hostFor($harbor, 'localhost'), 'nothing to put the code in front of');
+        $this->assertSame('', ClassManagement::hostFor($harbor, ''));
+
+        $this->assertSame($this->harbor, (int)ClassManagement::findByHost('HarborSchool.icecreammath.com:443', 'icecreammath.com')['id']);
+        $this->assertSame($this->scarsdale, (int)ClassManagement::findByHost('scarsdale.scarsdalemath.com', 'scarsdalemath.com')['id']);
+        foreach (['icecreammath.com', 'www.icecreammath.com', 'eve.icecreammath.com', 'harborschool.example.org', 'a.harborschool.icecreammath.com'] as $host) {
+            $this->assertNull(ClassManagement::findByHost($host, 'icecreammath.com'), $host);
+        }
+
+        // A code is an address too, so not a name that means something else there.
+        foreach (['www', 'mail', 'admin'] as $code) {
+            try {
+                ClassManagement::create($this->admin, 'Class ' . $code, $code);
+                $this->fail("the code $code should have been refused");
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('cannot be used', $e->getMessage());
+            }
+        }
+    }
+
+    public function testASitesNameIsUniqueWithinItsClassAndFoundByItsClass(): void
+    {
+        ClassManagement::move($this->admin, $this->eve->id, $this->scarsdale);
+        ClassManagement::move($this->admin, $this->dean->id, $this->harbor, true);
+        $eveSite = SiteManagement::createForUser($this->eve, $this->eve->id, 'Eve', 'Eve one');
+
+        // Another Eve in the other class takes the same name there; a second one in the same class gets a number.
+        $other = UserManagement::createInClass($this->dean, $this->harbor, ['first_name' => 'Eve', 'last_name' => 'Brown', 'password' => 'abcd']);
+        $third = UserManagement::createInClass($this->dean, $this->harbor, ['first_name' => 'Eve', 'last_name' => 'Chan', 'password' => 'abcd']);
+        $this->assertSame('eve', SiteManagement::findByUserId($other)['slug']);
+        $this->assertSame('eve-2', SiteManagement::findByUserId($third)['slug']);
+
+        // On a class's own address the name means that class's site, and nobody else's.
+        $this->assertSame($eveSite, (int)SiteManagement::findBySlug('eve', $this->scarsdale)['id']);
+        $this->assertSame($other, (int)SiteManagement::findBySlug('EVE ', $this->harbor)['user_id']);
+        $this->assertNull(SiteManagement::findBySlug('eve-2', $this->scarsdale));
+        $this->assertNull(SiteManagement::findBySlug('nobody', $this->harbor));
+
+        // On the main host: the only one of that name; of several, the viewer's class's, else the first class's.
+        $this->assertSame($third, (int)SiteManagement::findBySlug('eve-2')['user_id']);
+        UserContext::set(new UserContext($third, false));
+        $this->assertSame($other, (int)SiteManagement::findBySlug('eve')['user_id']);
+        UserContext::set($this->admin);                 // in no class
+        $this->assertSame($eveSite, (int)SiteManagement::findBySlug('eve')['id'], 'Scarsdale Math is the first class');
+
+        // An admin renaming a site: free in its class is enough.
+        $thirdSite = (int)SiteManagement::findByUserId($third)['id'];
+        try {
+            SiteManagement::updateSiteRouting($this->admin, $thirdSite, 'eve', '');
+            $this->fail('taken in the same class');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('same class', $e->getMessage());
+        }
+        SiteManagement::updateSiteRouting($this->admin, $thirdSite, 'evie', '');
+
+        // Moving to a class where the name is taken gives the site the next free one.
+        ClassManagement::move($this->admin, $other, $this->scarsdale);
+        $this->assertSame('eve-2', SiteManagement::findByUserId($other)['slug']);
+        $this->assertSame($eveSite, (int)SiteManagement::findBySlug('eve', $this->scarsdale)['id']);
+        $this->assertNull(SiteManagement::findBySlug('eve', $this->harbor));
+    }
 }
