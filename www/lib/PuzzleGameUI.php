@@ -83,10 +83,7 @@ final class PuzzleGameUI {
             return '';
         }
         $html = '<p class="pg-sets">';
-        foreach (array_keys(PuzzleGameSkills::CURRICULA) as $id) {
-            if (!in_array($id, $allowed, true)) {
-                continue;
-            }
+        foreach ($allowed as $id) {         // their own first
             $url = $board ? SiteResolver::puzzleGameLevelsUrl($basePath, 0, self::param($userId, $id)) : self::gameUrl($basePath, $userId, $id);
             $html .= '<a href="' . self::h($url) . '"' . ($id === $set ? ' aria-current="page"' : '') . '>' . self::h(PuzzleGameSkills::CURRICULA[$id]['title']) . '</a>';
         }

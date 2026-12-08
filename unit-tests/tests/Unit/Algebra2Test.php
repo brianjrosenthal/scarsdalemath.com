@@ -1139,7 +1139,7 @@ final class Algebra2Test extends TestCase
     {
         $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
         $this->assertSame('algebra', SiteUI::algebraCourseFor(null), 'a guest');
-        foreach ([0 => 'algebra', 4 => 'algebra', 7 => 'algebra', 8 => 'algebra2', 9 => 'algebra2', 10 => 'algebra2'] as $grade => $course) {
+        foreach ([0 => null, 3 => null, 4 => 'algebra', 7 => 'algebra', 8 => 'algebra2', 9 => 'algebra2', 10 => 'algebra2'] as $grade => $course) {
             pdo()->prepare('UPDATE users SET grade = ? WHERE id = ?')->execute([$grade, $this->dean->id]);
             $this->assertSame($course, SiteUI::algebraCourseFor($user($this->dean)), "grade $grade");
             $this->assertSame($course === 'algebra', SiteUI::algebraOfferedTo($user($this->dean)));

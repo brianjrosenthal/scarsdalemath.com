@@ -151,6 +151,26 @@ final class PuzzleGameTest extends TestCase
         $check('venn', '/^(\d+) kids .+, (\d+) kids .+, (\d+) do both, and (\d+) do neither\. How many kids/', fn($a, $b, $both, $n) => $a + $b - $both + $n);
         $check('venn', '/^In a group of (\d+) kids, (\d+) .+, (\d+) .+ and (\d+) do both\. How many do exactly one/', fn($t, $a, $b, $both) => $a + $b - 2 * $both);
 
+        // Percents and ratios: each worked out with a division that must come out whole.
+        $exact = function (int $top, int $bottom): int {
+            $this->assertSame(0, $top % $bottom, "$top / $bottom is not whole");
+            return intdiv($top, $bottom);
+        };
+        $check('percents', '/^What is (\d+)% of (\d+)\?$/', fn($p, $n) => $exact($p * $n, 100));
+        $check('percents', '/costs \$(\d+) is on sale for (\d+)% off/', fn($price, $p) => $exact($price * (100 - $p), 100));
+        $check('percents', '/got (\d+) of the (\d+) questions/', fn($right, $all) => $exact(100 * $right, $all));
+        $check('percents', '/^(\d+)% of a number is (\d+)\./', fn($p, $part) => $exact(100 * $part, $p));
+        $check('percents', '/had (\d+) members\. This year it has (\d+)% more/', fn($n, $p) => $exact($n * (100 + $p), 100));
+        $check('ratios', '/ratio (\d+) : (\d+)\. There are (\d+) marbles in all\. How many are red/', fn($a, $b, $all) => $a * $exact($all, $a + $b));
+        $check('ratios', '/ratio (\d+) : (\d+)\. There are (\d+) marbles in all\. How many are blue/', fn($a, $b, $all) => $b * $exact($all, $a + $b));
+        $check('ratios', '/(\d+) cats for every (\d+) dogs\. There are (\d+) cats/', fn($a, $b, $cats) => $b * $exact($cats, $a));
+        $check('ratios', '/^The ratio (\d+) : (\d+) in simplest form is (\d+) : what/', function ($x, $y, $a) use ($exact, $gcd) {
+            $this->assertSame($a, intdiv($x, $gcd($x, $y)), 'the first number given is the simplest');
+            return $exact($y, $gcd($x, $y));
+        });
+        $check('ratios', '/is (\d+) : (\d+)\. There are (\d+) more boys than girls/', fn($boys, $girls, $more) => ($boys + $girls) * $exact($more, $boys - $girls));
+        $check('ratios', '/(\d+) cups of blue for every (\d+) cups of yellow\. .+ make (\d+) cups/', fn($a, $b, $all) => $a * $exact($all, $a + $b));
+
         $check('work', '/in (\d+) hours\. \w+ can do it in (\d+) hours\. Working together/', function ($x, $y) {
             $this->assertSame(0, ($x * $y) % ($x + $y));
             return intdiv($x * $y, $x + $y);
@@ -372,7 +392,7 @@ final class PuzzleGameTest extends TestCase
 
         // Neither lightning nor algebra counts these rounds.
         $counts = TrophyManagement::countsFor($this->eve->id);
-        $this->assertSame([0, 0, 0, 1, 20, 1], [
+        $this->assertSame([0, 0, 0, 1, 22, 1], [
             $counts['lightning_rounds'], $counts['game_levels'], $counts['algebra_levels'],
             $counts['pzgame_levels'], $counts['pzgame_levels_of'], $counts['pzgame_clean_levels'],
         ]);
@@ -401,9 +421,9 @@ final class PuzzleGameTest extends TestCase
         $this->assertStringContainsString('Level 1 of 22', $map);
         $this->assertStringContainsString('href="/eve/puzzle-game/?level=1">Start</a>', $map);
         $this->assertStringContainsString('every wrong answer adds 1 minute', $map);
-        $this->assertSame(19, substr_count($map, 'Not open yet'));
+        $this->assertSame(21, substr_count($map, 'Not open yet'));
         $this->assertStringContainsString('It opens when you have finished level 1', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 5));
-        $this->assertStringContainsString('There is no level 21', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 21));
+        $this->assertStringContainsString('There is no level 23', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 23));
 
         $level = PuzzleGameUI::gameHtml('/eve', $this->eve->id, 1);
         $this->assertStringContainsString('<h1>Level 1: Measurement</h1>', $level);
@@ -431,7 +451,7 @@ final class PuzzleGameTest extends TestCase
 
         $guestMap = PuzzleGameUI::gameHtml('', 0);
         $this->assertStringContainsString('without signing in', $guestMap);
-        $this->assertSame(20, substr_count($guestMap, '>Play</a>'));
+        $this->assertSame(22, substr_count($guestMap, '>Play</a>'));
         $this->assertStringContainsString('<h1>Level 22: Cryptarithms</h1>', PuzzleGameUI::gameHtml('', 0, 22));
 
         $this->assertSame(['page' => 'puzzle_game'], SiteResolver::parseSitePath('puzzle-game/'));

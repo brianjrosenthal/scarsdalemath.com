@@ -46,7 +46,7 @@ final class AmcCurriculumTest extends TestCase
 
     public function testACurriculumGoesWithAGradeAndEveryLevelHasProblemsAndALesson(): void
     {
-        foreach ([0 => 'g4', 4 => 'g4', 5 => 'g4', 6 => 'amc', 8 => 'amc', 9 => 'amc', 10 => 'amc', 99 => 'g4'] as $grade => $curriculum) {
+        foreach ([0 => 'g4', 4 => 'g4', 5 => 'g4', 6 => 'g4', 7 => 'amc', 8 => 'amc', 9 => 'amc', 10 => 'amc', 99 => 'g4'] as $grade => $curriculum) {
             $this->assertSame($curriculum, PuzzleGameSkills::curriculumForGrade($grade), "grade $grade");
         }
         $this->assertSame('g4', PuzzleGameSkills::curriculumOf('pz_venn'));
@@ -725,10 +725,10 @@ final class AmcCurriculumTest extends TestCase
     public function testAStudentPlaysTheirOwnGradesCurriculumAndATeacherAnyOfThem(): void
     {
         $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
-        $this->assertSame(['amc'], PuzzleGameManagement::curriculaFor($user($this->eve)));
+        $this->assertSame(['amc', 'g6'], PuzzleGameManagement::curriculaFor($user($this->eve)));
         $this->assertSame(['g4'], PuzzleGameManagement::curriculaFor($user($this->dean)));
-        $this->assertSame(['g4', 'amc', 'g1'], PuzzleGameManagement::curriculaFor($user($this->admin)));
-        $this->assertSame(['g4', 'amc', 'g1'], PuzzleGameManagement::curriculaFor(null), 'a guest may open either');
+        $this->assertSame(['g4', 'g6', 'amc', 'g1'], PuzzleGameManagement::curriculaFor($user($this->admin)));
+        $this->assertSame(['g4', 'g6', 'amc', 'g1'], PuzzleGameManagement::curriculaFor(null), 'a guest may open either');
 
         $store = [];
         foreach ([[$this->eve, 'pz_measurement'], [$this->dean, 'amc_compute']] as [$who, $skill]) {
@@ -746,7 +746,7 @@ final class AmcCurriculumTest extends TestCase
         // A teacher of a class is not a student: any curriculum.
         $class = ClassManagement::create($this->admin, 'Harbor School');
         ClassManagement::move($this->admin, $this->dean->id, $class, true);
-        $this->assertSame(['g4', 'amc', 'g1'], PuzzleGameManagement::curriculaFor($user($this->dean)));
+        $this->assertSame(['g4', 'g6', 'amc', 'g1'], PuzzleGameManagement::curriculaFor($user($this->dean)));
         PuzzleGameManagement::start($this->dean, 'amc_compute', $store, 1000.0);
     }
 
@@ -765,10 +765,10 @@ final class AmcCurriculumTest extends TestCase
         $store = [];
         PuzzleGameManagement::start($this->dean, 'amc_compute', $store, 1000.0);
         // Eve is an 8th grader in no class: still by her grade. A teacher of the class starts on its curriculum.
-        $this->assertSame(['amc'], PuzzleGameManagement::curriculaFor($user($this->eve)));
+        $this->assertSame(['amc', 'g6'], PuzzleGameManagement::curriculaFor($user($this->eve)));
         $teacher = test_seed_user('kim@example.com', 'Kim');
         ClassManagement::move($this->admin, $teacher->id, $class, true);
-        $this->assertSame(['amc', 'g4', 'g1'], PuzzleGameManagement::curriculaFor($user($teacher)));
+        $this->assertSame(['amc', 'g4', 'g6', 'g1'], PuzzleGameManagement::curriculaFor($user($teacher)));
 
         // Back to "by each student's grade"; not a made-up curriculum; and only an admin.
         ClassManagement::update($this->admin, $class, 'Grade 8 Math', 'GRADE8', '');
@@ -859,7 +859,7 @@ final class AmcCurriculumTest extends TestCase
         $this->assertTrue(SiteUI::algebraOfferedTo($user($this->admin)));
         $this->assertTrue(SiteUI::algebraOfferedTo($user($this->dean)), 'a 4th grader');
         $this->assertFalse(SiteUI::algebraOfferedTo($user($this->eve)), 'an 8th grader');
-        foreach ([0 => true, 3 => true, 4 => true, 5 => true, 6 => true, 7 => true, 8 => false, 9 => false, 10 => false] as $grade => $offered) {
+        foreach ([0 => false, 3 => false, 4 => true, 5 => true, 6 => true, 7 => true, 8 => false, 9 => false, 10 => false] as $grade => $offered) {
             UserManagement::setGrade($this->admin, $this->dean->id, $grade);
             $this->assertSame($offered, SiteUI::algebraOfferedTo($user($this->dean)), "grade $grade");
         }
@@ -892,7 +892,8 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringContainsString('href="/eve/puzzle-game/learn/?skill=amc_compute">Learn this skill</a>', $map);
         $this->assertStringContainsString('Mixed set: Foundations', $map);
         $this->assertStringNotContainsString('Venn diagrams', $map);
-        $this->assertStringNotContainsString('pg-sets', $map);
+        // An eighth grader's own set comes first; the bridge before it is there to go back to.
+        $this->assertStringContainsString('<p class="pg-sets"><a href="/eve/puzzle-game/" aria-current="page">AMC 8–10</a><a href="/eve/puzzle-game/?set=g6">6th Grade Puzzles</a></p>', $map);
         $this->assertStringNotContainsString('Not open yet', $map);
         $this->assertStringContainsString('Stage 4: Advanced', $map);
         $this->assertStringContainsString('<b>AMC 8–10.</b>', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 0, 'g4'), 'asking for another grade\'s changes nothing');
