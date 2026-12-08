@@ -451,9 +451,12 @@ final class Algebra2Skills {
         return str_replace('-', '−', $typed);
     }
 
-    /** A matrix, a row to a line: "[ 2 −3 ]\n[ 1 4 ]". @param int[][] $rows */
+    /** What stands between two numbers of a matrix row: a space and a space that is not squeezed out, so the numbers stay apart. */
+    public const MATRIX_GAP = " \u{00A0}";
+
+    /** A matrix, a row to a line: "[ 2  −3 ]\n[ 1  4 ]". @param int[][] $rows */
     private static function mat(array $rows): string {
-        return implode("\n", array_map(static fn(array $row): string => '[ ' . implode(' ', array_map([self::class, 'n'], $row)) . ' ]', $rows));
+        return implode("\n", array_map(static fn(array $row): string => '[ ' . implode(self::MATRIX_GAP, array_map([self::class, 'n'], $row)) . ' ]', $rows));
     }
 
     /** A 2 by 2 matrix of numbers from $min to $max. @return int[][] */
@@ -1547,8 +1550,8 @@ final class Algebra2Skills {
         $b = self::pick($divisors) * self::pick([1, -1]);
         $c = intdiv($k * $d, $b);
         $rows = self::r(1, 2) === 1
-            ? '[ k ' . self::n($b) . " ]\n[ " . self::n($c) . ' ' . self::n($d) . ' ]'
-            : '[ ' . self::n($d) . ' ' . self::n($b) . " ]\n[ " . self::n($c) . ' k ]';
+            ? '[ k' . self::MATRIX_GAP . self::n($b) . " ]\n[ " . self::n($c) . self::MATRIX_GAP . self::n($d) . ' ]'
+            : '[ ' . self::n($d) . self::MATRIX_GAP . self::n($b) . " ]\n[ " . self::n($c) . self::MATRIX_GAP . 'k ]';
         return self::num($rows . "\nhas no inverse.\nk = ?", $k);
     }
 

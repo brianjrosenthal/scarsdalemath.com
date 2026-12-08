@@ -73,3 +73,36 @@ stands for the answer is printed as a blank, a question gets a line under it,
 long problems wrap in two columns, and the signs FPDF's fonts lack (small
 exponents, √, →, ≥, ≤) are raised or drawn with lines (`richLine()`). The
 answer page writes a square root as it is written by hand.
+
+## Algebra II
+
+A second course at `/algebra2/`: 101 levels in 16 units, from function
+notation through logarithms, trigonometry, matrices and conic sections to
+contest algebra. It is the same game on the same pages (`AlgebraUI`, told
+which course) and the same engine; what differs:
+
+| What | Where |
+|---|---|
+| The levels, units and a `gen_...()` for each | `www/lib/Algebra2Skills.php` (keys start `alg2_`) |
+| The worked examples | `www/lib/Algebra2Lessons.php` |
+| Finding a level of either course | `www/lib/AlgebraCourses.php` (`of()`, `info()`, `levels($course)`, `levelOf()`, `problems()`) |
+
+- **Every level is open from the start** (`AlgebraCourses::COURSES[...]['all_open']`,
+  applied in `LightningManagement::algebraProgress($userId, 'algebra2')`).
+- **Who is sent where**: the header link and the leaderboard tab are Algebra
+  for a guest and for accounts below 8th grade, and Algebra II from 8th grade
+  up and for everyone in a class given the AMC curriculum
+  (`SiteUI::algebraCourseFor()`). Each course's page links to the other, and
+  both stay open to everyone, guests included.
+- **Trophies**: the first level, 10, 25, 50 and 75 levels, and all of them
+  (`algebra2_...` in `TrophyManagement`, counted by `algebraTrophyCounts()`).
+- **Writing**: an exponent that is not a plain number is written with `^`
+  (`2^(x + 1)`, `8^(2/3)`), a log's base is lowered (`log₂ 8`), a matrix is a
+  row to a line (`[ 2  −3 ]`), and an answer with two parts asks for one
+  ("= a + bi, a = ?"). The worksheet lowers a log's base and draws π and Σ.
+- **Tests**: `Algebra2Test` works every level's problems out a second time
+  from the words of the prompt alone (trying every number, measuring
+  distances, PHP's own `sin` and `log`). A new level needs such a check too.
+- A question that ends in "?" must have a letter or a digit before it
+  ("Radius?", not "(x, y)?"): the worksheet turns any other "?" into a blank.
+
