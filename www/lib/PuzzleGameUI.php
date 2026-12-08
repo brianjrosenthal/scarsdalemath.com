@@ -96,6 +96,22 @@ final class PuzzleGameUI {
              . ' to keep your times and get on the leaderboard.</p>';
     }
 
+    /** Whether a level has a page that teaches it: the AMC 8–10 levels and the BC Calculus review's do. */
+    private static function hasLesson(string $skill): bool {
+        return AmcLessons::hasLesson($skill) || (BcCalcPuzzles::isSkill($skill) && isset(BcCalcPuzzles::LESSONS[$skill]));
+    }
+
+    private static function examplesFor(string $skill): array {
+        return BcCalcPuzzles::isSkill($skill) ? BcCalcPuzzles::examplesFor($skill) : AmcLessons::examplesFor($skill);
+    }
+
+    /** "Unit 2: Polar coordinates" for a level of a curriculum whose levels are in units (the BC Calculus review); '' otherwise. */
+    private static function unitHeading(string $skill): string {
+        $unit = PuzzleGameSkills::info($skill)['unit'] ?? null;
+        return $unit === null || !BcCalcPuzzles::isSkill($skill) ? ''
+            : 'Unit ' . ((int)array_search($unit, array_keys(BcCalcPuzzles::UNITS), true) + 1) . ': ' . self::h(BcCalcPuzzles::UNITS[$unit]);
+    }
+
     private static function title(string $skill): string {
         return self::h(PuzzleGameSkills::info($skill)['title'] ?? '');
     }
@@ -179,19 +195,19 @@ final class PuzzleGameUI {
                    . '<h2>' . self::title($now['skill']) . '</h2>'
                    . '<p class="lt-start-row"><a class="big-button" href="' . self::h(self::gameUrl($basePath, $userId, $set, $now['level'])) . '">'
                    . ($progress['done'] === 0 ? 'Start' : 'Play level ' . $now['level']) . '</a>'
-                   . (AmcLessons::hasLesson($now['skill']) ? '<a class="big-button plain" href="' . self::h(SiteResolver::puzzleGameLearnUrl($basePath, $now['skill'])) . '">Learn this skill</a>' : '')
+                   . (self::hasLesson($now['skill']) ? '<a class="big-button plain" href="' . self::h(SiteResolver::puzzleGameLearnUrl($basePath, $now['skill'])) . '">Learn this skill</a>' : '')
                    . '</p></div>';
         }
 
         // The levels: one table, or for a curriculum in stages one table per stage.
         $groups = [];
         foreach ($levels as $l) {
-            $groups[$staged ? AmcSkills::SKILLS[$l['skill']]['stage'] : 0][] = $l;
+            $groups[$staged ? AmcSkills::SKILLS[$l['skill']]['stage'] : self::unitHeading($l['skill'])][] = $l;
         }
         foreach ($groups as $stage => $rows) {
             $html .= $staged
                 ? '<h2>Stage ' . $stage . ': ' . self::h(AmcSkills::STAGES[$stage][0]) . ' <small class="pg-pitch">' . self::h(AmcSkills::STAGES[$stage][1]) . '</small></h2>'
-                : '<h2>All levels</h2>';
+                : '<h2>' . ($stage !== '' ? $stage : 'All levels') . '</h2>';
             $html .= '<div class="lt-table-wrap"><table class="lt-table alg-levels"><thead><tr><th>Level</th><th>' . ($staged ? 'Skill' : 'Kind of puzzle') . '</th><th>Best time</th><th></th></tr></thead><tbody>';
             foreach ($rows as $l) {
                 $mixed = $staged && !empty(AmcSkills::SKILLS[$l['skill']]['mixed']);
@@ -214,7 +230,7 @@ final class PuzzleGameUI {
         $key = $level['skill'];
         $skill = PuzzleGameSkills::info($key);
         $mixed = !empty($skill['mixed']);
-        $learn = AmcLessons::hasLesson($key) ? SiteResolver::puzzleGameLearnUrl($basePath, $key) : '';
+        $learn = self::hasLesson($key) ? SiteResolver::puzzleGameLearnUrl($basePath, $key) : '';
         $all = self::gameUrl($basePath, $userId, $set);
         $young = PuzzleGameSkills::isYoung($set);
         return '<h1>Level ' . $level['level'] . ': ' . self::h($skill['title']) . '</h1>' . ($guest ? '' : self::navHtml($basePath, $userId, $set, ''))
@@ -311,15 +327,15 @@ final class PuzzleGameUI {
     public static function learnHtml(string $basePath, string $skill, int $userId = 0): string {
         $about = PuzzleGameSkills::info($skill);
         $set = (string)PuzzleGameSkills::curriculumOf($skill);
-        if ($about === null || !AmcLessons::hasLesson($skill) || !in_array($set, self::allowed($userId), true)) {
+        if ($about === null || !self::hasLesson($skill) || !in_array($set, self::allowed($userId), true)) {
             return '<h1>Puzzle Game</h1><p class="empty">There is no lesson by that name.</p>'
                  . '<p><a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">See all the levels</a></p>';
         }
         $level = PuzzleGameSkills::levelOf($skill);
         $html = '<h1>' . self::h($about['title']) . '</h1>' . ($userId > 0 ? self::navHtml($basePath, $userId, $set, '') : '')
-              . '<p class="lt-level-number">Level ' . $level . ' · Stage ' . $about['stage'] . ': ' . self::h(AmcSkills::STAGES[$about['stage']][0]) . '</p>'
+              . '<p class="lt-level-number">Level ' . $level . ' · ' . (isset($about['stage']) ? 'Stage ' . $about['stage'] . ': ' . self::h(AmcSkills::STAGES[$about['stage']][0]) : self::unitHeading($skill)) . '</p>'
               . '<section class="lt-lesson"><div class="lt-trick"><h2>What to know</h2><p>' . self::h($about['trick']) . '</p></div>';
-        foreach (AmcLessons::examplesFor($skill) as $n => $example) {
+        foreach (self::examplesFor($skill) as $n => $example) {
             $html .= '<h3>Example ' . ($n + 1) . ': ' . self::h($example['question']) . '</h3><div class="lt-example">';
             foreach ($example['steps'] as $step) {
                 $html .= '<p>' . self::h($step) . '</p>';

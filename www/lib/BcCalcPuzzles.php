@@ -943,7 +943,8 @@ final class BcCalcPuzzles {
             $otherLimits = $limits === 'from 0 to 2π' ? 'from 0 to π' : 'from 0 to 2π';
             return self::choices('set up', "Which integral gives the area $what?", $integral, 'right', [
                 ["∫ $limits of {$inside}² dθ", 'no half'], ["½ ∫ $limits of $inside dθ", 'not squared'], ["½ ∫ $otherLimits of {$inside}² dθ", 'limits'],
-                ["∫ $limits of $inside dθ", 'neither'], ["2 ∫ $limits of {$inside}² dθ", 'doubled'], ["∫ $otherLimits of {$inside}² dθ", 'both'],
+                ["∫ $limits of $inside dθ", 'neither'], ["2 ∫ $limits of {$inside}² dθ", 'doubled'],
+                // (Not "∫ over half the turn of r²" with no ½: for a curve that is the same above and below the x-axis that is right.)
             ]);
         }
         $candidates = [];
