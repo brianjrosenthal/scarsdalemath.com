@@ -212,7 +212,7 @@ final class FirstGradeFigures {
         $parts = [];
         $colors = ['blue', 'yellow'];
         foreach ($kinds as $i => $kind) {
-            $parts[] = self::shape($kind, self::W * ($i + 0.5) / count($kinds), 62, 46, $colors[$i % 2], 'data-g1="polygon"');
+            $parts[] = self::shape($kind, self::W * ($i + 0.5) / count($kinds), 62, min(46.0, self::W / (2 * count($kinds)) - 6), $colors[$i % 2], 'data-g1="polygon"');
         }
         return self::svg(124, 'A drawing of ' . implode(' and ', array_map(static fn(string $k): string => (in_array($k[0], ['o', 'h'], true) ? 'an ' : 'a ') . $k, $kinds)) . '.', ...$parts);
     }
@@ -302,7 +302,8 @@ final class FirstGradeFigures {
             return self::line($cx, $cy, $cx + $length * cos($angle), $cy + $length * sin($angle), $width, 'data-g1="' . $name . '" data-turn="' . self::f($degrees) . '"');
         };
         $parts[] = $hand(($hour % 12) * 30 + $minute / 2, 38, 6, 'hour-hand') . $hand($minute * 6, 62, 3.5, 'minute-hand') . '<circle cx="160" cy="84" r="5" fill="currentColor"/>';
-        return self::svg(168, 'A clock. The short hand points ' . ($minute === 0 ? "at $hour" : "half way between $hour and " . ($hour % 12 + 1)) . '. The long hand points at ' . ($minute === 0 ? 12 : 6) . '.', ...$parts);
+        return self::svg(168, 'A clock. The short hand points ' . ($minute === 0 ? "at $hour" : ($minute === 30 ? 'half way' : ($minute < 30 ? 'a little past ' . $hour : 'most of the way')) . ($minute < 30 && $minute !== 0 ? '' : " between $hour and " . ($hour % 12 + 1)))
+            . '. The long hand points at ' . ($minute === 0 ? 12 : intdiv($minute, 5)) . '.', ...$parts);
     }
 
     /** Bars made of squares, one under the other, each with its letter (A, B, C) at the left. @param int[] $lengths in squares */
@@ -332,5 +333,131 @@ final class FirstGradeFigures {
             $parts[] = self::shape('square', self::W * ($i + 0.5) / $bottom, 98, 22, $colors[4 - $i], 'data-g1="bottom"');
         }
         return self::svg(130, "Two rows of things to choose from: $top in the top row, each a different color, and $bottom in the bottom row, each a different color.", ...$parts);
+    }
+
+    // ---------- second grade ----------
+
+    /** Dots in $rows rows of $cols. */
+    public static function dotArray(int $rows, int $cols): string {
+        $step = min(30.0, (self::W - 20) / $cols);
+        $x0 = (self::W - $step * $cols) / 2 + $step / 2;
+        $parts = [];
+        for ($r = 0; $r < $rows; $r++) {
+            for ($c = 0; $c < $cols; $c++) {
+                $parts[] = self::shape('circle', $x0 + $c * $step, 18 + $r * $step, $step * 0.36, 'blue', 'data-g1="array-dot" data-row="' . $r . '"');
+            }
+        }
+        return self::svg((int)($rows * $step + 8), "Dots in $rows rows, with $cols dots in each row.", ...$parts);
+    }
+
+    /** $groups boxes side by side, each holding $each dots. */
+    public static function groups(int $groups, int $each): string {
+        $w = (self::W - 8) / $groups;
+        $parts = [];
+        for ($g = 0; $g < $groups; $g++) {
+            $x = 4 + $g * $w;
+            $parts[] = self::box($x + 3, 6, $w - 6, 64);
+            for ($k = 0; $k < $each; $k++) {
+                $perRow = (int)ceil($each / 2);
+                $step = min(18.0, ($w - 12) / $perRow);
+                $parts[] = self::shape('circle', $x + ($w - $perRow * $step) / 2 + $step / 2 + ($k % $perRow) * $step, 26 + intdiv($k, $perRow) * 24, min(7.0, $step * 0.4), 'red', 'data-g1="group-dot" data-group="' . $g . '"');
+            }
+        }
+        return self::svg(76, "$groups boxes, each with $each dots in it.", ...$parts);
+    }
+
+    /** Base-ten blocks: $hundreds big squares, $tens rods and $ones small cubes. */
+    public static function baseTen(int $hundreds, int $tens, int $ones): string {
+        $parts = [];
+        $x = 8.0;
+        for ($i = 0; $i < $hundreds; $i++) {
+            $parts[] = '<rect x="' . self::f($x) . '" y="10" width="50" height="50" fill="' . self::COLORS['yellow'] . '" stroke="currentColor" stroke-width="1.5" data-g1="hundred"/>';
+            for ($k = 1; $k < 10; $k++) {
+                $parts[] = self::line($x + 5 * $k, 10, $x + 5 * $k, 60, 0.5) . self::line($x, 10 + 5 * $k, $x + 50, 10 + 5 * $k, 0.5);
+            }
+            $x += 56;
+        }
+        $x += $hundreds > 0 ? 6 : 0;
+        for ($i = 0; $i < $tens; $i++) {
+            $parts[] = '<rect x="' . self::f($x) . '" y="10" width="7" height="50" fill="' . self::COLORS['green'] . '" stroke="currentColor" stroke-width="1.2" data-g1="ten"/>';
+            for ($k = 1; $k < 10; $k++) {
+                $parts[] = self::line($x, 10 + 5 * $k, $x + 7, 10 + 5 * $k, 0.5);
+            }
+            $x += 11;
+        }
+        $x += $tens > 0 ? 8 : 0;
+        for ($i = 0; $i < $ones; $i++) {
+            $parts[] = '<rect x="' . self::f($x + intdiv($i, 5) * 11) . '" y="' . (51 - ($i % 5) * 10) . '" width="7" height="7" fill="' . self::COLORS['red'] . '" stroke="currentColor" stroke-width="1.2" data-g1="one"/>';
+        }
+        return self::svg(70, "Base-ten blocks: $hundreds hundred squares, $tens ten rods and $ones single cubes.", ...$parts);
+    }
+
+    /** A number line from 0 to 100, marked every 5 and numbered every 10, with a frog sitting on $at. */
+    public static function numberLineTens(int $at): string {
+        $x = static fn(int $n): float => 14 + $n * (self::W - 28) / 100;
+        $parts = [self::line($x(0), 50, $x(100), 50, 2.5)];
+        for ($n = 0; $n <= 100; $n += 5) {
+            $parts[] = self::line($x($n), $n % 10 === 0 ? 43 : 46, $x($n), $n % 10 === 0 ? 57 : 54, $n % 10 === 0 ? 2 : 1.2) . ($n % 10 === 0 ? self::text($x($n), 70, (string)$n, 11) : '');
+        }
+        $parts[] = self::shape('circle', $x($at), 30, 9, 'green', 'data-g1="frog" data-n="' . $at . '"')
+                 . '<circle cx="' . self::f($x($at) - 4) . '" cy="21" r="3" fill="#fff" stroke="currentColor"/><circle cx="' . self::f($x($at) + 4) . '" cy="21" r="3" fill="#fff" stroke="currentColor"/>';
+        return self::svg(84, "A number line from 0 to 100, numbered every ten. A frog sits on $at.", ...$parts);
+    }
+
+    /** A ruler numbered 0 to 12 with one or two bars lying along it, each from one mark to another. @param array<int,array{0:int,1:int}> $bars [from, to] each */
+    public static function ruler(array $bars): string {
+        $x = static fn(int $n): float => 16 + $n * (self::W - 32) / 12;
+        $colors = ['red', 'blue'];
+        $parts = [];
+        $said = [];
+        foreach ($bars as $i => [$from, $to]) {
+            $y = 10 + $i * 22;
+            $parts[] = '<rect x="' . self::f($x($from)) . '" y="' . $y . '" width="' . self::f($x($to) - $x($from)) . '" height="14" rx="3" fill="' . self::COLORS[$colors[$i]] . '" stroke="currentColor" stroke-width="1.5" data-g1="ruler-bar" data-from="'
+                     . $from . '" data-to="' . $to . '" data-color="' . $colors[$i] . '"/>';
+            $said[] = "a {$colors[$i]} bar from the $from mark to the $to mark";
+        }
+        $top = 12 + count($bars) * 22;
+        $parts[] = '<rect x="8" y="' . $top . '" width="' . (self::W - 16) . '" height="34" fill="#f3e2b3" stroke="currentColor" stroke-width="1.5"/>';
+        for ($n = 0; $n <= 12; $n++) {
+            $parts[] = self::line($x($n), $top, $x($n), $top + 11, 1.5) . self::text($x($n), $top + 22, (string)$n, 11);
+        }
+        return self::svg($top + 42, 'A ruler numbered 0 to 12, with ' . implode(' and ', $said) . ' lying along it.', ...$parts);
+    }
+
+    /** A bar graph with a numbered scale going up in ones. @param string[] $labels @param int[] $values each 0 to 10 */
+    public static function barGraph(array $labels, array $values): string {
+        $top = max(5, max($values));
+        $left = 30.0;
+        $bottom = 132.0;
+        $y = static fn(int $v): float => $bottom - 116.0 * $v / $top;
+        $colors = array_keys(self::COLORS);
+        $parts = [];
+        for ($v = 0; $v <= $top; $v++) {
+            $parts[] = self::line($left, $y($v), self::W - 8, $y($v), $v === 0 ? 2 : 0.5) . self::text($left - 10, $y($v), (string)$v, 11);
+        }
+        $slot = (self::W - 8 - $left) / count($labels);
+        foreach ($labels as $i => $label) {
+            $parts[] = '<rect x="' . self::f($left + $i * $slot + $slot * 0.2) . '" y="' . self::f($y($values[$i])) . '" width="' . self::f($slot * 0.6) . '" height="' . self::f($bottom - $y($values[$i])) . '" fill="'
+                     . self::COLORS[$colors[$i % 5]] . '" stroke="currentColor" stroke-width="1.5" data-g1="graph-bar" data-label="' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '" data-n="' . $values[$i] . '"/>'
+                     . self::text($left + ($i + 0.5) * $slot, $bottom + 13, $label, 12);
+        }
+        return self::svg(156, 'A bar graph. ' . implode(', ', array_map(static fn(string $l, int $v): string => "$l: $v", $labels, $values)) . '.', ...$parts);
+    }
+
+    /** A circle or a bar cut into $parts equal parts, $shaded of them coloured. */
+    public static function fraction(string $shape, int $parts, int $shaded): string {
+        $out = [];
+        for ($i = 0; $i < $parts; $i++) {
+            $fill = 'fill="' . ($i < $shaded ? self::COLORS['purple'] : '#fbf6e6') . '" stroke="currentColor" stroke-width="2" data-g1="part" data-shaded="' . ($i < $shaded ? 1 : 0) . '"';
+            if ($shape === 'bar') {
+                $w = 240 / $parts;
+                $out[] = '<rect x="' . self::f(40 + $i * $w) . '" y="24" width="' . self::f($w) . '" height="56" ' . $fill . '/>';
+                continue;
+            }
+            $a = deg2rad(-90 + 360 * $i / $parts);
+            $b = deg2rad(-90 + 360 * ($i + 1) / $parts);
+            $out[] = '<path d="M160,54 L' . self::f(160 + 46 * cos($a)) . ',' . self::f(54 + 46 * sin($a)) . ' A46,46 0 ' . ($parts === 1 ? 1 : 0) . ',1 ' . self::f(160 + 46 * cos($b)) . ',' . self::f(54 + 46 * sin($b)) . ' Z" ' . $fill . '/>';
+        }
+        return self::svg(108, ($shape === 'bar' ? 'A bar' : 'A circle') . " cut into $parts equal parts. $shaded of them " . ($shaded === 1 ? 'is' : 'are') . ' colored.', ...$out);
     }
 }
