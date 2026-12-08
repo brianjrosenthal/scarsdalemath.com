@@ -99,7 +99,8 @@ Every problem is our own, in the style of the contests; none is copied.
 - **Stages.** The levels are in stages, each pitched like a stretch of the
   tests (`AmcSkills::STAGES`: Foundations = AMC 8 questions 1 to 10, Core =
   11 to 20, Challenge = AMC 8 questions 21 to 25 and AMC 10 questions 1 to
-  10, Advanced = AMC 10 questions 11 to 20; Expert is still to be written).
+  10, Advanced = AMC 10 questions 11 to 20, Expert = AMC 10 questions 21 to
+  25): 110 levels in all.
   **Every level of every stage is open from the start**
   (`AmcSkills::applyStages()`): the stages are an order to work in and a
   measure of difficulty, not a lock. "Current" is simply the first level not
@@ -113,6 +114,13 @@ Every problem is our own, in the style of the contests; none is copied.
 - **Mixed sets.** A stage ends with a mixed set (`'mixed' => true`):
   problems drawn from all the stage's levels, with five answers to choose
   from as on the real test (`AmcSkills::choicesFor()`) and one try at each.
+- **No repeated pattern in a round.** A level's problems come from a
+  handful of patterns. A round takes a pattern it has not had yet while
+  there is one (`PuzzleGameSkills::unseenPuzzle()`): a problem's pattern is
+  its `'kind'` if it names one (Clever computation names twelve), else the
+  shape of its wording with the numbers and names taken out (`shapeOf()`).
+  This holds for the Grade 4 puzzles too. A level whose rounds feel samey
+  needs more patterns in its `gen_...()`.
 - **Lessons.** Every level but the mixed sets has a "Learn this skill" page
   (`/puzzle-game/learn/?skill=...`, `AmcLessons`), open to guests too.
 - **Keys** start with `amc_` (`AmcSkills::PREFIX`); times are saved in

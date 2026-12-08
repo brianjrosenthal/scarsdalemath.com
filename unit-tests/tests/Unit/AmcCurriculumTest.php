@@ -552,6 +552,82 @@ final class AmcCurriculumTest extends TestCase
             }
         }
 
+        // Stage 5.
+        foreach ($this->many('vieta') as $puzzle) {
+            if (preg_match('/^The equation (.+) = 0 has two solutions, r and s\. .+ what is (.+)\?/u', $puzzle['prompt'], $m) === 1) {
+                $found = $roots($quadratic($m[1]));
+                $this->assertCount(2, $found, $puzzle['prompt']);
+                [$r, $t] = $found;
+                $what = trim((string)preg_replace('/\? \(Give.*$/', '', $m[2]));
+                $values = ['r² + s²' => [$r * $r + $t * $t, 1], '(r + 1)(s + 1)' => [($r + 1) * ($t + 1), 1], '1/r + 1/s' => [$r + $t, $r * $t], 'r³ + s³' => [$r ** 3 + $t ** 3, 1]];
+                $this->assertArrayHasKey($what, $values, $puzzle['prompt']);
+                [$top, $bottom] = $values[$what];
+                $this->assertSame($top % $bottom === 0 ? (string)intdiv($top, $bottom) : $fraction($top, $bottom), $puzzle['answer'], $puzzle['prompt']);
+            }
+        }
+        $check('polynomials', '/^What is the remainder when x³ \+ (\d+)x² \+ (\d+)x \+ (\d+) is divided by x − (\d+)\?$/u', fn($a, $b, $c, $k) => $k ** 3 + $a * $k * $k + $b * $k + $c);
+        $check('power_of_point', '/^Chords AB and CD .+ AP = (\d+), PB = (\d+) and CP = (\d+)\./', function ($ap, $pb, $cp) {
+            $this->assertSame(0, ($ap * $pb) % $cp);
+            return intdiv($ap * $pb, $cp);
+        });
+        $check('power_of_point', '/tangent of length (\d+) is drawn\. .+ with PA = (\d+)\./', fn($t, $pa) => intdiv($t * $t, $pa));
+        $check('triangle_centers', '/^In triangle ABC, AB = (\d+), AC = (\d+) and BC = (\d+)\./', function ($ab, $ac, $bc) {
+            $this->assertTrue($ab + $ac > $bc && $ab + $bc > $ac && $ac + $bc > $ab, "a real triangle: $ab, $ac, $bc");
+            $this->assertSame(0, ($bc * $ab) % ($ab + $ac));
+            return intdiv($bc * $ab, $ab + $ac);
+        });
+        $check('space_geometry', '/^A box is (\d+) by (\d+) by (\d+)\. How long is the diagonal/', function ($a, $b, $c) {
+            $d = (int)round(sqrt($a * $a + $b * $b + $c * $c));
+            $this->assertSame($a * $a + $b * $b + $c * $c, $d * $d);
+            return $d;
+        });
+        $check('space_geometry', '/have areas (\d+), (\d+) and (\d+)\. What is the volume/', fn($x, $y, $z) => (int)round(sqrt($x * $y * $z)));
+        $check('diophantine', '/^How many pairs of positive whole numbers \(x, y\) satisfy (\d+)x \+ (\d+)y = (\d+)\?$/', function ($a, $b, $c) {
+            $count = 0;
+            for ($x = 1; $x <= $c; $x++) {
+                for ($y = 1; $y <= $c; $y++) {
+                    $count += (int)($a * $x + $b * $y === $c);
+                }
+            }
+            return $count;
+        });
+        $check('diophantine', '/only two values, (\d+) cents and (\d+) cents\./', function ($a, $b) {
+            $can = [0 => true];
+            $largest = 0;
+            for ($n = 1; $n <= $a * $b; $n++) {
+                $can[$n] = !empty($can[$n - $a]) || !empty($can[$n - $b]);
+                if (!$can[$n]) {
+                    $largest = $n;
+                }
+            }
+            return $largest;
+        });
+        $check('crt', '/^What is the smallest positive whole number that leaves a remainder of (\d+) when divided by (\d+) and a remainder of (\d+) when divided by (\d+)\?$/', function ($a, $m, $b, $n) {
+            for ($x = 1; $x % $m !== $a || $x % $n !== $b; $x++);
+            return $x;
+        });
+        $check('stars_bars', '/^In how many ways can (\d+) identical candies be shared among (\d+) children, if a child may get none\?$/', function ($n, $k) {
+            // count the ways outright
+            $count = function (int $left, int $children) use (&$count): int {
+                return $children === 1 ? 1 : array_sum(array_map(fn(int $give): int => $count($left - $give, $children - 1), range(0, $left)));
+            };
+            return $count($n, $k);
+        });
+        $check('three_sets', '/^How many whole numbers from 1 to ([\d,]+) are divisible by at least one of (\d+), (\d+) and (\d+)\?$/', fn($top, $a, $b, $c) => count(array_filter(range(1, $top), fn($n) => $n % $a === 0 || $n % $b === 0 || $n % $c === 0)));
+        $check('recursion', '/^How many strings of (\d+) letters, each A or B, have no two Bs next to each other\?$/', function ($n) {
+            $count = 0;
+            for ($mask = 0; $mask < 2 ** $n; $mask++) {
+                $count += (int)(($mask & ($mask >> 1)) === 0);
+            }
+            return $count;
+        });
+        $check('recursion', '/^A staircase has (\d+) steps\. Going up, you take 1 or 2 steps/', function ($n) {
+            $ways = function (int $left) use (&$ways): int {
+                return $left < 0 ? 0 : ($left === 0 ? 1 : $ways($left - 1) + $ways($left - 2));
+            };
+            return $ways($n);
+        });
+
         $dice = [];
         foreach (range(1, 6) as $i) {
             foreach (range(1, 6) as $j) {

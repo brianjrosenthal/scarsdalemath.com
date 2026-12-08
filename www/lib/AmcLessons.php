@@ -357,6 +357,69 @@ final class AmcLessons {
             ['In how many arrangements of A, B, C, D does A come before B?', ['Pair each arrangement with the one that has A and B swapped.', 'In exactly one of each pair, A is first: half of 24.'], '12'],
             ['How many ways can 5 identical balls go into 3 boxes?', ['Line up 5 balls and 2 dividers: 7 places, choose 2 for the dividers.'], '21'],
         ],
+
+        // ---- Stage 5: Expert ----
+        'amc_vieta' => [
+            ['x² − 7x + 10 = 0 has solutions r and s. Find r² + s² without solving.', ['r + s = 7 and rs = 10.', 'r² + s² = (r + s)² − 2rs = 49 − 20.'], '29'],
+            ['For the same equation, find 1/r + 1/s.', ['Put them over a common bottom: (r + s)/(rs).'], '7/10'],
+            ['x³ − 6x² + 11x − 6 = 0 has three solutions. Find the sum of their squares.', ['For a cubic x³ − ax² + bx − c, the solutions add to a, and the sum of their products in pairs is b.', '(sum)² − 2 × (pairs) = 36 − 22.'], '14'],
+        ],
+        'amc_polynomials' => [
+            ['What is the remainder when x³ + 2x² + 3x + 4 is divided by x − 2?', ['The remainder is the value at x = 2.', '8 + 8 + 6 + 4.'], '26'],
+            ['What is the sum of the coefficients of (2x + 1)⁴?', ['Putting x = 1 turns every term into just its coefficient.', '(2 + 1)⁴.'], '81'],
+        ],
+        'amc_substitutions_bank' => [
+            ['What is √(2 + √(2 + √(2 + …)))?', ['Call the whole thing x. Under the first root is 2 plus the same thing again: x = √(2 + x).', 'x² = 2 + x, so x² − x − 2 = 0 and (x − 2)(x + 1) = 0. x is positive.'], '2'],
+            ['If x + 1/x = 4, what is x² + 1/x²?', ['Square both sides: x² + 2 + 1/x² = 16.'], '14'],
+        ],
+        'amc_power_of_point' => [
+            ['Chords AB and CD cross at P. AP = 3, PB = 8, CP = 4. Find PD.', ['AP × PB = CP × PD.', '24 = 4 × PD.'], '6'],
+            ['A tangent from P has length 6, and a line from P cuts the circle at A then B with PA = 3. Find PB.', ['tangent² = PA × PB.', '36 = 3 × PB.'], '12'],
+        ],
+        'amc_triangle_centers' => [
+            ['In triangle ABC, AB = 6, AC = 9, BC = 10. The bisector of angle A meets BC at D. Find BD.', ['BD : DC = AB : AC = 6 : 9 = 2 : 3.', 'BD is 2/5 of 10.'], '4'],
+            ['A median is 12 long. How far is the centroid from the corner?', ['The centroid is two-thirds of the way along each median from the corner.'], '8'],
+        ],
+        'amc_space_geometry' => [
+            ['How long is the inside diagonal of a 2 by 3 by 6 box?', ['The diagonal of the 2 by 3 base is √13.', 'That and the height 6 make a right triangle: √(13 + 36) = √49.'], '7'],
+            ['Three faces of a box have areas 6, 10 and 15. What is its volume?', ['If the edges are a, b, c, the areas are ab, bc, ac, and their product is (abc)².', '6 × 10 × 15 = 900.'], '30'],
+        ],
+        'amc_area_ratios_bank' => [
+            ['D is on side BC of triangle ABC with BD : DC = 1 : 3. The area of ABC is 40. Find the area of ABD.', ['Triangles ABD and ADC have the same height from A.', 'So their areas are in the ratio of their bases, 1 : 3. ABD is 1/4 of the whole.'], '10'],
+            ['The midpoints of two sides of a triangle of area 20 are joined. Find the area of the small triangle cut off.', ['The small triangle is similar to the whole, with sides half as long.', 'Its area is (1/2)² = 1/4 of the whole.'], '5'],
+        ],
+        'amc_diophantine' => [
+            ['How many pairs of positive whole numbers satisfy 3x + 5y = 50?', ['Find one: y = 1 gives 3x = 45, so x = 15.', 'Step: y up by 3, x down by 5. (15, 1), (10, 4), (5, 7). The next would have x = 0.'], '3'],
+            ['With 5-cent and 7-cent stamps, what is the largest amount that cannot be made?', ['For two values with no common factor: a × b − a − b.', '35 − 5 − 7.'], '23'],
+        ],
+        'amc_crt' => [
+            ['What is the smallest number that leaves remainder 2 when divided by 5 and remainder 3 when divided by 7?', ['Numbers that leave 3 when divided by 7: 3, 10, 17, 24, …', 'Check each against 5: 3 no, 10 no, 17 leaves 2. Yes.'], '17'],
+            ['What is the next one?', ['The answers repeat every 5 × 7 = 35.'], '52'],
+        ],
+        'amc_stars_bars' => [
+            ['In how many ways can 7 identical candies go to 3 children (some may get none)?', ['Lay out 7 candies and 2 dividers in a row: 9 places.', 'Choose which 2 of the 9 places are dividers.'], '36'],
+            ['And if every child must get at least one?', ['Give each child one first. That leaves 4 candies to share freely: 4 candies and 2 dividers.', 'Choose 2 of 6 places.'], '15'],
+        ],
+        'amc_three_sets' => [
+            ['How many numbers from 1 to 100 are divisible by 2, 3 or 5?', ['Singles: 50 + 33 + 20 = 103.', 'Pairs (by 6, 10, 15): 16 + 10 + 6 = 32.', 'All three (by 30): 3.'], '103 − 32 + 3 = 74'],
+        ],
+        'amc_recursion' => [
+            ['A staircase has 5 steps; you climb 1 or 2 at a time. How many ways?', ['Your last move is 1 step (from step 4) or 2 steps (from step 3).', 'So ways(5) = ways(4) + ways(3). Build up: 1, 2, 3, 5, 8.'], '8'],
+        ],
+        'amc_geometric_probability' => [
+            ['Two numbers are chosen between 0 and 1. What is the probability their sum is less than 1?', ['Plot the pair as a point in a 1 by 1 square.', 'x + y < 1 is the triangle below the diagonal: half the square.'], '1/2'],
+            ['What is the probability they are less than 1/2 apart?', ['The points where they are 1/2 or more apart form two corner triangles with legs 1/2: total area 1/4.'], '3/4'],
+        ],
+        'amc_expert_algebra_geometry' => [
+            ['A rectangle with whole-number sides has area 2 more than its perimeter. Find one such rectangle.', ['lw = 2l + 2w + 2. Move everything: lw − 2l − 2w = 2.', 'Add 4 to both sides to factor: (l − 2)(w − 2) = 6.', '6 = 1 × 6 gives 3 by 8; 6 = 2 × 3 gives 4 by 5.'], '3 by 8, or 4 by 5'],
+        ],
+        'amc_expert_numbers_counting' => [
+            ['How many divisors of 2⁴ × 3² are perfect squares?', ['A square divisor uses an even number of each prime: 2⁰, 2², 2⁴ (3 ways) and 3⁰, 3² (2 ways).'], '6'],
+            ['How many ordered pairs (a, b) have a × b = 12?', ['Each divisor of 12 can be a, and then b is fixed. 12 has 6 divisors.'], '6'],
+        ],
+        'amc_expert_probability' => [
+            ['A and B take turns flipping a coin, A first. The first to flip heads wins. What is the probability A wins?', ['Call it p. A wins at once with probability 1/2.', 'Otherwise (1/2), B is now in A\'s position, so A wins with probability 1 − p.', 'p = 1/2 + 1/2 × (1 − p), so 3p/2 = 1.'], '2/3'],
+        ],
     ];
 
     public static function hasLesson(string $skill): bool {
