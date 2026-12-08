@@ -922,29 +922,36 @@ final class BcCalcPuzzles {
 
     private static function gen_polar_area(): ?array {
         $a = self::r(1, 4);
-        // [what is asked, the area as a fraction of π, the integral that gives it]
+        // [what is asked, the area as a fraction of π, the limits and what is squared in the integral that gives it, r as a function, the limits as numbers]
         $regions = [
-            ["inside the circle r = $a", [$a * $a, 1], "½ ∫ from 0 to 2π of ($a)² dθ"],
-            ['inside the circle r = ' . 2 * $a . ' cos θ', [$a * $a, 1], '½ ∫ from 0 to π of (' . 2 * $a . ' cos θ)² dθ'],
-            ['inside the circle r = ' . 2 * $a . ' sin θ', [$a * $a, 1], '½ ∫ from 0 to π of (' . 2 * $a . ' sin θ)² dθ'],
-            ["inside the cardioid r = $a + $a cos θ", [3 * $a * $a, 2], "½ ∫ from 0 to 2π of ($a + $a cos θ)² dθ"],
-            ["inside the cardioid r = $a − $a sin θ", [3 * $a * $a, 2], "½ ∫ from 0 to 2π of ($a − $a sin θ)² dθ"],
-            ['inside the limaçon r = ' . 2 * $a . " + $a cos θ", [9 * $a * $a, 2], '½ ∫ from 0 to 2π of (' . 2 * $a . " + $a cos θ)² dθ"],
-            ['of one petal of the rose r = ' . 2 * $a . ' sin 2θ', [$a * $a, 2], '½ ∫ from 0 to π/2 of (' . 2 * $a . ' sin 2θ)² dθ'],
-            ['of one petal of the rose r = ' . 2 * $a . ' cos 3θ', [$a * $a, 3], '½ ∫ from −π/6 to π/6 of (' . 2 * $a . ' cos 3θ)² dθ'],
-            ["of the sector of r = $a between θ = 0 and θ = π/3", [$a * $a, 6], "½ ∫ from 0 to π/3 of ($a)² dθ"],
-            ["of the part of r = $a between θ = π/4 and θ = 3π/4", [$a * $a, 4], "½ ∫ from π/4 to 3π/4 of ($a)² dθ"],
+            ["inside the circle r = $a", [$a * $a, 1], 'from 0 to 2π', "($a)", static fn(float $t): float => $a, [0, 2 * M_PI]],
+            ['inside the circle r = ' . 2 * $a . ' cos θ', [$a * $a, 1], 'from 0 to π', '(' . 2 * $a . ' cos θ)', static fn(float $t): float => 2 * $a * cos($t), [0, M_PI]],
+            ['inside the circle r = ' . 2 * $a . ' sin θ', [$a * $a, 1], 'from 0 to π', '(' . 2 * $a . ' sin θ)', static fn(float $t): float => 2 * $a * sin($t), [0, M_PI]],
+            ["inside the cardioid r = $a + $a cos θ", [3 * $a * $a, 2], 'from 0 to 2π', "($a + $a cos θ)", static fn(float $t): float => $a + $a * cos($t), [0, 2 * M_PI]],
+            ["inside the cardioid r = $a − $a sin θ", [3 * $a * $a, 2], 'from 0 to 2π', "($a − $a sin θ)", static fn(float $t): float => $a - $a * sin($t), [0, 2 * M_PI]],
+            ['inside the limaçon r = ' . 2 * $a . " + $a cos θ", [9 * $a * $a, 2], 'from 0 to 2π', '(' . 2 * $a . " + $a cos θ)", static fn(float $t): float => 2 * $a + $a * cos($t), [0, 2 * M_PI]],
+            ['of one petal of the rose r = ' . 2 * $a . ' sin 2θ', [$a * $a, 2], 'from 0 to π/2', '(' . 2 * $a . ' sin 2θ)', static fn(float $t): float => 2 * $a * sin(2 * $t), [0, M_PI / 2]],
+            ['of one petal of the rose r = ' . 2 * $a . ' cos 3θ', [$a * $a, 3], 'from −π/6 to π/6', '(' . 2 * $a . ' cos 3θ)', static fn(float $t): float => 2 * $a * cos(3 * $t), [-M_PI / 6, M_PI / 6]],
+            ["of the sector of r = $a between θ = 0 and θ = π/3", [$a * $a, 6], 'from 0 to π/3', "($a)", static fn(float $t): float => $a, [0, M_PI / 3]],
+            ["of the part of r = $a between θ = π/4 and θ = 3π/4", [$a * $a, 4], 'from π/4 to 3π/4', "($a)", static fn(float $t): float => $a, [M_PI / 4, 3 * M_PI / 4]],
         ];
-        [$what, [$num, $den], $integral] = self::pick($regions);
+        [$what, [$num, $den], $limits, $inside, $r, [$from, $to]] = self::pick($regions);
         if (self::r(1, 3) === 1) {
-            // Which integral: the right one, and the usual slips (no ½, r not squared, the wrong limits).
-            $inside = substr($integral, strpos($integral, ' of ') + 4, -strlen('² dθ'));
-            $limits = substr($integral, strlen('½ ∫ '), strpos($integral, ' of ') - strlen('½ ∫ '));
-            $otherLimits = $limits === 'from 0 to 2π' ? 'from 0 to π' : 'from 0 to 2π';
-            return self::choices('set up', "Which integral gives the area $what?", $integral, 'right', [
-                ["∫ $limits of {$inside}² dθ", 'no half'], ["½ ∫ $limits of $inside dθ", 'not squared'], ["½ ∫ $otherLimits of {$inside}² dθ", 'limits'],
-                ["∫ $limits of $inside dθ", 'neither'], ["2 ∫ $limits of {$inside}² dθ", 'doubled'],
-                // (Not "∫ over half the turn of r²" with no ½: for a curve that is the same above and below the x-axis that is right.)
+            // Which integral: the right one, and the usual slips (no ½, r not squared, the wrong limits). Each is worked
+            // out, so that a slip which happens to give the right area for this curve is not offered as wrong.
+            $integral = static function (callable $f, float $lo, float $hi): float {
+                $sum = 0.0;
+                for ($i = 0; $i < 2000; $i++) {
+                    $sum += $f($lo + ($i + 0.5) * ($hi - $lo) / 2000);
+                }
+                return round($sum * ($hi - $lo) / 2000, 4);
+            };
+            $square = static fn(float $t): float => $r($t) ** 2;
+            [$otherLimits, $otherFrom, $otherTo] = $limits === 'from 0 to 2π' ? ['from 0 to π', 0.0, M_PI] : ['from 0 to 2π', 0.0, 2 * M_PI];
+            return self::choices('set up', "Which integral gives the area $what?", "½ ∫ $limits of {$inside}² dθ", 0.5 * $integral($square, $from, $to), [
+                ["∫ $limits of {$inside}² dθ", $integral($square, $from, $to)], ["½ ∫ $limits of $inside dθ", 0.5 * $integral($r, $from, $to)],
+                ["½ ∫ $otherLimits of {$inside}² dθ", 0.5 * $integral($square, $otherFrom, $otherTo)], ["∫ $limits of $inside dθ", $integral($r, $from, $to)],
+                ["2 ∫ $limits of {$inside}² dθ", 2 * $integral($square, $from, $to)], ["∫ $otherLimits of {$inside}² dθ", $integral($square, $otherFrom, $otherTo)],
             ]);
         }
         $candidates = [];

@@ -188,8 +188,11 @@ final class BcCalcTest extends TestCase
         }
         $this->each('trig_count', function (array $p, array $l): void {
             $this->assertSame(1, preg_match('/^How many solutions does (.+) have on \[0, (2?)π\)\?$/u', $l[0], $m));
-            $solutions = array_filter($this->solvedAt($this->equation($m[1])), static fn(int $t): bool => $m[2] === '2' || $t < 360);
+            // On a finer grid than the rest (quarter degrees), since a solution of sin 4θ = √2/2 is at π/16.
+            $holds = $this->equation($m[1]);
+            $solutions = array_filter(range(0, $m[2] === '2' ? 1439 : 719), static fn(int $q): bool => $holds($q * M_PI / 720));
             $this->assertSame((string)count($solutions), $p['answer'], $p['prompt']);
+            $this->assertGreaterThan(0, count($solutions));
         });
 
         // Every equation that factors, entered here a second time as a function of sin, cos and tan.
