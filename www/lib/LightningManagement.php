@@ -6,6 +6,7 @@ require_once __DIR__ . '/../settings.php';
 require_once __DIR__ . '/UserContext.php';
 require_once __DIR__ . '/ActivityLog.php';
 require_once __DIR__ . '/LightningSkills.php';
+require_once __DIR__ . '/ClassManagement.php';
 require_once __DIR__ . '/AlgebraSkills.php';
 require_once __DIR__ . '/PuzzleGameSkills.php';
 
@@ -24,6 +25,9 @@ require_once __DIR__ . '/PuzzleGameSkills.php';
  *     the SERVER's clock from start to finish plus WRONG_PENALTY_MS for each
  *     wrong try. The browser's clock is only for show.
  * Only finished rounds are written to the database.
+ *
+ * A board shows only the people in the class of whoever is looking
+ * (ClassManagement::scopeSql()); a place on a board is a place in one's class.
  *
  * A board is the best time of each person for one exact set of skills
  * (lightning_rounds.skills, see LightningSkills::setKey()). The "all skills"
@@ -279,13 +283,15 @@ final class LightningManagement {
      * The boards of several skill sets at once: each person's best time for
      * the set, fastest first. The same time is ranked by who set it first.
      *
+     * Only people in the class of $forUserId are on them (the signed-in viewer's when it is not given).
+     *
      * @param string[] $setKeys
      * @param int      $limit   rows per board; 0 = everyone
      * @return array<string,array<int,array{place:int,round_id:int,user_id:int,first_name:string,avatar:string,
      *                                      slug:?string,domain:?string,time_ms:int,wrong_count:int,created_at:string}>>
      *         set key => rows; every key asked for is there, possibly empty
      */
-    public static function boards(array $setKeys, int $limit = 10): array {
+    public static function boards(array $setKeys, int $limit = 10, ?int $forUserId = null): array {
         $setKeys = array_values(array_unique(array_map('strval', $setKeys)));
         $boards = array_fill_keys($setKeys, []);
         if ($setKeys === [] || !self::isAvailable()) {
@@ -297,12 +303,12 @@ final class LightningManagement {
                     r.time_ms, r.wrong_count, r.created_at
              FROM lightning_rounds r
              JOIN (SELECT user_id, skills, MIN(time_ms) AS best FROM lightning_rounds
-                   WHERE skills IN ($in)" . self::sinceResetSql() . "
+                   WHERE skills IN ($in)" . self::sinceResetSql() . ClassManagement::scopeSql('user_id', $forUserId) . "
                    GROUP BY user_id, skills) b
                ON b.user_id = r.user_id AND b.skills = r.skills AND b.best = r.time_ms
              JOIN users u ON u.id = r.user_id
              LEFT JOIN sites s ON s.user_id = u.id
-             WHERE r.skills IN ($in)" . self::sinceResetSql('r') . "
+             WHERE r.skills IN ($in)" . self::sinceResetSql('r') . ClassManagement::scopeSql('r.user_id', $forUserId) . "
              ORDER BY r.time_ms, r.created_at, r.id"
         );
         $st->execute(array_merge($setKeys, $setKeys));
@@ -327,8 +333,8 @@ final class LightningManagement {
     }
 
     /** One board. See boards(). */
-    public static function board(string $setKey, int $limit = 10): array {
-        return self::boards([$setKey], $limit)[$setKey];
+    public static function board(string $setKey, int $limit = 10, ?int $forUserId = null): array {
+        return self::boards([$setKey], $limit, $forUserId)[$setKey];
     }
 
     /** A person's best time on a board (since the last reset), or null. */
@@ -347,7 +353,7 @@ final class LightningManagement {
      * @return array{best_ms:?int,place:?int,of:int} place and best are null when they are not on it; of = how many are
      */
     public static function standingOf(int $userId, string $setKey): array {
-        $board = self::board($setKey, 0);
+        $board = self::board($setKey, 0, $userId);      // their own class's board, whoever is asking
         foreach ($board as $row) {
             if ($row['user_id'] === $userId) {
                 return ['best_ms' => $row['time_ms'], 'place' => $row['place'], 'of' => count($board)];
@@ -521,8 +527,8 @@ final class LightningManagement {
      *   game_comebacks         ... by COMEBACK_MS or more
      *   game_streak            the longest run of days in a row with a level finished (the site's time zone)
      *   game_early             levels finished in EARLY_HOURS
-     *   game_podiums           level boards on which they are in the top three now
-     *   game_firsts            level boards on which they are first now
+     *   game_podiums           level boards (of their class) on which they are in the top three now
+     *   game_firsts            level boards (of their class) on which they are first now
      *
      * With the table missing, everything is 0 but the _of totals.
      * @return array<string,int>
@@ -551,7 +557,8 @@ final class LightningManagement {
             $st->execute([$userId]);
             $rounds = $st->fetchAll();
             $standings = self::pdo()->query(
-                'SELECT skills, user_id, MIN(time_ms) AS best FROM lightning_rounds WHERE skill_count = 1' . self::sinceResetSql() . ' GROUP BY skills, user_id'
+                'SELECT skills, user_id, MIN(time_ms) AS best FROM lightning_rounds WHERE skill_count = 1' . self::sinceResetSql()
+                . ClassManagement::scopeSql('user_id', $userId) . ' GROUP BY skills, user_id'
             )->fetchAll();
         } catch (\Throwable $e) {
             return $counts;                 // the table is not there yet

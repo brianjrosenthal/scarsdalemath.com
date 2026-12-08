@@ -22,6 +22,7 @@ require_once __DIR__ . '/../../www/lib/LeaderboardManagement.php';
 require_once __DIR__ . '/../../www/lib/TeamManagement.php';
 require_once __DIR__ . '/../../www/lib/PuzzleGenerationManagement.php';
 require_once __DIR__ . '/../../www/lib/MigrationRunner.php';
+require_once __DIR__ . '/../../www/lib/ClassManagement.php';
 require_once __DIR__ . '/../../www/lib/LightningSkills.php';
 require_once __DIR__ . '/../../www/lib/LightningLessons.php';
 require_once __DIR__ . '/../../www/lib/LightningManagement.php';
@@ -60,12 +61,13 @@ function test_reset_all(): void {
     $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
     foreach ([
         'activity_log', 'emails_sent',
-        'lightning_rounds', 'team_members', 'teams', 'user_trophies', 'puzzle_answers', 'puzzle_generations', 'puzzles', 'sites',
+        'lightning_rounds', 'class_members', 'classes', 'team_members', 'teams', 'user_trophies', 'puzzle_answers', 'puzzle_generations', 'puzzles', 'sites',
         'users',
     ] as $table) {
         $pdo->exec('TRUNCATE TABLE ' . $table);
     }
     $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+    ClassManagement::forget();
     // Settings a test may have written; the seeded ones (site title, timezone) stay.
     $pdo->exec("DELETE FROM settings WHERE key_name IN ('points_reset_at', 'lightning_reset_at')");
 }

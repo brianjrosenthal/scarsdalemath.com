@@ -93,7 +93,8 @@ INSERT IGNORE INTO schema_migrations (filename) VALUES
   ('003_answers_trophies_avatars.sql'),
   ('004_teams.sql'),
   ('005_user_grade.sql'),
-  ('006_lightning_rounds.sql');
+  ('006_lightning_rounds.sql'),
+  ('007_classes.sql');
 
 -- ===== Sites =====
 -- One public puzzle site per user: its branding and About page, the slug that
@@ -222,6 +223,31 @@ CREATE TABLE team_members (
   CONSTRAINT fk_tm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_tm_team FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- ===== Classes =====
+-- Every account belongs to one class; a class's teachers (is_teacher) can add
+-- students to it and set their passwords (lib/ClassManagement.php). The login
+-- form asks for the class first, and leaderboards show the viewer's own class.
+CREATE TABLE classes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(60) NOT NULL UNIQUE,
+  code VARCHAR(20) NOT NULL UNIQUE COMMENT 'The class code: capital letters and digits. Picked from a list on the login form for now.',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE class_members (
+  user_id INT NOT NULL PRIMARY KEY COMMENT 'One class per person',
+  class_id INT NOT NULL,
+  is_teacher TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = a teacher of the class: may add students and set their passwords',
+  joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_cm_class (class_id),
+  CONSTRAINT fk_cm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_cm_class FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- The first class, with the seeded admin in it.
+INSERT INTO classes (name, code) VALUES ('Scarsdale Math', 'SCARSDALE');
+INSERT INTO class_members (user_id, class_id) SELECT u.id, c.id FROM users u JOIN classes c ON c.code = 'SCARSDALE';
 
 -- ===== Lightning rounds =====
 -- Every finished lightning arithmetic round (lib/LightningManagement.php). A

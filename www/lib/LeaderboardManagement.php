@@ -71,7 +71,10 @@ final class LeaderboardManagement {
      * @return array<int,array{rank:int,user_id:int,first_name:string,avatar:string,slug:string,domain:?string,
      *                         site_title:string,points:int,solved:int,solved_by_others:int,trophies:int}>
      */
-    public static function standings(): array {
+    public static function standings(bool $everyone = false): array {
+        require_once __DIR__ . '/ClassManagement.php';
+        // Only the viewer's own class is on the board ($everyone: the whole site, which the team board adds up).
+        $classSql = $everyone ? '' : ClassManagement::scopeSql('u.id');
         // One row per (solver, puzzle) solved, on any site, with when it was
         // first solved; after a reset only solves first made since then count.
         $since = self::pointsResetAt();
@@ -98,7 +101,7 @@ final class LeaderboardManagement {
                         FROM $solves x GROUP BY solver_id) sv ON sv.solver_id = u.id
              LEFT JOIN (SELECT author_id, " . self::AUTHOR_POINTS . " * COUNT(*) AS points, COUNT(*) AS solved_by_others
                         FROM $solves y WHERE solver_id <> author_id GROUP BY author_id) au ON au.author_id = u.id
-             WHERE s.is_public = 1
+             WHERE s.is_public = 1$classSql
              ORDER BY points DESC, solved DESC, u.first_name, u.id"
         )->fetchAll();
 

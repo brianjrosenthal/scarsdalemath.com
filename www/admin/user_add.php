@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/UserManagement.php';
+require_once __DIR__ . '/../lib/ClassManagement.php';
 Application::init();
 require_admin();
 
@@ -44,6 +45,16 @@ header_html('Add User');
         </select>
       </label>
     </div>
+
+    <?php $classes = ClassManagement::listClasses(); if ($classes !== []): ?>
+    <label>Class <span class="hint">they sign in under this class and see its leaderboards</span>
+      <select name="class_id">
+        <?php foreach ($classes as $c): ?>
+          <option value="<?= (int)$c['id'] ?>" <?= (int)($_GET['class_id'] ?? ClassManagement::defaultClassId()) === (int)$c['id'] ? 'selected' : '' ?>><?=h($c['name'])?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <?php endif; ?>
 
     <label class="inline">
       <input type="checkbox" name="is_admin" value="1" <?= !empty($form['is_admin']) ? 'checked' : '' ?>>

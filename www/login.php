@@ -1,5 +1,6 @@
 <?php
-// Login form: pick your picture and name, type your password. Evaluates to login_eval.php
+// Login form: pick your class, then your picture and name, and type your password.
+// (The class is a list to choose from for now; each has a code, classes.code, for when it is typed instead.) Evaluates to login_eval.php
 // (see docs/php-guidelines.md: one purpose per file). A child's site can only
 // be seen signed in (SitePages), so visitors to it land here; the card is then
 // branded with that site's title and its owner's name is already picked.
@@ -9,6 +10,7 @@ require_once __DIR__ . '/lib/Application.php';
 require_once __DIR__ . '/lib/ApplicationUI.php';
 require_once __DIR__ . '/lib/SiteResolver.php';
 require_once __DIR__ . '/lib/UserManagement.php';
+require_once __DIR__ . '/lib/ClassManagement.php';
 require_once __DIR__ . '/lib/Avatars.php';
 require_once __DIR__ . '/settings.php';
 
@@ -44,7 +46,32 @@ unset($_SESSION['login_error'], $_SESSION['login_user_id']);
 if ($pickedUserId === 0 && $site !== null) {
     $pickedUserId = (int)$site['user_id'];
 }
-$people = UserManagement::listForLogin();
+
+// Which class's people to list. In order: the one just chosen (?class=), the
+// class of whoever is already picked (the owner of the site being visited, or
+// the name of a failed try), the one this browser chose last time (a cookie),
+// and the only class when there is just one. ?class=0 asks to choose again.
+// With no classes yet (before migration 007) everyone is listed, as before.
+$classes = ClassManagement::listClasses();
+$classNames = array_column($classes, 'name', 'id');
+$classId = null;
+if ($classes !== []) {
+    if (isset($_GET['class'])) {
+        $classId = isset($classNames[(int)$_GET['class']]) ? (int)$_GET['class'] : null;
+        if ($classId !== null) {
+            setcookie('login_class', (string)$classId, time() + 365 * 86400, '/', cookie_domain(), true, true);
+        }
+    } elseif ($pickedUserId > 0 && ClassManagement::classIdOf($pickedUserId) !== null) {
+        $classId = ClassManagement::classIdOf($pickedUserId);
+    } elseif (isset($classNames[(int)($_COOKIE['login_class'] ?? 0)])) {
+        $classId = (int)$_COOKIE['login_class'];
+    }
+    if ($classId === null && count($classes) === 1 && !isset($_GET['class'])) {
+        $classId = (int)$classes[0]['id'];
+    }
+}
+$choosingClass = $classes !== [] && $classId === null;
+$people = $choosingClass ? [] : UserManagement::listForLogin($classId);
 
 $verified = !empty($_GET['verified']);
 $verifyError = !empty($_GET['verify_error']);
@@ -64,6 +91,28 @@ $resetDone = !empty($_GET['reset']);
 
     <?php if($error): ?><p class="error"><?=h($error)?></p><?php endif; ?>
 
+    <?php if ($choosingClass): ?>
+    <form method="get" action="/login.php" class="stack">
+      <?php if (!empty($next)): ?>
+        <input type="hidden" name="next" value="<?= h($next) ?>">
+      <?php endif; ?>
+      <label>Which class are you in?
+        <select name="class" required autofocus>
+          <option value="">Choose your class</option>
+          <?php foreach ($classes as $class): ?>
+            <option value="<?= (int)$class['id'] ?>"><?= h($class['name']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <div class="actions">
+        <button type="submit" class="button primary">Next</button>
+      </div>
+    </form>
+    <?php else: ?>
+    <?php if ($classId !== null && count($classes) > 1): ?>
+      <p class="small login-class">Class: <b><?= h($classNames[$classId]) ?></b> ·
+        <a href="/login.php?class=0<?= !empty($next) ? '&amp;next=' . h(urlencode($next)) : '' ?>">Not your class?</a></p>
+    <?php endif; ?>
     <form method="post" action="/login_eval.php" class="stack">
       <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
       <?php if (!empty($next)): ?>
@@ -87,6 +136,7 @@ $resetDone = !empty($_GET['reset']);
         <button type="submit" class="button primary">Sign in</button>
       </div>
     </form>
+    <?php endif; ?>
     <p class="small" style="margin-bottom:0;margin-top:0.75rem;"><a href="/forgot_password.php">Forgot your password?</a></p>
   </div>
 </body></html>

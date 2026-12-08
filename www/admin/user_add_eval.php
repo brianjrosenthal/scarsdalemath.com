@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/UserManagement.php';
 require_once __DIR__ . '/../lib/SiteManagement.php';
+require_once __DIR__ . '/../lib/ClassManagement.php';
 Application::init();
 require_admin();
 
@@ -65,6 +66,12 @@ try {
         UserManagement::setGrade($ctx, $userId, (int)($_POST['grade'] ?? UserManagement::DEFAULT_GRADE));
     } catch (Throwable $e) {
         // leave the default
+    }
+
+    // Everyone is in a class: the one picked, else the first. (Nothing to do before classes exist.)
+    $classId = (int)($_POST['class_id'] ?? 0) ?: (int)ClassManagement::defaultClassId();
+    if ($classId > 0) {
+        ClassManagement::move($ctx, $userId, $classId);
     }
 
     // Every user gets a site right away, so there is nothing else to set up

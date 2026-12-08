@@ -66,10 +66,23 @@ class UserManagement {
     /**
      * Everyone who can be picked on the login form, by first name. Two people
      * with the same first name get their last initial added ("Eve R.").
+     * With $classId, only the people of that class (ClassManagement), and with
+     * them, if it is the first class, anyone who is in no class at all, so
+     * that nobody is left off every list.
      * @return array<int,array{id:int,label:string,avatar:string}>
      */
-    public static function listForLogin(): array {
-        $rows = self::pdo()->query('SELECT id, first_name, last_name, avatar FROM users ORDER BY first_name, last_name, id')->fetchAll();
+    public static function listForLogin(?int $classId = null): array {
+        require_once __DIR__ . '/ClassManagement.php';
+        if ($classId !== null && ClassManagement::isAvailable()) {
+            $st = self::pdo()->prepare(
+                'SELECT u.id, u.first_name, u.last_name, u.avatar FROM users u LEFT JOIN class_members m ON m.user_id = u.id
+                 WHERE m.class_id = ? OR (m.user_id IS NULL AND ? = 1) ORDER BY u.first_name, u.last_name, u.id'
+            );
+            $st->execute([$classId, ClassManagement::defaultClassId() === $classId ? 1 : 0]);
+            $rows = $st->fetchAll();
+        } else {
+            $rows = self::pdo()->query('SELECT id, first_name, last_name, avatar FROM users ORDER BY first_name, last_name, id')->fetchAll();
+        }
         $counts = array_count_values(array_map(static fn(array $r): string => mb_strtolower(trim((string)$r['first_name'])), $rows));
         $people = [];
         foreach ($rows as $r) {
@@ -147,6 +160,111 @@ class UserManagement {
         }
 
         return $id;
+    }
+
+    // ---- accounts in a class, made and looked after by its teachers -----------
+
+    /**
+     * Make an account in a class: a student, or with 'is_teacher' another
+     * teacher of it. For the class's teachers and for admins
+     * (ClassManagement::canManage). The account has no email: its password is
+     * the one given here, and it can sign in straight away. It gets a puzzle
+     * site like every account.
+     * @param array $data first_name, last_name, password, grade?, is_teacher?
+     * @return int the new user's id
+     */
+    public static function createInClass(UserContext $ctx, int $classId, array $data): int {
+        require_once __DIR__ . '/ClassManagement.php';
+        require_once __DIR__ . '/SiteManagement.php';
+        if (!ClassManagement::canManage($ctx, $classId)) {
+            throw new RuntimeException('Only a teacher of the class can add people to it.');
+        }
+        $first = self::str($data['first_name'] ?? '');
+        $last = self::str($data['last_name'] ?? '');
+        $password = (string)($data['password'] ?? '');
+        $asTeacher = !empty($data['is_teacher']);
+        $grade = (int)($data['grade'] ?? self::DEFAULT_GRADE);
+        if ($first === '' || $last === '') {
+            throw new InvalidArgumentException('First and last name are required.');
+        }
+        if (mb_strlen($first) > 100 || mb_strlen($last) > 100) {
+            throw new InvalidArgumentException('That name is too long.');
+        }
+        self::assertStudentPassword($password);
+        if (!isset(self::GRADES[$grade])) {
+            throw new InvalidArgumentException('Pick a grade.');
+        }
+        if (!$asTeacher && ClassManagement::studentCount($classId) >= ClassManagement::MAX_STUDENTS) {
+            throw new InvalidArgumentException('This class already has ' . ClassManagement::MAX_STUDENTS . ' students, which is as many as a class can hold.');
+        }
+
+        $st = self::pdo()->prepare(
+            "INSERT INTO users (first_name, last_name, email, password_hash, is_admin, email_verify_token, email_verified_at, grade)
+             VALUES (?, ?, NULL, ?, 0, NULL, NOW(), ?)"
+        );
+        $st->execute([$first, $last, password_hash($password, PASSWORD_DEFAULT), $grade]);
+        $id = (int)self::pdo()->lastInsertId();
+        ClassManagement::place($ctx, $id, $classId, $asTeacher);
+        self::logAs($ctx, 'user.create_in_class', $id, ['class_id' => $classId, 'is_teacher' => $asTeacher, 'grade' => $grade]);
+
+        // Their site, made in their own name (a site is its owner's or an admin's to make).
+        try {
+            SiteManagement::createForUser(new UserContext($id, false), $id, $first, SiteManagement::defaultTitleFor($first));
+        } catch (\Throwable $e) {
+            // They can make it themselves from My Puzzles.
+        }
+        return $id;
+    }
+
+    /** Change a student's name and grade: an admin, or a teacher of the student's class (ClassManagement::canManageStudent). */
+    public static function updateStudent(UserContext $ctx, int $id, string $first, string $last, int $grade): void {
+        require_once __DIR__ . '/ClassManagement.php';
+        if (!ClassManagement::canManageStudent($ctx, $id)) {
+            throw new RuntimeException('You can only change the students of your own class.');
+        }
+        $first = self::str($first);
+        $last = self::str($last);
+        if ($first === '' || $last === '' || mb_strlen($first) > 100 || mb_strlen($last) > 100) {
+            throw new InvalidArgumentException('First and last name are required.');
+        }
+        if (!isset(self::GRADES[$grade])) {
+            throw new InvalidArgumentException('Pick a grade.');
+        }
+        $st = self::pdo()->prepare('UPDATE users SET first_name = ?, last_name = ?, grade = ? WHERE id = ?');
+        $st->execute([$first, $last, $grade, $id]);
+        self::logAs($ctx, 'user.update_student', $id, ['first_name' => $first, 'last_name' => $last, 'grade' => $grade]);
+    }
+
+    /** Give a student a new password: an admin, or a teacher of the student's class. */
+    public static function setStudentPassword(UserContext $ctx, int $id, string $newPassword): void {
+        require_once __DIR__ . '/ClassManagement.php';
+        if (!ClassManagement::canManageStudent($ctx, $id)) {
+            throw new RuntimeException('You can only set passwords for the students of your own class.');
+        }
+        self::assertStudentPassword($newPassword);
+        // A password set by a teacher also makes the account usable if it was waiting on an email.
+        $st = self::pdo()->prepare('UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, NOW()), email_verify_token = NULL WHERE id = ?');
+        $st->execute([password_hash($newPassword, PASSWORD_DEFAULT), $id]);
+        self::logAs($ctx, 'user.set_student_password', $id, []);
+    }
+
+    private static function assertStudentPassword(string $password): void {
+        require_once __DIR__ . '/ClassManagement.php';
+        if (mb_strlen($password) < ClassManagement::MIN_PASSWORD_CHARS) {
+            throw new InvalidArgumentException('A password needs at least ' . ClassManagement::MIN_PASSWORD_CHARS . ' characters.');
+        }
+        if (strlen($password) > 200) {
+            throw new InvalidArgumentException('That password is too long.');
+        }
+    }
+
+    /** An activity-log line for something $ctx did to user $id. */
+    private static function logAs(UserContext $ctx, string $action, int $id, array $meta): void {
+        try {
+            ActivityLog::log($ctx, $action, ['target_user_id' => $id] + $meta);
+        } catch (\Throwable $e) {
+            // Best-effort logging; never disrupt the main flow.
+        }
     }
 
     // Find a user by their email verification token

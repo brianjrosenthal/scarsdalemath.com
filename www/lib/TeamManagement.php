@@ -101,7 +101,7 @@ final class TeamManagement {
      *                         members:array<int,array{user_id:int,first_name:string,avatar:string,points:int,solved:int}>}>
      */
     public static function standings(): array {
-        $individual = array_column(LeaderboardManagement::standings(), null, 'user_id');
+        $individual = array_column(LeaderboardManagement::standings(true), null, 'user_id');
         $teams = [];
         foreach (self::listTeams() as $t) {
             $teams[(int)$t['id']] = ['id' => (int)$t['id'], 'name' => (string)$t['name'], 'points' => 0, 'solved' => 0, 'members' => []];

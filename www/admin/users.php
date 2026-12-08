@@ -11,6 +11,8 @@ $err = $_GET['err'] ?? null;
 $search = trim($_GET['q'] ?? '');
 $users = UserManagement::listUsers($search);
 $grades = UserManagement::gradesByUser();
+require_once __DIR__ . '/../lib/ClassManagement.php';
+$classOfUser = ClassManagement::classesByUser();
 
 header_html('Users');
 ?>
@@ -39,6 +41,7 @@ header_html('Users');
         <tr>
           <th>Name</th>
           <th>Email</th>
+          <th>Class</th>
           <th>Grade</th>
           <th>Admin</th>
           <th>Status</th>
@@ -51,6 +54,7 @@ header_html('Users');
           <tr>
             <td><?= h(trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? ''))) ?></td>
             <td><?= h($user['email'] ?? '') ?></td>
+            <td><?= h($classOfUser[(int)$user['id']]['name'] ?? '') ?><?= !empty($classOfUser[(int)$user['id']]['is_teacher']) ? ' <span class="small">(teacher)</span>' : '' ?></td>
             <td><?= h(UserManagement::gradeLabel($grades[(int)$user['id']] ?? UserManagement::DEFAULT_GRADE)) ?></td>
             <td><?= !empty($user['is_admin']) ? 'Yes' : 'No' ?></td>
             <td>

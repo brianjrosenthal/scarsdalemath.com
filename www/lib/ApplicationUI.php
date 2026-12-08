@@ -61,6 +61,11 @@ class ApplicationUI {
             $navItems = [
                 ['path' => '/manage/', 'label' => 'My Puzzles', 'prefixes' => ['/manage/']],
             ];
+            // A teacher's way to their class: its students and their passwords.
+            require_once __DIR__ . '/ClassManagement.php';
+            if (ClassManagement::classTaughtBy((int)$u['id']) !== null) {
+                $navItems[] = ['path' => '/manage/class.php', 'label' => 'My Class', 'prefixes' => ['/manage/class']];
+            }
             if ($mySite) {
                 $navItems[] = ['path' => SiteResolver::publicHomeUrl($mySite), 'label' => 'View My Site', 'prefixes' => []];
                 require_once __DIR__ . '/PuzzleGenerationManagement.php';
@@ -86,6 +91,7 @@ class ApplicationUI {
                 $adminItems = [
                     ['path' => '/admin/users.php', 'label' => 'Users'],
                     ['path' => '/admin/sites.php', 'label' => 'Sites'],
+                    ['path' => '/admin/classes.php', 'label' => 'Classes'],
                     ['path' => '/admin/teams.php', 'label' => 'Teams'],
                     ['path' => '/admin/reset.php', 'label' => 'Reset points and leaderboards'],
                     ['path' => '/admin/puzzle_requests.php', 'label' => 'Puzzle requests'],
