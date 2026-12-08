@@ -57,7 +57,9 @@ the address you are on, and links to the others.
 | Accounts made and changed by teachers | `UserManagement::createInClass()`, `updateStudent()`, `setStudentPassword()` |
 | Admin → Classes: the list of classes (no editing on it) | `www/admin/classes.php` |
 | A class's properties (name, code; the place for new fields), a new class, and deleting one | `www/admin/class_edit.php`, `classes_eval.php` |
-| A class's page: its students and teachers ("My Class" for a teacher; an admin opens any class from Admin → Classes). Adding people, names, grades, passwords; and for admins only, who is a teacher and moving an account in from another class | `www/manage/class.php`, `class_eval.php` |
+| A class's page: its students and teachers ("My Class" for a teacher; an admin opens any class from Admin → Classes). Adding people; and for admins only, who teaches it and moving an account in from another class | `www/manage/class.php`, `class_eval.php` |
+| One student: name, grade, password (and for an admin, making them a teacher) | `www/manage/student_edit.php` |
+| The box that finds an account by typing a name (admin pages), in place of a list of everyone | `ApplicationUI::userPickerHtml()`, `www/admin/user_search_eval.php`, "user picker" in `www/main.js` |
 | The class step of signing in | `www/login.php`, `UserManagement::listForLogin($classId)` |
 
 ## Accounts a teacher makes

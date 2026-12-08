@@ -1,5 +1,5 @@
 <?php
-// Evaluates the forms on manage/class.php: add someone to the class, save a
+// Evaluates the forms on manage/class.php and manage/student_edit.php: add someone to the class, save a
 // student's name and grade, or give a student a new password (the class's
 // teachers and admins; UserManagement checks each one); and, for admins only,
 // add or remove a teacher of the class, or move an account into the class
@@ -19,7 +19,10 @@ require_csrf();
 $ctx = UserContext::getLoggedInUserContext();
 $classId = (int)($_POST['class_id'] ?? 0);
 $userId = (int)($_POST['user_id'] ?? 0);
-$back = '/manage/class.php?class_id=' . $classId . '&';
+// Back to where the form was: a student's own page (from=student), else the class's.
+$back = ($_POST['from'] ?? '') === 'student' && $userId > 0
+    ? '/manage/student_edit.php?class_id=' . $classId . '&user_id=' . $userId . '&'
+    : '/manage/class.php?class_id=' . $classId . '&';
 
 try {
     switch ((string)($_POST['action'] ?? '')) {

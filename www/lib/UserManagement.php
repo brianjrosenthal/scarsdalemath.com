@@ -433,7 +433,7 @@ class UserManagement {
     }
 
     /**
-     * Accounts whose name or email has every word of $query in it, by name;
+     * Accounts whose name has every word of $query in it (or whose email starts with it), by name;
      * with nothing typed, the first by name. For the "find a person" boxes
      * (admin/user_search_eval.php). Admins only.
      * @return array<int,array{id:int,first_name:string,last_name:string,email:?string,is_admin:int}>
@@ -443,9 +443,10 @@ class UserManagement {
         $where = [];
         $params = [];
         foreach (array_slice(preg_split('/\s+/', trim(mb_substr($query, 0, 100)), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 4) as $word) {
-            $like = '%' . addcslashes($word, '%_\\') . '%';
+            $word = addcslashes($word, '%_\\');
+            // Anywhere in a name; an email only from its start (or every address would match "com").
             $where[] = '(first_name LIKE ? OR last_name LIKE ? OR email LIKE ?)';
-            array_push($params, $like, $like, $like);
+            array_push($params, '%' . $word . '%', '%' . $word . '%', $word . '%');
         }
         $st = self::pdo()->prepare(
             'SELECT id, first_name, last_name, email, is_admin FROM users' . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '')

@@ -1,8 +1,9 @@
 <?php
 // A class's roster, for its teachers (and for admins, who can open any class):
-// who is in it, add a student or another teacher, and set a student's name,
-// grade and password. An admin also says here who teaches the class, and
-// moves an account in from another class. Evaluates to manage/class_eval.php.
+// who is in it, and add a student or another teacher. A student's name, grade
+// and password are changed on manage/student_edit.php. An admin also says here
+// who teaches the class, and moves an account in from another class.
+// Evaluates to manage/class_eval.php.
 // Which class: ?class_id= if it is one of theirs; else the class whose address
 // the request is on; else the first class they teach. Someone who teaches
 // several gets links to the others.
@@ -117,64 +118,22 @@ header_html($class['name']);
     <p class="small">No students yet. Add the first one above.</p>
   <?php else: ?>
     <div class="table-scroll"><table class="list">
-      <thead><tr><th></th><th>Name and grade</th><th>Actions</th></tr></thead>
+      <thead><tr><th></th><th>Name</th><th>Grade</th><th></th></tr></thead>
       <tbody>
-        <?php foreach ($students as $s): $mine = ClassManagement::canManageStudent($ctx, $s['id']); ?>
+        <?php foreach ($students as $s): $edit = '/manage/student_edit.php?class_id=' . $classId . '&user_id=' . $s['id']; ?>
           <tr>
             <td><?= Avatars::svg($s['avatar'], 36, $s['first_name']) ?></td>
             <td>
-              <?php if ($mine): ?>
-              <form method="post" action="/manage/class_eval.php" class="inline-form">
-                <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
-                <input type="hidden" name="action" value="update">
-                <input type="hidden" name="class_id" value="<?= $classId ?>">
-                <input type="hidden" name="user_id" value="<?= $s['id'] ?>">
-                <input type="text" name="first_name" value="<?=h($s['first_name'])?>" maxlength="100" required aria-label="First name" style="max-width:140px">
-                <input type="text" name="last_name" value="<?=h($s['last_name'])?>" maxlength="100" required aria-label="Last name" style="max-width:140px">
-                <select name="grade" aria-label="Grade">
-                  <?php foreach (UserManagement::GRADES as $g => $gradeName): ?>
-                    <option value="<?= $g ?>" <?= $g === $s['grade'] ? 'selected' : '' ?>><?=h($gradeName)?></option>
-                  <?php endforeach; ?>
-                </select>
-                <button type="submit" class="button small">Save</button>
-              </form>
-              <?php else: ?>
-                <?=h($s['first_name'] . ' ' . $s['last_name'])?><?= $s['is_admin'] ? ' <span class="small">(admin)</span>' : '' ?>
-              <?php endif; ?>
+              <?php if (ClassManagement::canManageStudent($ctx, $s['id'])): ?><a href="<?=h($edit)?>"><b><?=h($s['first_name'] . ' ' . $s['last_name'])?></b></a><?php else: ?><?=h($s['first_name'] . ' ' . $s['last_name'])?><?php endif; ?>
+              <?= $s['is_admin'] ? ' <span class="small">(admin)</span>' : '' ?><?= !$s['has_password'] ? ' <span class="small">(no password yet)</span>' : '' ?>
             </td>
-            <td>
-              <div class="row-actions">
-              <?php if ($ctx->admin): ?>
-              <form method="post" action="/manage/class_eval.php">
-                <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
-                <input type="hidden" name="action" value="teacher">
-                <input type="hidden" name="class_id" value="<?= $classId ?>">
-                <input type="hidden" name="user_id" value="<?= $s['id'] ?>">
-                <input type="hidden" name="is_teacher" value="1">
-                <button type="submit" class="button small">Make a teacher</button>
-              </form>
-              <?php endif; ?>
-              <?php if ($mine): ?>
-              <?php // "Set password" opens the box to type it in: a <details>, so it needs no script. ?>
-              <details class="reveal">
-                <summary class="button small"><?= $s['has_password'] ? 'Set password' : 'Set password (none yet)' ?></summary>
-                <form method="post" action="/manage/class_eval.php" class="inline-form" autocomplete="off">
-                  <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
-                  <input type="hidden" name="action" value="password">
-                  <input type="hidden" name="class_id" value="<?= $classId ?>">
-                  <input type="hidden" name="user_id" value="<?= $s['id'] ?>">
-                  <input type="text" name="password" minlength="<?= ClassManagement::MIN_PASSWORD_CHARS ?>" maxlength="200" required placeholder="New password" aria-label="New password for <?=h($s['first_name'])?>" autocomplete="off" autocapitalize="off" spellcheck="false" style="max-width:170px">
-                  <button type="submit" class="button small primary">Save password</button>
-                </form>
-              </details>
-              <?php endif; ?>
-              </div>
-            </td>
+            <td><?=h(UserManagement::gradeLabel($s['grade']))?></td>
+            <td><?php if (ClassManagement::canManageStudent($ctx, $s['id'])): ?><a class="button small" href="<?=h($edit)?>">Edit</a><?php endif; ?></td>
           </tr>
         <?php endforeach; ?>
       </tbody>
     </table></div>
-    <p class="small">A password is never shown again after it is set. If a student forgets theirs, give them a new one here.</p>
+    <p class="small">"Edit" is where a student's name, grade and password are changed.</p>
   <?php endif; ?>
 </div>
 
