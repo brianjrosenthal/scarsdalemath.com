@@ -4,7 +4,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 /**
- * The 6th Grade Puzzles ('g6', SixthGradePuzzles): the bridge between the
+ * The Pre-AMC8 Puzzles ('g6', SixthGradePuzzles): the bridge between the
  * 4th–6th Grade Puzzles and AMC 8–10. Every problem made by pattern is
  * worked out again here from its words (and its chart) by counting things
  * one at a time, not by the formula the generator used; who is offered the
@@ -446,11 +446,11 @@ final class SixthGradePuzzlesTest extends TestCase
         // Her own set first, with buttons for the other two.
         $map = PuzzleGameUI::gameHtml('/eve', $this->eve->id);
         $this->assertStringContainsString('<b>4th–6th Grade Puzzles.</b>', $map);
-        $this->assertStringContainsString('<p class="pg-sets"><a href="/eve/puzzle-game/" aria-current="page">4th–6th Grade Puzzles</a><a href="/eve/puzzle-game/?set=g6">6th Grade Puzzles</a><a href="/eve/puzzle-game/?set=amc">AMC 8–10</a></p>', $map);
+        $this->assertStringContainsString('<p class="pg-sets"><a href="/eve/puzzle-game/" aria-current="page">4th–6th Grade Puzzles</a><a href="/eve/puzzle-game/?set=g6">Pre-AMC8 Puzzles</a><a href="/eve/puzzle-game/?set=amc">AMC 8–10</a></p>', $map);
         $this->assertStringNotContainsString('pg-sets', PuzzleGameUI::gameHtml('/dean', $this->dean->id));
 
         $bridge = PuzzleGameUI::gameHtml('/eve', $this->eve->id, 0, 'g6');
-        $this->assertStringContainsString('<b>6th Grade Puzzles.</b>', $bridge);
+        $this->assertStringContainsString('<b>Pre-AMC8 Puzzles.</b>', $bridge);
         $this->assertStringContainsString('8 levels', $bridge);
         $this->assertStringNotContainsString('Not open yet', $bridge);
         $this->assertStringContainsString('play any level you like', $bridge);

@@ -73,7 +73,7 @@ The Puzzle Game has a curriculum for each stretch of grades
 | id | Grades | What | Where |
 |---|---|---|---|
 | `g4` | K, 2 to 6 | "4th–6th Grade Puzzles": the 22 levels described above (Percents and Ratios were added for the upper grades) | `PuzzleGameSkills` |
-| `g6` | offered to 6 and up, beside their own | "6th Grade Puzzles": the bridge to AMC 8–10, see below | `SixthGradePuzzles` |
+| `g6` | offered to 6 and up, beside their own | "Pre-AMC8 Puzzles": the bridge to AMC 8–10, see below | `SixthGradePuzzles` |
 | `amc` | 6 to 8 | "AMC 8–10": problems in the style of the AMC 8 and AMC 10 | `AmcSkills`, `AmcLessons` |
 
 - A class can be given a curriculum on its edit page (Admin → Classes →
@@ -175,7 +175,7 @@ A guest is offered it among the sets on `/puzzle-game/`. The first grade
 Lightning game is a separate thing: see "First Grade Lightning" in
 `docs/algebra.md`.
 
-## 6th Grade Puzzles: the bridge
+## Pre-AMC8 Puzzles: the bridge
 
 `g6` (`www/lib/SixthGradePuzzles.php`, keys start `g6_`) holds what the 4th–6th
 Grade Puzzles do not teach and AMC 8–10 takes for granted. Eight levels, all
@@ -187,7 +187,7 @@ answers to choose from and one try (`AmcSkills::choicesFor()` makes the
 choices).
 
 - **Who gets it**: it is no grade's own set. A sixth grader has three sets,
-  in this order: the 4th–6th Grade Puzzles (their own), the 6th Grade Puzzles,
+  in this order: the 4th–6th Grade Puzzles (their own), the Pre-AMC8 Puzzles,
   AMC 8–10. From seventh grade the own set is AMC 8–10 and the bridge is
   there to go back to (`PuzzleGameSkills::ALSO_FOR_GRADE`,
   `curriculaForGrade()`). A student with more than one set gets the buttons

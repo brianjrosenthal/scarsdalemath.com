@@ -48,7 +48,7 @@ final class PuzzleGameManagement {
     /**
      * The curricula a person may open, their own first: a student their grade's
      * (PuzzleGameSkills::curriculaForGrade(): one, or for sixth grade and up
-     * also the 6th Grade Puzzles), or only their class's when it has been given one; a teacher, an admin and a guest ($user null) all of them. "Their
+     * also the Pre-AMC8 Puzzles), or only their class's when it has been given one; a teacher, an admin and a guest ($user null) all of them. "Their
      * own" is the curriculum their class has been given
      * (ClassManagement::curriculumOf, set on the class's edit page), and
      * failing that the one for the grade on their account.

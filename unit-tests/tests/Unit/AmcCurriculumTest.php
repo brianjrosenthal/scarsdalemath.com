@@ -893,7 +893,7 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringContainsString('Mixed set: Foundations', $map);
         $this->assertStringNotContainsString('Venn diagrams', $map);
         // An eighth grader's own set comes first; the bridge before it is there to go back to.
-        $this->assertStringContainsString('<p class="pg-sets"><a href="/eve/puzzle-game/" aria-current="page">AMC 8–10</a><a href="/eve/puzzle-game/?set=g6">6th Grade Puzzles</a></p>', $map);
+        $this->assertStringContainsString('<p class="pg-sets"><a href="/eve/puzzle-game/" aria-current="page">AMC 8–10</a><a href="/eve/puzzle-game/?set=g6">Pre-AMC8 Puzzles</a></p>', $map);
         $this->assertStringNotContainsString('Not open yet', $map);
         $this->assertStringContainsString('Stage 4: Advanced', $map);
         $this->assertStringContainsString('<b>AMC 8–10.</b>', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 0, 'g4'), 'asking for another grade\'s changes nothing');

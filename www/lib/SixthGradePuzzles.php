@@ -5,7 +5,7 @@ require_once __DIR__ . '/SixthGradeFigures.php';
 require_once __DIR__ . '/AmcFigures.php';
 
 /**
- * The "6th Grade Puzzles" of the Puzzle Game ('g6' in
+ * The "Pre-AMC8 Puzzles" of the Puzzle Game ('g6' in
  * PuzzleGameSkills::CURRICULA): a short bridge between the 4th–6th Grade
  * Puzzles and AMC 8–10, holding what the first assumes too little of and
  * the second takes for granted: probability, angles, solid shapes, counting
@@ -81,7 +81,7 @@ final class SixthGradePuzzles {
     /** One new puzzle for a level. */
     public static function puzzle(string $skill): array {
         if (!self::isSkill($skill)) {
-            throw new InvalidArgumentException('There is no 6th grade puzzle level called ' . $skill . '.');
+            throw new InvalidArgumentException('There is no Pre-AMC8 puzzle level called ' . $skill . '.');
         }
         $puzzle = self::{'gen_' . substr($skill, strlen(self::PREFIX))}();
         $puzzle['skill'] = $skill;

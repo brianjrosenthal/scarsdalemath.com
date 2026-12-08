@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * The charts of the "Tables and graphs" level of the 6th Grade Puzzles
+ * The charts of the "Tables and graphs" level of the Pre-AMC8 Puzzles
  * (SixthGradePuzzles attaches one as a puzzle's 'figure', with 'exact' =>
  * true, since a chart is read off exactly): a bar chart, a table and a
  * pictograph, as small SVGs built from the puzzle's own numbers.
