@@ -24,6 +24,7 @@ function setupPuzzleGame(root) {
   var startButton = root.querySelector('[data-pg-start]');
   var card = root.querySelector('[data-pg-card]');
   var promptEl = root.querySelector('[data-pg-prompt]');
+  var figureEl = root.querySelector('[data-pg-figure]');        // the drawing that goes with some geometry problems
   var answerRow = root.querySelector('[data-pg-answer-row]');
   var input = root.querySelector('[data-pg-input]');
   var answerButton = answerRow.querySelector('button');

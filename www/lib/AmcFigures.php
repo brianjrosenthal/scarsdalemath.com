@@ -38,7 +38,7 @@ final class AmcFigures {
 
     /** Triangle ABC with AB = AC and angle A = $a; the bisector of angle B meets AC at D; angle BDC is asked. */
     public static function isoscelesBisector(int $a): string {
-        $half = deg2rad($a / 2);
+        $half = deg2rad(max(36, min(110, $a)) / 2);          // a very thin or very flat triangle is drawn less so, to leave room for its labels
         $A = [0, cos($half)];
         $B = [-sin($half), 0];
         $C = [sin($half), 0];
@@ -56,8 +56,9 @@ final class AmcFigures {
 
     /** Triangle ABC with angle A = $a; the bisectors of B and C meet at I; angle BIC is asked. */
     public static function incenter(int $a): string {
-        $toB = deg2rad(-90 - $a / 2 + 8);
-        $toC = deg2rad(-90 + $a / 2 + 8);
+        $drawn = max(50, min(100, $a));                      // a very thin or very flat triangle is drawn less so, to leave room for its labels
+        $toB = deg2rad(-90 - $drawn / 2 + 8);
+        $toC = deg2rad(-90 + $drawn / 2 + 8);
         $A = [0.0, 0.0];
         $B = [cos($toB), sin($toB)];
         $C = [0.85 * cos($toC), 0.85 * sin($toC)];
@@ -138,8 +139,9 @@ final class AmcFigures {
         [$p, $scale] = self::fit(['l' => [-1, 0], 'r' => [1, 0], 't' => [0, 1], 'b' => [0, -1]], [84, 30, 236, 182]);
         $O = self::midpoint($p['l'], $p['r']);
         $on = static fn(float $deg): array => [$O[0] + $scale * cos(deg2rad($deg)), $O[1] - $scale * sin(deg2rad($deg))];
-        $P = $on(-90 - $half);
-        $Q = $on(-90 + $half);
+        $drawn = max(28, min(80, $half));                    // a very small or very large arc is drawn less so, to leave room for the labels
+        $P = $on(-90 - $drawn);
+        $Q = $on(-90 + $drawn);
         $V = $on(105);
         $arc = '<path d="M' . self::n($P[0]) . ' ' . self::n($P[1]) . ' A' . self::n($scale) . ' ' . self::n($scale) . ' 0 0 0 ' . self::n($Q[0]) . ' ' . self::n($Q[1])
              . '" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>';
@@ -368,8 +370,8 @@ final class AmcFigures {
 
     /** Words centered on a point; $asked marks the "?" that stands for the answer. */
     private static function text(array $p, string $words, bool $asked = false): string {
-        return '<text x="' . self::n($p[0]) . '" y="' . self::n($p[1]) . '" text-anchor="middle" dominant-baseline="central" font-size="15" fill="currentColor"'
-             . ($asked ? ' class="pg-figure-ask" font-weight="700" font-size="18"' : '') . '>' . htmlspecialchars($words, ENT_QUOTES, 'UTF-8') . '</text>';
+        return '<text x="' . self::n($p[0]) . '" y="' . self::n($p[1]) . '" text-anchor="middle" dominant-baseline="central" fill="currentColor"'
+             . ($asked ? ' class="pg-figure-ask" font-weight="700" font-size="18"' : ' font-size="15"') . '>' . htmlspecialchars($words, ENT_QUOTES, 'UTF-8') . '</text>';
     }
 
     /** A corner's name, just outside it (on the far side from $inside). */

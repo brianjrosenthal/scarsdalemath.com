@@ -442,6 +442,11 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 .pg-mixed td { font-weight: 700; background: var(--soft); }
 .alg-levels td .small { color: var(--muted); font-size: .82rem; margin-left: .5rem; white-space: nowrap; }
 .pg-prompt { font-size: clamp(1.15rem, 3.6vw, 1.4rem); line-height: 1.5; margin: 0 0 1.2rem; white-space: pre-line; }
+.pg-figure { margin: -.4rem 0 1.2rem; color: var(--ink); }
+.pg-figure[hidden] { display: none; }
+.pg-figure-svg { display: block; width: 100%; max-width: 22rem; height: auto; background: var(--paper); border: 1px solid var(--muted); border-radius: .7rem; }
+.pg-figure-ask { fill: var(--accent); }
+.pg-figure figcaption { font-size: .85rem; color: var(--muted); margin-top: .3rem; }
 .pg-card .lt-feedback, .pg-card .pg-next { text-align: center; justify-content: center; }
 .lt-quit { text-align: right; margin: .6rem 0 0; }
 .lt-quit button { font: inherit; font-size: .9rem; cursor: pointer; color: var(--muted); background: none; border: 0; text-decoration: underline; }

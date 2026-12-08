@@ -46,7 +46,7 @@ final class AmcCurriculumTest extends TestCase
 
     public function testACurriculumGoesWithAGradeAndEveryLevelHasProblemsAndALesson(): void
     {
-        foreach ([0 => 'g4', 4 => 'g4', 5 => 'g4', 6 => 'amc', 8 => 'amc', 99 => 'g4'] as $grade => $curriculum) {
+        foreach ([0 => 'g4', 4 => 'g4', 5 => 'g4', 6 => 'amc', 8 => 'amc', 9 => 'amc', 10 => 'amc', 99 => 'g4'] as $grade => $curriculum) {
             $this->assertSame($curriculum, PuzzleGameSkills::curriculumForGrade($grade), "grade $grade");
         }
         $this->assertSame('g4', PuzzleGameSkills::curriculumOf('pz_venn'));
@@ -784,6 +784,95 @@ final class AmcCurriculumTest extends TestCase
         }
         $this->assertSame('', ClassManagement::curriculumOf($class));
         $this->assertSame('Grade 8 Maths', ClassManagement::findById($class)['name'], 'nothing was changed by the refused tries');
+    }
+
+    public function testALevelOfTheTwoHardestStagesIsThreeProblems(): void
+    {
+        $this->assertSame(5, PuzzleGameSkills::goalFor('pz_venn'));
+        foreach (AmcSkills::SKILLS as $key => $skill) {
+            $this->assertSame($skill['stage'] >= 4 ? 3 : 5, PuzzleGameSkills::goalFor($key), $key);
+        }
+        foreach (['amc_compute' => 5, 'amc_power_of_point' => 3, 'amc_mixed_5' => 3] as $key => $goal) {
+            $store = [];
+            $round = PuzzleGameManagement::start($this->eve, $key, $store, 1000.0);
+            $this->assertSame($goal, $round['goal'], $key);
+            for ($solved = 1; ; $solved++) {
+                $puzzle = $store['puzzle_game_round']['puzzle'];
+                $reply = PuzzleGameManagement::answer($this->eve, $round['token'], isset($puzzle['choices']) ? $puzzle['answer'] : $puzzle['show'], $store, 1100.0);
+                if ($reply['status'] === 'done') {
+                    break;
+                }
+                $this->assertLessThan($goal, $solved, $key);
+            }
+            $this->assertSame($goal, $solved, $key);
+            $page = PuzzleGameUI::gameHtml('/eve', $this->eve->id, PuzzleGameSkills::levelOf($key));
+            $this->assertStringContainsString('data-goal="' . $goal . '"', $page);
+            $this->assertStringContainsString("Solve $goal p", $page);
+        }
+    }
+
+    public function testGeometryProblemsComeWithADrawingThatReachesTheBrowserWithoutTheAnswer(): void
+    {
+        // Every drawing is well-formed SVG, with words for someone who cannot see it, and no number gone wrong.
+        $seen = [];
+        foreach (['angles', 'angle_chasing', 'similar', 'circle_parts', 'power_of_point', 'triangle_centers', 'triangles'] as $level) {
+            foreach ($this->many($level) as $puzzle) {
+                if (!isset($puzzle['figure'])) {
+                    continue;
+                }
+                $seen[$level] = ($seen[$level] ?? 0) + 1;
+                $svg = simplexml_load_string($puzzle['figure']);
+                $this->assertNotFalse($svg, $puzzle['prompt']);
+                $this->assertSame('svg', $svg->getName());
+                $this->assertNotSame('', (string)$svg['aria-label']);
+                $this->assertDoesNotMatchRegularExpression('/NAN|INF|<script|\son\w+=/i', $puzzle['figure'], $puzzle['prompt']);
+            }
+        }
+        $this->assertCount(7, $seen, 'each of these levels draws some of its problems');
+        $this->assertGreaterThan(self::TRIES / 2, $seen['angle_chasing']);
+        $this->assertSame(self::TRIES, $seen['power_of_point'], 'every chord and tangent problem is drawn');
+
+        // The drawing goes to the browser with the puzzle; the answer does not.
+        for ($i = 0; $i < 20; $i++) {
+            $store = [];
+            $round = PuzzleGameManagement::start($this->eve, 'amc_power_of_point', $store, 1000.0);
+            $this->assertStringStartsWith('<svg ', $round['puzzle']['figure']);
+            $this->assertSame($store['puzzle_game_round']['puzzle']['figure'], $round['puzzle']['figure']);
+            $this->assertSame(['figure', 'prompt', 'tries'], (static function (array $k): array { sort($k); return $k; })(array_keys($round['puzzle'])));
+        }
+        // A mixed set keeps the drawing of the problem it borrowed.
+        $drawn = 0;
+        for ($i = 0; $i < 300 && $drawn === 0; $i++) {
+            $puzzle = PuzzleGameSkills::puzzle('amc_mixed_5');
+            $drawn += isset($puzzle['figure']) ? 1 : 0;
+        }
+        $this->assertSame(1, $drawn);
+        $this->assertStringContainsString('data-pg-figure', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 1));
+    }
+
+    public function testTheWayToAlgebraIsShownToFourthToSixthGradersAndNotToAnAmcClass(): void
+    {
+        $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
+        $this->assertTrue(SiteUI::algebraOfferedTo(null), 'a guest');
+        $this->assertTrue(SiteUI::algebraOfferedTo($user($this->admin)));
+        $this->assertTrue(SiteUI::algebraOfferedTo($user($this->dean)), 'a 4th grader');
+        $this->assertFalse(SiteUI::algebraOfferedTo($user($this->eve)), 'an 8th grader');
+        foreach ([0 => false, 3 => false, 4 => true, 5 => true, 6 => true, 7 => false, 9 => false, 10 => false] as $grade => $offered) {
+            UserManagement::setGrade($this->admin, $this->dean->id, $grade);
+            $this->assertSame($offered, SiteUI::algebraOfferedTo($user($this->dean)), "grade $grade");
+        }
+        UserManagement::setGrade($this->admin, $this->dean->id, 4);
+
+        // A class given the AMC curriculum: not its students whatever their grade says, and not its teacher.
+        $class = ClassManagement::create($this->admin, 'Grade 8 Math', 'GRADE8');
+        ClassManagement::move($this->admin, $this->dean->id, $class);
+        $teacher = test_seed_user('kim@example.com', 'Kim');
+        ClassManagement::move($this->admin, $teacher->id, $class, true);
+        $this->assertTrue(SiteUI::algebraOfferedTo($user($this->dean)));
+        $this->assertTrue(SiteUI::algebraOfferedTo($user($teacher)));
+        ClassManagement::update($this->admin, $class, 'Grade 8 Math', 'GRADE8', 'amc');
+        $this->assertFalse(SiteUI::algebraOfferedTo($user($this->dean)));
+        $this->assertFalse(SiteUI::algebraOfferedTo($user($teacher)));
     }
 
     public function testThePagesAreOfTheViewersCurriculum(): void

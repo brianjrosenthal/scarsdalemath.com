@@ -609,14 +609,21 @@ final class SiteUI {
      * everyone: this only hides the links.
      */
     public static function algebraOffered(): bool {
-        $user = current_user();
+        return self::algebraOfferedTo(current_user());
+    }
+
+    /** algebraOffered() for a users row (null: a guest). */
+    public static function algebraOfferedTo(?array $user): bool {
         if (!$user) {
             return true;
         }
-        if (ClassManagement::curriculumOf(ClassManagement::viewingClassId()) === 'amc') {
+        $userId = (int)$user['id'];
+        $signedIn = UserContext::getLoggedInUserContext();
+        $classId = $signedIn !== null && $signedIn->id === $userId ? ClassManagement::viewingClassId() : ClassManagement::classIdOf($userId);
+        if (ClassManagement::curriculumOf($classId) === 'amc') {
             return false;
         }
-        if (!empty($user['is_admin']) || ClassManagement::isTeacher((int)$user['id'])) {
+        if (!empty($user['is_admin']) || ClassManagement::isTeacher($userId)) {
             return true;
         }
         return in_array(UserManagement::gradeOf($user), self::ALGEBRA_GRADES, true);

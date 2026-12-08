@@ -1730,7 +1730,7 @@ final class AmcSkills {
             case 3:
                 $a = self::r(20, 70);
                 $b = self::r(20, 70);
-                return self::w("Two parallel lines are drawn, with a point P between them. From P, one segment goes to the upper line and makes an angle of {$a}° with it; another goes to the lower line and makes an angle of {$b}° with it, both leaning the same way. How many degrees is the angle at P between the two segments?", $a + $b);
+                return self::w("Two parallel lines are drawn, with a point P between them. From P, one segment goes to the upper line and makes an angle of {$a}° with it; another goes to the lower line and makes an angle of {$b}° with it, both leaning the same way. How many degrees is the angle at P between the two segments?", $a + $b) + ['figure' => AmcFigures::zigzag($a, $b)];
             default:
                 [$n, $name] = self::pick([[5, 'pentagon'], [6, 'hexagon'], [9, 'nonagon (9 sides)'], [10, 'decagon (10 sides)'], [12, 'dodecagon (12 sides)'], [15, '15-sided polygon'], [18, '18-sided polygon'], [20, '20-sided polygon']]);
                 return self::w("A, B and C are three corners in a row of a regular $name. How many degrees is angle ACB (between the side CB and the diagonal CA)?", intdiv(180, $n)) + ['figure' => AmcFigures::polygonDiagonal($n)];
