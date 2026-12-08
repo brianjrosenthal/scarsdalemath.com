@@ -8,6 +8,7 @@ require_once __DIR__ . '/AlgebraSkills.php';
 require_once __DIR__ . '/AlgebraLessons.php';
 require_once __DIR__ . '/LightningManagement.php';
 require_once __DIR__ . '/LightningUI.php';
+require_once __DIR__ . '/LightningWorksheet.php';
 
 /**
  * The Algebra pages, as HTML fragments (SitePages puts them inside a site's
@@ -140,6 +141,7 @@ final class AlgebraUI {
              . '<p data-lt-chosen></p><a data-lt-learn hidden href="#"></a><button type="button" data-lt-clear hidden></button></div>'
              . '<p class="lt-start-row"><button type="submit" class="big-button">Start</button>'
              . '<a class="big-button plain" href="' . self::h($learn) . '">Learn this skill first</a>'
+             . ($guest ? '' : '<a class="big-button plain" href="' . self::h(SiteResolver::algebraWorksheetUrl($basePath, $key)) . '">Print a worksheet</a>')
              . '<a class="big-button plain" href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">All levels</a></p>'
              . '<p class="lt-error" data-lt-pick-error role="alert"></p></form>'
              . LightningUI::roundCloseHtml();
@@ -194,8 +196,7 @@ final class AlgebraUI {
     /** The page that teaches one level: what to know, and worked examples. */
     public static function learnHtml(string $basePath, string $skill, int $userId = 0): string {
         if (!AlgebraSkills::isSkill($skill)) {
-            return '<h1>Algebra</h1><p class="empty">There is no level by that name.</p>'
-                 . '<p><a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">See all the levels</a></p>';
+            return self::noSuchLevelHtml($basePath);
         }
         $about = AlgebraSkills::SKILLS[$skill];
         $level = AlgebraSkills::levelOf($skill);
@@ -213,7 +214,38 @@ final class AlgebraUI {
         $open = $userId <= 0 || LightningManagement::algebraProgress($userId)['levels'][$level - 1]['open'];
         return $html . '</section><p class="lt-start-row">'
              . ($open ? '<a class="big-button" href="' . self::h(SiteResolver::algebraUrl($basePath, $level)) . '">Play this level</a>' : '')
+             // The worksheet is made for people with an account (lightning_worksheet_pdf.php), so a guest is not offered it.
+             . ($userId > 0 ? '<a class="big-button plain" href="' . self::h(SiteResolver::algebraWorksheetUrl($basePath, $skill)) . '">Print a worksheet</a>' : '')
              . '<a class="big-button' . ($open ? ' plain' : '') . '" href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">All levels</a></p>';
+    }
+
+    private static function noSuchLevelHtml(string $basePath): string {
+        return '<h1>Algebra</h1><p class="empty">There is no level by that name.</p>'
+             . '<p><a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">See all the levels</a></p>';
+    }
+
+    /** The page before a level's worksheet: how many problems, and whether to add the answers. Any level, reached or not. */
+    public static function worksheetFormHtml(string $basePath, string $skill): string {
+        if (!AlgebraSkills::isSkill($skill)) {
+            return self::noSuchLevelHtml($basePath);
+        }
+        $html = '<h1>Worksheet: ' . self::title($skill) . '</h1>' . self::navHtml($basePath, '')
+              . '<p class="lt-level-number">Level ' . AlgebraSkills::levelOf($skill) . ' · ' . self::unitHeading(AlgebraSkills::SKILLS[$skill]['unit']) . '</p>'
+              . '<p>A page of practice to print, made new every time, with room to show your work.</p>'
+              . '<form class="lt-worksheet-form" method="get" action="/lightning_worksheet_pdf.php" target="_blank">'
+              . '<input type="hidden" name="skill" value="' . self::h($skill) . '">'
+              . '<p><label>How many problems? <select name="count">';
+        $counts = LightningUI::WORKSHEET_COUNTS;
+        sort($counts);
+        foreach ($counts as $count) {
+            $html .= '<option value="' . $count . '"' . ($count === LightningUI::WORKSHEET_COUNTS[0] ? ' selected' : '') . '>' . $count . '</option>';
+        }
+        return $html . '</select></label></p>'
+             . '<p><label><input type="checkbox" name="answers" value="1" checked> Add a page of answers at the end</label></p>'
+             . '<p class="lt-start-row"><button type="submit" class="big-button">Make the PDF</button>'
+             . '<a class="big-button plain" href="' . self::h(SiteResolver::algebraLearnUrl($basePath, $skill)) . '">Learn this skill</a>'
+             . '<a class="big-button plain" href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">All levels</a></p>'
+             . '</form>';
     }
 
     // ---- the boards ---------------------------------------------------------------

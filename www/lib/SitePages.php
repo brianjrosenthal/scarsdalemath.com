@@ -128,6 +128,7 @@ final class SitePages {
             case 'algebra':
             case 'algebra_learn':
             case 'algebra_levels':
+            case 'algebra_worksheet':
                 $shared = self::sharedPage($route['page'], $basePath);
                 self::open($view, $shared['title'], $shared['path'], [], $shared['header'] ?? '');
                 echo $shared['html'];
@@ -152,7 +153,7 @@ final class SitePages {
     private const SHARED_PAGES = [
         'leaderboard', 'team_leaderboard',
         'lightning', 'lightning_game', 'lightning_levels', 'lightning_leaderboard', 'lightning_history', 'lightning_learn', 'lightning_worksheet', 'lightning_trophies',
-        'algebra', 'algebra_learn', 'algebra_levels',
+        'algebra', 'algebra_learn', 'algebra_levels', 'algebra_worksheet',
     ];
 
     /**
@@ -201,6 +202,9 @@ final class SitePages {
             case 'algebra_learn':
                 return ['title' => 'Learn algebra', 'path' => '/algebra/learn/',
                         'html' => AlgebraUI::learnHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '', $me)];
+            case 'algebra_worksheet':
+                return ['title' => 'Algebra worksheet', 'path' => '/algebra/worksheet/',
+                        'html' => AlgebraUI::worksheetFormHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '')];
             case 'algebra_levels':
                 return ['title' => 'Algebra Levels', 'path' => '/algebra/levels/',
                         'html' => AlgebraUI::boardHtml($basePath, $me, SiteUI::leaderboardTabsHtml($basePath, 'algebra'), (int)($_GET['level'] ?? 0))];

@@ -302,6 +302,11 @@ final class SiteResolver {
         return $basePath . '/algebra/learn/?skill=' . rawurlencode($skill);
     }
 
+    /** The page before an algebra level's printable worksheet. */
+    public static function algebraWorksheetUrl(string $basePath, string $skill): string {
+        return $basePath . '/algebra/worksheet/?skill=' . rawurlencode($skill);
+    }
+
     /** The "Algebra Levels" leaderboard: the best times for each level, or with $level that level's whole board. */
     public static function algebraLevelsUrl(string $basePath, int $level = 0): string {
         return $basePath . '/algebra/levels/' . ($level > 0 ? '?level=' . $level : '');
@@ -323,7 +328,7 @@ final class SiteResolver {
      *   'lightning'       -> ['page' => 'lightning']  (lightning arithmetic, the same on every site)
      *   'lightning/game' | 'lightning/levels' | 'lightning/leaderboard' | 'lightning/history' | 'lightning/learn' | 'lightning/worksheet'
      *                     -> ['page' => 'lightning_game' | 'lightning_levels' | 'lightning_leaderboard' | 'lightning_history' | 'lightning_learn' | 'lightning_worksheet' | 'lightning_trophies']
-     *   'algebra' | 'algebra/learn' | 'algebra/levels' -> ['page' => 'algebra' | 'algebra_learn' | 'algebra_levels']  (Algebra, the same on every site)
+     *   'algebra' | 'algebra/learn' | 'algebra/levels' | 'algebra/worksheet' -> ['page' => 'algebra' | 'algebra_learn' | 'algebra_levels' | 'algebra_worksheet']  (Algebra, the same on every site)
      * Null for anything else, so the router can 404.
      *
      * @return ?array{page:string,slug?:string}
@@ -346,7 +351,7 @@ final class SiteResolver {
                 if ($segments[0] === 'lightning' && in_array($segments[1], ['game', 'levels', 'leaderboard', 'history', 'learn', 'worksheet', 'trophies'], true)) {
                     return ['page' => 'lightning_' . $segments[1]];
                 }
-                if ($segments[0] === 'algebra' && in_array($segments[1], ['learn', 'levels'], true)) {
+                if ($segments[0] === 'algebra' && in_array($segments[1], ['learn', 'levels', 'worksheet'], true)) {
                     return ['page' => 'algebra_' . $segments[1]];
                 }
                 return null;

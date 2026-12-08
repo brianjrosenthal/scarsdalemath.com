@@ -1,6 +1,7 @@
 <?php
-// A printable lightning arithmetic worksheet for one skill, as a PDF, made
-// new on every request (GET from the form of LightningUI::worksheetFormHtml):
+// A printable worksheet for one lightning arithmetic skill or one algebra
+// level, as a PDF, made new on every request (GET from the form of
+// LightningUI::worksheetFormHtml or AlgebraUI::worksheetFormHtml):
 //   ?skill={key}&count={how many problems}&answers=1 (add the answer page)
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/lib/Application.php';
@@ -13,7 +14,8 @@ if (!current_user()) {
 }
 
 $skill = is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '';
-if (!LightningSkills::isSkill($skill)) {
+$algebra = AlgebraSkills::isSkill($skill);
+if (!$algebra && !LightningSkills::isSkill($skill)) {
     http_response_code(404);
     header('Content-Type: text/plain; charset=UTF-8');
     echo 'There is no skill by that name.';
@@ -22,7 +24,7 @@ if (!LightningSkills::isSkill($skill)) {
 
 $pdf = LightningWorksheet::pdf($skill, (int)($_GET['count'] ?? LightningWorksheet::DEFAULT_COUNT), !empty($_GET['answers']));
 header('Content-Type: application/pdf');
-header('Content-Disposition: inline; filename="lightning-' . str_replace('_', '-', $skill) . '.pdf"');
+header('Content-Disposition: inline; filename="' . ($algebra ? 'algebra-' . str_replace('_', '-', substr($skill, strlen(AlgebraSkills::PREFIX))) : 'lightning-' . str_replace('_', '-', $skill)) . '.pdf"');
 header('Content-Length: ' . strlen($pdf));
 header('Cache-Control: no-store');
 echo $pdf;

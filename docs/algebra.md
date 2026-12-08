@@ -14,6 +14,7 @@ any lesson; nothing of theirs is saved.
 | The worked examples on each "Learn this skill" page | `www/lib/AlgebraLessons.php` |
 | The pages (`/algebra/`, `/algebra/learn/`, `/algebra/levels/`) | `www/lib/AlgebraUI.php` |
 | Dealing, timing and saving a round; progress; trophy counts | `www/lib/LightningManagement.php` |
+| Worksheets (PDF) | `www/lib/LightningWorksheet.php` (`algebraPdf()`) |
 | Reading a typed answer | `LightningSkills::normalizeNumber()` / `normalizeValue()`, and the same two in `www/lightning.js` |
 
 ## It runs on the lightning engine
@@ -60,4 +61,15 @@ same place. Never rename a key. A level added before ones people have
 finished sends them back to it (their finished levels stay open), as in the
 Lightning Skills Game.
 
-There are no algebra worksheets and no practice page that mixes levels.
+There is no practice page that mixes levels.
+
+## Worksheets
+
+Every level has a printable worksheet (`/algebra/worksheet/?skill=...`, linked
+from the level and its lesson for signed-in people). It is made by
+`LightningWorksheet::pdf()`, served by `lightning_worksheet_pdf.php` like a
+lightning one, and laid out by that class's "algebra" functions: a "?" that
+stands for the answer is printed as a blank, a question gets a line under it,
+long problems wrap in two columns, and the signs FPDF's fonts lack (small
+exponents, √, →, ≥, ≤) are raised or drawn with lines (`richLine()`). The
+answer page writes a square root as it is written by hand.

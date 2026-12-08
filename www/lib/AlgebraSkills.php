@@ -311,9 +311,14 @@ final class AlgebraSkills {
 
     /** The ten problems of a round of one skill, no two the same where the skill has enough different ones. */
     public static function dealRound(string $skill): array {
+        return self::problems($skill, LightningSkills::ROUND_LENGTH);
+    }
+
+    /** $count problems of one skill (for a round, or a worksheet), no two the same where the skill has enough different ones. */
+    public static function problems(string $skill, int $count): array {
         $problems = [];
         $seen = [];
-        for ($i = 0; $i < LightningSkills::ROUND_LENGTH; $i++) {
+        for ($i = 0; $i < $count; $i++) {
             for ($try = 0; ; $try++) {
                 $problem = self::problem($skill);
                 if (!isset($seen[$problem['prompt']]) || $try >= 40) {

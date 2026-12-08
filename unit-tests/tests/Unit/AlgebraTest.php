@@ -415,9 +415,48 @@ final class AlgebraTest extends TestCase
         $this->assertSame(['page' => 'algebra'], SiteResolver::parseSitePath('algebra/'));
         $this->assertSame(['page' => 'algebra_learn'], SiteResolver::parseSitePath('algebra/learn'));
         $this->assertSame(['page' => 'algebra_levels'], SiteResolver::parseSitePath('algebra/levels/'));
-        $this->assertNull(SiteResolver::parseSitePath('algebra/worksheet'));
+        $this->assertSame(['page' => 'algebra_worksheet'], SiteResolver::parseSitePath('algebra/worksheet'));
+        $this->assertNull(SiteResolver::parseSitePath('algebra/history'));
         $this->assertSame('/eve/algebra/?level=3', SiteResolver::algebraUrl('/eve', 3));
         $this->assertTrue(Slugger::isReserved('algebra'));
+    }
+
+    public function testEveryLevelHasAWorksheetThatIsARealPdf(): void
+    {
+        foreach (array_keys(AlgebraSkills::SKILLS) as $key) {
+            $pdf = LightningWorksheet::pdf($key, 12, true);
+            $this->assertStringStartsWith('%PDF-', $pdf, $key);
+            $this->assertGreaterThan(1500, strlen($pdf), $key);
+            // Every problem is either a blank to fill in or has a line under it for the answer; none still shows a "?" for the answer.
+            foreach (AlgebraSkills::problems($key, 30) as $problem) {
+                [$printed, $answerLine] = LightningWorksheet::algebraPrinted($problem['prompt']);
+                $this->assertSame(!str_contains($printed, '____'), $answerLine, $problem['prompt']);
+                $this->assertDoesNotMatchRegularExpression('/(= |\(x [+−] |→ )\?/u', $printed, $problem['prompt']);
+                $this->assertNotSame('', LightningWorksheet::algebraAnswer($problem));
+            }
+        }
+        $this->assertStringStartsWith('%PDF-', LightningWorksheet::pdf('alg_think_number', 100000, false), 'a silly count is brought back within bounds');
+
+        $this->assertSame(['x = ____', false], LightningWorksheet::algebraPrinted('x = ?'));
+        $this->assertSame(['(x + ____)(x − ____)', false], LightningWorksheet::algebraPrinted('(x + ?)(x − ?)'));
+        $this->assertSame(["x² − 5x + 6 = 0\nLarger solution?", true], LightningWorksheet::algebraPrinted("x² − 5x + 6 = 0\nLarger solution?"));
+        $this->assertSame(["x² − 6x = 0\nThe solution that is not 0?", true], LightningWorksheet::algebraPrinted("x² − 6x = 0\nThe solution that is not 0?"));
+        $this->assertSame(['3 − 7 =', true], LightningWorksheet::algebraPrinted('3 − 7'));
+        $this->assertSame('x = −5', LightningWorksheet::algebraAnswer(['prompt' => "x + 9 = 4\nx = ?", 'typed' => '-5']));
+        $this->assertSame('y = 9', LightningWorksheet::algebraAnswer(['prompt' => "y = 2x + 1\nWhen x = 4, y = ?", 'typed' => '9']));
+        $this->assertSame('13', LightningWorksheet::algebraAnswer(['prompt' => "If x = 4,\nx + 9 = ?", 'typed' => '13']));
+        $this->assertSame('(−3 + √5)/2', LightningWorksheet::algebraAnswer(['prompt' => "x² + 3x + 1 = 0\nLarger solution?", 'typed' => '(-3+sqrt(5))/2']));
+        $this->assertSame('−5/4', LightningWorksheet::algebraAnswer(['prompt' => "q\nThe solution that is a fraction?", 'typed' => '-5/4']));
+
+        $form = AlgebraUI::worksheetFormHtml('/eve', 'alg_formula_full');
+        $this->assertStringContainsString('<h1>Worksheet: Formula, the full thing</h1>', $form);
+        $this->assertStringContainsString('action="/lightning_worksheet_pdf.php"', $form);
+        $this->assertStringContainsString('name="skill" value="alg_formula_full"', $form);
+        $this->assertStringContainsString('no level by that name', AlgebraUI::worksheetFormHtml('/eve', 'times_11'));
+        $this->assertStringContainsString('href="/eve/algebra/worksheet/?skill=alg_abc">Print a worksheet</a>', AlgebraUI::learnHtml('/eve', 'alg_abc', $this->eve->id));
+        $this->assertStringNotContainsString('worksheet', AlgebraUI::learnHtml('', 'alg_abc', 0));          // a guest cannot make one
+        $this->assertStringNotContainsString('worksheet', AlgebraUI::gameHtml('', 0, 1));
+        $this->assertStringContainsString('algebra/worksheet/?skill=alg_plug_in', AlgebraUI::gameHtml('/eve', $this->eve->id, 1));
     }
 
     public function testAGuestPlaysAnyLevelAndNothingIsSaved(): void
