@@ -95,7 +95,8 @@ INSERT IGNORE INTO schema_migrations (filename) VALUES
   ('005_user_grade.sql'),
   ('006_lightning_rounds.sql'),
   ('007_classes.sql'),
-  ('008_site_names_per_class.sql');
+  ('008_site_names_per_class.sql'),
+  ('009_class_teachers.sql');
 
 -- ===== Sites =====
 -- One public puzzle site per user: its branding and About page, the slug that
@@ -238,13 +239,26 @@ CREATE TABLE classes (
 ) ENGINE=InnoDB;
 
 CREATE TABLE class_members (
-  user_id INT NOT NULL PRIMARY KEY COMMENT 'One class per person',
+  user_id INT NOT NULL PRIMARY KEY COMMENT 'One class per person: their home class',
   class_id INT NOT NULL,
-  is_teacher TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = a teacher of the class: may add students and set their passwords',
+  is_teacher TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'No longer read: who teaches is in class_teachers (migration 009)',
   joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_cm_class (class_id),
   CONSTRAINT fk_cm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_cm_class FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Who teaches which class: a person can teach several, and need not belong to
+-- (class_members) a class they teach. Anyone who teaches is left off the
+-- leaderboards. class_members.is_teacher is from before this table and is not read.
+CREATE TABLE class_teachers (
+  class_id INT NOT NULL,
+  user_id INT NOT NULL,
+  added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (class_id, user_id),
+  KEY idx_ct_user (user_id),
+  CONSTRAINT fk_ct_class FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ct_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- The first class, with the seeded admin in it.

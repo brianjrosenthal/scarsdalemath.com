@@ -1,33 +1,58 @@
 # Classes
 
-Every account belongs to one class. A class has a name, a class code, students
-and one or more teachers. Classes exist so that a teacher can run their own
-group: make the accounts, hand out the passwords, and see a leaderboard of
-just their students.
+Every account belongs to one class, its **home class** (`class_members`). A
+class has a name, a class code, students and teachers. Classes exist so that
+a teacher can run their own group: make the accounts, hand out the
+passwords, and see a leaderboard of just their students.
+
+## Teachers
+
+Who teaches which class is a table of its own (`class_teachers`, migration
+009): a person can teach several classes, and does not have to belong to a
+class they teach. Anyone who teaches at least one class is a teacher
+everywhere:
+
+- never counted as a student (the 40-student limit) and never managed as one;
+- left off every leaderboard, and so off the trophies for places on them
+  (their own times and bests are still kept);
+- listed at sign-in under their home class and under every class they teach.
+
+Everyone else is a student of their home class. Someone taken off the last
+class they taught is a student of their home class again.
 
 ## Who can do what
 
 | | Admin | Teacher of the class | Student |
 |---|---|---|---|
 | Make, rename or delete a class (Admin → Classes) | yes | no | no |
-| Say who teaches a class; move someone to another class | yes | no | no |
+| Add or remove a teacher of a class; move someone to another class | yes | no | no |
 | Add a student to the class | yes | yes | no |
-| Add another teacher to the class | yes | yes | no |
-| Change a student's name, grade or password | yes | their own class | no |
+| Add a brand-new teacher account to the class | yes | yes | no |
+| Change a student's name, grade or password | yes | any class they teach | no |
 | Delete an account | yes | no | no |
 
 A teacher cannot change another teacher or an admin (they change themselves
-on their profile page), and cannot touch another class. A teacher teaches the
-class they are in; one person cannot be in two classes.
+on their profile page), and cannot touch a class they do not teach. Only an
+admin can make an existing account a teacher of a class.
 
-A class holds 40 students (`ClassManagement::MAX_STUDENTS`); teachers are not
-counted. A password set by a teacher needs at least 4 characters.
+A class holds 40 students (`ClassManagement::MAX_STUDENTS`). A password set
+by a teacher needs at least 4 characters. A class can be deleted once nobody
+belongs to it and nobody teaches it.
+
+## Which class you are looking at
+
+`ClassManagement::viewingClassId()`: the class whose address you are on, if
+it is yours (your home class, one you teach, or any class for an admin);
+otherwise your home class. A teacher of two classes therefore sees each
+class's leaderboards by going to its address, with no second sign-in.
+"My Class" ("My Classes" for someone who teaches several) opens the class of
+the address you are on, and links to the others.
 
 ## Where things are
 
 | What | Where |
 |---|---|
-| Tables `classes`, `class_members` (migration 007); site names unique per class, not overall (migration 008) | `www/db_migrations/007_classes.sql`, `008_site_names_per_class.sql`, `www/schema.sql` |
+| Tables `classes`, `class_members` (migration 007) and `class_teachers` (009); site names unique per class, not overall (008) | `www/db_migrations/007_classes.sql`, `008_site_names_per_class.sql`, `009_class_teachers.sql`, `www/schema.sql` |
 | All SQL for those tables; who may manage whom; `scopeSql()` | `www/lib/ClassManagement.php` |
 | Accounts made and changed by teachers | `UserManagement::createInClass()`, `updateStudent()`, `setStudentPassword()` |
 | Admin → Classes: the list of classes (no editing on it) | `www/admin/classes.php` |
@@ -83,7 +108,7 @@ the names listed on the one login form.
 
 ## Leaderboards
 
-Every leaderboard shows only the class of whoever is looking: the lightning,
+Every leaderboard shows only the students of the class being looked at (above), and never a teacher: the lightning,
 puzzle-game and algebra boards (`LightningManagement::boards()`), the puzzle
 points board (`LeaderboardManagement::standings()`), a person's place, and
 the trophies for places. They all add `ClassManagement::scopeSql()` to their
@@ -97,5 +122,7 @@ child's site and history page, and teams.
 Until migration 007 is applied `ClassManagement::isAvailable()` is false:
 login lists everyone and the boards show everyone, as before. Someone in no
 class (an account made outside these pages) is listed under the first class
-at login and sees everyone on the boards; Admin → Classes shows them as
+at login and sees every student on the boards. Until migration 009 is applied
+teachers are read from the old tick (`class_members.is_teacher`), one class
+each, and adding someone as a teacher of a second class is refused; Admin → Classes shows them as
 "(no class)" so they can be placed.

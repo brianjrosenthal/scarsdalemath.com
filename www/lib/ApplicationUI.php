@@ -63,8 +63,9 @@ class ApplicationUI {
             ];
             // A teacher's way to their class: its students and their passwords.
             require_once __DIR__ . '/ClassManagement.php';
-            if (ClassManagement::classTaughtBy((int)$u['id']) !== null) {
-                $navItems[] = ['path' => '/manage/class.php', 'label' => 'My Class', 'prefixes' => ['/manage/class']];
+            $teaching = count(ClassManagement::classesTaughtBy((int)$u['id']));
+            if ($teaching > 0) {
+                $navItems[] = ['path' => '/manage/class.php', 'label' => $teaching > 1 ? 'My Classes' : 'My Class', 'prefixes' => ['/manage/class']];
             }
             if ($mySite) {
                 $navItems[] = ['path' => SiteResolver::publicHomeUrl($mySite), 'label' => 'View My Site', 'prefixes' => []];

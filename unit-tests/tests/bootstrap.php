@@ -61,7 +61,7 @@ function test_reset_all(): void {
     $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
     foreach ([
         'activity_log', 'emails_sent',
-        'lightning_rounds', 'class_members', 'classes', 'team_members', 'teams', 'user_trophies', 'puzzle_answers', 'puzzle_generations', 'puzzles', 'sites',
+        'lightning_rounds', 'class_teachers', 'class_members', 'classes', 'team_members', 'teams', 'user_trophies', 'puzzle_answers', 'puzzle_generations', 'puzzles', 'sites',
         'users',
     ] as $table) {
         $pdo->exec('TRUNCATE TABLE ' . $table);

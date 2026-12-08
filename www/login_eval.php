@@ -71,11 +71,19 @@ TrophyManagement::awardAndRemember(UserContext::getLoggedInUserContext(), (int)$
 // ... on their class's own address, if they signed in somewhere else (the main host, with the
 // super password or before classes had addresses): the sign-in is shared between the two.
 $to = after_sign_in_url($u, $next);
+// Someone who signs in at the address of a class they teach, or an admin at any class's, stays there:
+// that is the class they chose to look at.
+$here = ClassManagement::ofRequestHost();
+$staysHere = $here !== null && (!empty($u['is_admin']) || ClassManagement::teaches((int)$u['id'], (int)$here['id']));
 $class = ClassManagement::findById((int)ClassManagement::classIdOf((int)$u['id']));
 $classHost = $class !== null ? ClassManagement::hostFor($class) : '';
-if ($classHost !== '' && $classHost !== request_host() && strncmp($to, '/', 1) === 0
-    && (request_host() === SiteResolver::mainHost() || ClassManagement::ofRequestHost() !== null)) {
+if (!$staysHere && $classHost !== '' && $classHost !== request_host() && strncmp($to, '/', 1) === 0
+    && (request_host() === SiteResolver::mainHost() || $here !== null)) {
     $to = 'https://' . $classHost . $to;
+}
+if ($staysHere && strncmp($to, '/', 1) !== 0) {
+    // Their own site is at their own class's address; having chosen this class, they start on its page instead.
+    $to = ClassManagement::teaches((int)$u['id'], (int)$here['id']) ? '/manage/class.php' : '/';
 }
 header('Location: ' . $to);
 exit;

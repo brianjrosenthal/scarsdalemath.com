@@ -2,8 +2,8 @@
 // Evaluates the forms on manage/class.php: add someone to the class, save a
 // student's name and grade, or give a student a new password (the class's
 // teachers and admins; UserManagement checks each one); and, for admins only,
-// make a member a teacher or a student again, or move an account into the
-// class (ClassManagement checks those).
+// add or remove a teacher of the class, or move an account into the class
+// (ClassManagement checks those).
 require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/ClassManagement.php';
 require_once __DIR__ . '/../lib/UserManagement.php';
@@ -19,7 +19,7 @@ require_csrf();
 $ctx = UserContext::getLoggedInUserContext();
 $classId = (int)($_POST['class_id'] ?? 0);
 $userId = (int)($_POST['user_id'] ?? 0);
-$back = '/manage/class.php' . ($ctx->admin ? '?class_id=' . $classId . '&' : '?');
+$back = '/manage/class.php?class_id=' . $classId . '&';
 
 try {
     switch ((string)($_POST['action'] ?? '')) {
@@ -44,12 +44,13 @@ try {
             $msg = 'New password set for ' . ($student['first_name'] ?? 'the student') . '.';
             break;
         case 'teacher':
-            if (ClassManagement::classIdOf($userId) !== $classId) {
-                throw new InvalidArgumentException('That person is not in this class.');
+            if (!empty($_POST['is_teacher'])) {
+                ClassManagement::addTeacher($ctx, $classId, $userId);
+            } else {
+                ClassManagement::removeTeacher($ctx, $classId, $userId);
             }
-            ClassManagement::setTeacher($ctx, $userId, !empty($_POST['is_teacher']));
             $person = UserManagement::findById($userId);
-            $msg = ($person['first_name'] ?? 'They') . (!empty($_POST['is_teacher']) ? ' is now a teacher of the class.' : ' is now a student.');
+            $msg = ($person['first_name'] ?? 'They') . (!empty($_POST['is_teacher']) ? ' is now a teacher of this class.' : ' no longer teaches this class.');
             break;
         case 'move':
             ClassManagement::move($ctx, $userId, $classId, !empty($_POST['is_teacher']));

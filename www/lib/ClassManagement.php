@@ -6,9 +6,14 @@ require_once __DIR__ . '/UserContext.php';
 require_once __DIR__ . '/ActivityLog.php';
 
 /**
- * Classes: every account belongs to one class, and some members of a class
- * are its teachers. All SQL for classes and class_members lives here.
+ * Classes: every account belongs to one class (its "home" class,
+ * class_members), and a class has teachers (class_teachers). All SQL for
+ * classes, class_members and class_teachers lives here.
  *
+ *   - A person can teach several classes, and need not belong to a class
+ *     they teach. Whoever teaches at least one class is a teacher, everywhere:
+ *     never counted or managed as a student, and left off every leaderboard.
+ *     Everyone else is a student of their home class.
  *   - An admin makes classes, says who teaches them, and moves people between them.
  *   - A teacher (and an admin) adds accounts to the class, students or other
  *     teachers, and sets a student's name, grade and password. A teacher
@@ -23,7 +28,9 @@ require_once __DIR__ . '/ActivityLog.php';
  *     address. (config.local.php can switch the addresses off with
  *     define('CLASS_DOMAINS', false): the class is then chosen on the main
  *     host's own login form, and nobody is sent to another hostname.)
- *   - Leaderboards show the viewer's own class: LightningManagement and
+ *   - Leaderboards show the students of the class being looked at
+ *     (viewingClassId(): the class whose address the viewer is on, if it is
+ *     one of theirs, else their home class): LightningManagement and
  *     LeaderboardManagement add scopeSql() to their queries.
  *
  * The tables arrive with migration 007. Until it has been applied
@@ -31,6 +38,8 @@ require_once __DIR__ . '/ActivityLog.php';
  * as they did before there were classes. Someone in no class (there should
  * be nobody, but an account can be made outside these pages) is listed under
  * the first class at login and sees everyone on the boards.
+ * class_teachers arrives with migration 009; until then teachers are read
+ * from class_members.is_teacher, one class each, as they were before it.
  */
 final class ClassManagement {
 
@@ -44,6 +53,7 @@ final class ClassManagement {
     /** @var array<int,?int> user id => class id, remembered for the request */
     private static array $classOf = [];
     private static ?bool $available = null;
+    private static ?bool $teachersTable = null;
 
     private static function pdo(): PDO {
         return pdo();
@@ -67,6 +77,7 @@ final class ClassManagement {
     public static function forget(): void {
         self::$classOf = [];
         self::$available = null;
+        self::$teachersTable = null;
     }
 
     // ---- lookups --------------------------------------------------------------
@@ -93,6 +104,37 @@ final class ClassManagement {
         return $st->fetch() ?: null;
     }
 
+    /** True when class_teachers exists (migration 009 has been applied). */
+    private static function hasTeachersTable(): bool {
+        if (self::$teachersTable === null) {
+            try {
+                self::pdo()->query('SELECT 1 FROM class_teachers LIMIT 1');
+                self::$teachersTable = true;
+            } catch (\Throwable $e) {
+                self::$teachersTable = false;
+            }
+        }
+        return self::$teachersTable;
+    }
+
+    /**
+     * Who teaches which class, as something to SELECT class_id, user_id FROM:
+     * the class_teachers table, or before migration 009 the ticked rows of class_members.
+     */
+    private static function teachersSql(): string {
+        return self::hasTeachersTable() ? 'class_teachers' : '(SELECT class_id, user_id FROM class_members WHERE is_teacher = 1)';
+    }
+
+    /** SQL true for a column holding the user id of someone who teaches no class: a student. */
+    private static function isStudentSql(string $column): string {
+        return $column . ' NOT IN (SELECT user_id FROM ' . self::teachersSql() . ' every_teacher)';
+    }
+
+    /** SQL to add to a WHERE: " OR {column} IN (the teachers of class $classId)". For UserManagement's login list. */
+    public static function orTeachesSql(string $column, int $classId): string {
+        return 'OR ' . $column . ' IN (SELECT user_id FROM ' . self::teachersSql() . ' class_teacher WHERE class_id = ' . $classId . ')';
+    }
+
     /** Every class by name, with how many students and teachers it has. Empty before migration 007. */
     public static function listClasses(): array {
         if (!self::isAvailable()) {
@@ -100,8 +142,8 @@ final class ClassManagement {
         }
         return self::pdo()->query(
             'SELECT c.*,
-                    (SELECT COUNT(*) FROM class_members m WHERE m.class_id = c.id AND m.is_teacher = 0) AS student_count,
-                    (SELECT COUNT(*) FROM class_members m WHERE m.class_id = c.id AND m.is_teacher = 1) AS teacher_count
+                    (SELECT COUNT(*) FROM class_members m WHERE m.class_id = c.id AND ' . self::isStudentSql('m.user_id') . ') AS student_count,
+                    (SELECT COUNT(*) FROM ' . self::teachersSql() . ' t WHERE t.class_id = c.id) AS teacher_count
              FROM classes c ORDER BY c.name'
         )->fetchAll();
     }
@@ -115,7 +157,7 @@ final class ClassManagement {
         return $id === false ? null : (int)$id;
     }
 
-    /** The class a person is in, or null (no class, or no classes yet). */
+    /** A person's home class (the one they belong to), or null (no class, or no classes yet). */
     public static function classIdOf(int $userId): ?int {
         if ($userId <= 0 || !self::isAvailable()) {
             return null;
@@ -129,26 +171,34 @@ final class ClassManagement {
         return self::$classOf[$userId];
     }
 
-    /** The class a person teaches (the one they are in, if they are a teacher of it), or null. */
-    public static function classTaughtBy(int $userId): ?int {
+    /** The classes a person teaches, by name: class ids. Empty for a student. */
+    public static function classesTaughtBy(int $userId): array {
         if ($userId <= 0 || !self::isAvailable()) {
-            return null;
+            return [];
         }
-        $st = self::pdo()->prepare('SELECT class_id FROM class_members WHERE user_id = ? AND is_teacher = 1');
+        $st = self::pdo()->prepare('SELECT t.class_id FROM ' . self::teachersSql() . ' t JOIN classes c ON c.id = t.class_id WHERE t.user_id = ? ORDER BY c.name');
         $st->execute([$userId]);
-        $id = $st->fetchColumn();
-        return $id === false ? null : (int)$id;
+        return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    public static function teaches(int $userId, int $classId): bool {
+        return in_array($classId, self::classesTaughtBy($userId), true);
+    }
+
+    /** Does this person teach any class? Then they are a teacher everywhere: no student, and on no leaderboard. */
+    public static function isTeacher(int $userId): bool {
+        return self::classesTaughtBy($userId) !== [];
     }
 
     /** May $ctx run this class (add people, see its roster)? Its teachers and admins may. */
     public static function canManage(?UserContext $ctx, int $classId): bool {
-        return $ctx !== null && $classId > 0 && ($ctx->admin || self::classTaughtBy($ctx->id) === $classId);
+        return $ctx !== null && $classId > 0 && ($ctx->admin || self::teaches($ctx->id, $classId));
     }
 
     /**
      * May $ctx change this person's name, grade and password? An admin may
-     * change anyone. A teacher may change the students of their class: not
-     * another teacher, not an admin, not themself (that is the profile page).
+     * change anyone. A teacher may change the students of a class they teach:
+     * not a teacher (of any class), not an admin, not themself (that is the profile page).
      */
     public static function canManageStudent(?UserContext $ctx, int $userId): bool {
         if ($ctx === null || !self::isAvailable()) {
@@ -157,55 +207,65 @@ final class ClassManagement {
         if ($ctx->admin) {
             return true;
         }
-        $st = self::pdo()->prepare(
-            'SELECT m.class_id, m.is_teacher, u.is_admin FROM class_members m JOIN users u ON u.id = m.user_id WHERE m.user_id = ?'
-        );
+        $st = self::pdo()->prepare('SELECT m.class_id, u.is_admin FROM class_members m JOIN users u ON u.id = m.user_id WHERE m.user_id = ?');
         $st->execute([$userId]);
         $row = $st->fetch();
-        return $row && (int)$row['is_teacher'] === 0 && (int)$row['is_admin'] === 0
-            && self::classTaughtBy($ctx->id) === (int)$row['class_id'];
+        return $row && (int)$row['is_admin'] === 0 && !self::isTeacher($userId) && self::teaches($ctx->id, (int)$row['class_id']);
     }
 
     /**
-     * The people of a class: teachers first, then by name.
-     * @return array<int,array{id:int,first_name:string,last_name:string,avatar:string,grade:int,is_teacher:bool,is_admin:bool,has_password:bool,created_at:string}>
+     * The people of a class: its teachers first (wherever their home class
+     * is), then its students by name. 'is_teacher' = teaches THIS class;
+     * 'home' = this is their home class. Someone whose home class this is but
+     * who teaches only other classes is listed too, with 'is_teacher' false
+     * and 'teaches_elsewhere' true: they are not a student here.
+     * @return array<int,array{id:int,first_name:string,last_name:string,avatar:string,grade:int,is_teacher:bool,home:bool,teaches_elsewhere:bool,is_admin:bool,has_password:bool,created_at:string}>
      */
     public static function membersOf(int $classId): array {
         if (!self::isAvailable()) {
             return [];
         }
+        $teachers = self::teachersSql();
         $st = self::pdo()->prepare(
-            "SELECT u.*, m.is_teacher, (u.password_hash <> '') AS has_password
-             FROM class_members m JOIN users u ON u.id = m.user_id
-             WHERE m.class_id = ? ORDER BY m.is_teacher DESC, u.first_name, u.last_name, u.id"
+            "SELECT u.*, (u.password_hash <> '') AS has_password,
+                    (m.class_id IS NOT NULL AND m.class_id = ?) AS home,
+                    EXISTS (SELECT 1 FROM $teachers t WHERE t.user_id = u.id AND t.class_id = ?) AS teaches_this,
+                    EXISTS (SELECT 1 FROM $teachers t WHERE t.user_id = u.id) AS teaches_any
+             FROM users u LEFT JOIN class_members m ON m.user_id = u.id
+             WHERE m.class_id = ? OR u.id IN (SELECT user_id FROM $teachers t WHERE t.class_id = ?)
+             ORDER BY teaches_this DESC, u.first_name, u.last_name, u.id"
         );
-        $st->execute([$classId]);
+        $st->execute([$classId, $classId, $classId, $classId]);
         $members = [];
         foreach ($st->fetchAll() as $row) {
             $members[] = [
                 'id' => (int)$row['id'], 'first_name' => (string)$row['first_name'], 'last_name' => (string)$row['last_name'],
                 'avatar' => (string)($row['avatar'] ?? ''), 'grade' => (int)($row['grade'] ?? 4),
-                'is_teacher' => (int)$row['is_teacher'] === 1, 'is_admin' => (int)$row['is_admin'] === 1,
+                'is_teacher' => (int)$row['teaches_this'] === 1, 'home' => (int)$row['home'] === 1,
+                'teaches_elsewhere' => (int)$row['teaches_this'] === 0 && (int)$row['teaches_any'] === 1,
+                'is_admin' => (int)$row['is_admin'] === 1,
                 'has_password' => (int)$row['has_password'] === 1, 'created_at' => (string)$row['created_at'],
             ];
         }
         return $members;
     }
 
+    /** How many students a class has: the people whose home class it is and who teach nothing. */
     public static function studentCount(int $classId): int {
-        $st = self::pdo()->prepare('SELECT COUNT(*) FROM class_members WHERE class_id = ? AND is_teacher = 0');
+        $st = self::pdo()->prepare('SELECT COUNT(*) FROM class_members m WHERE m.class_id = ? AND ' . self::isStudentSql('m.user_id'));
         $st->execute([$classId]);
         return (int)$st->fetchColumn();
     }
 
-    /** For the admin's list of users: user id => ['class_id', 'name', 'is_teacher']. People in no class are left out. */
+    /** For the admin's list of users: user id => ['class_id', 'name' (home class), 'is_teacher' (of any class)]. People in no class are left out. */
     public static function classesByUser(): array {
         if (!self::isAvailable()) {
             return [];
         }
+        $teachers = array_flip(self::pdo()->query('SELECT DISTINCT user_id FROM ' . self::teachersSql() . ' t')->fetchAll(PDO::FETCH_COLUMN));
         $byUser = [];
-        foreach (self::pdo()->query('SELECT m.user_id, m.class_id, m.is_teacher, c.name FROM class_members m JOIN classes c ON c.id = m.class_id')->fetchAll() as $row) {
-            $byUser[(int)$row['user_id']] = ['class_id' => (int)$row['class_id'], 'name' => (string)$row['name'], 'is_teacher' => (int)$row['is_teacher'] === 1];
+        foreach (self::pdo()->query('SELECT m.user_id, m.class_id, c.name FROM class_members m JOIN classes c ON c.id = m.class_id')->fetchAll() as $row) {
+            $byUser[(int)$row['user_id']] = ['class_id' => (int)$row['class_id'], 'name' => (string)$row['name'], 'is_teacher' => isset($teachers[$row['user_id']])];
         }
         return $byUser;
     }
@@ -270,15 +330,43 @@ final class ClassManagement {
     // ---- who is on the boards ---------------------------------------------------
 
     /**
-     * SQL that keeps a leaderboard to one person's class, for the column
-     * $column holding a user id: " AND r.user_id IN (...)". $userId is whose
-     * boards they are: the signed-in viewer by default. '' (no narrowing)
-     * before migration 007, for nobody, and for someone in no class.
+     * The class the signed-in person is looking at: the class whose address
+     * this request is on, when it is theirs (their home class, one they
+     * teach, or any class for an admin); else their home class. Null for
+     * nobody, and for someone with neither.
+     */
+    public static function viewingClassId(): ?int {
+        $ctx = UserContext::getLoggedInUserContext();
+        if ($ctx === null || !self::isAvailable()) {
+            return null;
+        }
+        $home = self::classIdOf($ctx->id);
+        $here = self::ofRequestHost();
+        if ($here !== null) {
+            $hereId = (int)$here['id'];
+            if ($ctx->admin || $hereId === $home || self::teaches($ctx->id, $hereId)) {
+                return $hereId;
+            }
+        }
+        return $home;
+    }
+
+    /**
+     * SQL that keeps a leaderboard to the students of one class, for the
+     * column $column holding a user id: " AND r.user_id IN (...) AND ...".
+     * Without $userId it is the class the signed-in viewer is looking at
+     * (viewingClassId()); with it, that person's home class (their own place
+     * on their own board, whoever asks). Teachers are left off every board,
+     * also for a viewer with no class, who otherwise sees everyone. ''
+     * before migration 007.
      */
     public static function scopeSql(string $column, ?int $userId = null): string {
-        $userId = $userId ?? (UserContext::getLoggedInUserContext()->id ?? 0);
-        $classId = self::classIdOf((int)$userId);
-        return $classId === null ? '' : ' AND ' . $column . ' IN (SELECT user_id FROM class_members WHERE class_id = ' . $classId . ')';
+        if (!self::isAvailable()) {
+            return '';
+        }
+        $classId = $userId === null ? self::viewingClassId() : self::classIdOf($userId);
+        return ($classId === null ? '' : ' AND ' . $column . ' IN (SELECT user_id FROM class_members WHERE class_id = ' . $classId . ')')
+             . ' AND ' . self::isStudentSql($column);
     }
 
     // ---- classes (admins) -------------------------------------------------------
@@ -345,17 +433,17 @@ final class ClassManagement {
         self::log($ctx, 'class.update', ['class_id' => $id, 'name' => $name, 'code' => $code]);
     }
 
-    /** Delete a class that has nobody in it. (Move its people to another class first.) */
+    /** Delete a class that has nobody in it and nobody teaching it. */
     public static function delete(?UserContext $ctx, int $id): void {
         self::assertAdmin($ctx);
         $class = self::findById($id);
         if ($class === null) {
             throw new InvalidArgumentException('That class is not there any more.');
         }
-        $st = self::pdo()->prepare('SELECT COUNT(*) FROM class_members WHERE class_id = ?');
-        $st->execute([$id]);
+        $st = self::pdo()->prepare('SELECT (SELECT COUNT(*) FROM class_members WHERE class_id = ?) + (SELECT COUNT(*) FROM ' . self::teachersSql() . ' t WHERE t.class_id = ?)');
+        $st->execute([$id, $id]);
         if ((int)$st->fetchColumn() > 0) {
-            throw new InvalidArgumentException('Move the people of ' . $class['name'] . ' to another class before deleting it.');
+            throw new InvalidArgumentException('Move the people of ' . $class['name'] . ' to another class, and take its teachers off it, before deleting it.');
         }
         $st = self::pdo()->prepare('DELETE FROM classes WHERE id = ?');
         $st->execute([$id]);
@@ -363,46 +451,88 @@ final class ClassManagement {
         self::log($ctx, 'class.delete', ['class_id' => $id, 'name' => (string)$class['name']]);
     }
 
-    /** Put a person in a class (moving them out of the one they were in). They arrive as a student unless $asTeacher. Admins only. */
+    /**
+     * Make a class a person's home class (moving them out of the one they
+     * were in). With $asTeacher they are also made a teacher of it. Admins only.
+     */
     public static function move(?UserContext $ctx, int $userId, int $classId, bool $asTeacher = false): void {
         self::assertAdmin($ctx);
         self::place($ctx, $userId, $classId, $asTeacher);
     }
 
-    /** Make a member of a class one of its teachers, or a student again. Admins only. */
-    public static function setTeacher(?UserContext $ctx, int $userId, bool $isTeacher): void {
+    /** Make a person a teacher of a class. They need not belong to it, and may teach others. Admins only. */
+    public static function addTeacher(?UserContext $ctx, int $classId, int $userId): void {
         self::assertAdmin($ctx);
-        $classId = self::classIdOf($userId);
-        if ($classId === null) {
-            throw new InvalidArgumentException('Put that person in a class first.');
+        if (self::findById($classId) === null) {
+            throw new InvalidArgumentException('That class is not there.');
         }
-        if (!$isTeacher && self::studentCount($classId) >= self::MAX_STUDENTS) {
-            throw new InvalidArgumentException('That class already has ' . self::MAX_STUDENTS . ' students.');
-        }
-        $st = self::pdo()->prepare('UPDATE class_members SET is_teacher = ? WHERE user_id = ?');
-        $st->execute([$isTeacher ? 1 : 0, $userId]);
-        self::log($ctx, 'class.set_teacher', ['user_id' => $userId, 'class_id' => $classId, 'is_teacher' => $isTeacher]);
+        self::writeTeacher($classId, $userId);
+        self::log($ctx, 'class.add_teacher', ['user_id' => $userId, 'class_id' => $classId]);
     }
 
     /**
-     * Write a person's place in a class. No permission check of its own: the
-     * callers (move(), and UserManagement when it makes an account for a
-     * class) have made theirs. A class holds MAX_STUDENTS students.
+     * Take a person off a class's teachers. If it was the only class they
+     * taught they are a student of their home class again, which must have
+     * room for one. Admins only.
+     */
+    public static function removeTeacher(?UserContext $ctx, int $classId, int $userId): void {
+        self::assertAdmin($ctx);
+        $taught = self::classesTaughtBy($userId);
+        if (!in_array($classId, $taught, true)) {
+            return;
+        }
+        $home = self::classIdOf($userId);
+        if (count($taught) === 1 && $home !== null && self::studentCount($home) >= self::MAX_STUDENTS) {
+            throw new InvalidArgumentException('They would become a student of their own class, which already has ' . self::MAX_STUDENTS . ' students.');
+        }
+        if (self::hasTeachersTable()) {
+            $st = self::pdo()->prepare('DELETE FROM class_teachers WHERE class_id = ? AND user_id = ?');
+            $st->execute([$classId, $userId]);
+        } else {
+            $st = self::pdo()->prepare('UPDATE class_members SET is_teacher = 0 WHERE class_id = ? AND user_id = ?');
+            $st->execute([$classId, $userId]);
+        }
+        self::log($ctx, 'class.remove_teacher', ['user_id' => $userId, 'class_id' => $classId]);
+    }
+
+    /** Record that a person teaches a class. No permission check: the callers have made theirs. */
+    private static function writeTeacher(int $classId, int $userId): void {
+        if (self::hasTeachersTable()) {
+            $st = self::pdo()->prepare('INSERT IGNORE INTO class_teachers (class_id, user_id) VALUES (?, ?)');
+            $st->execute([$classId, $userId]);
+            return;
+        }
+        // Before migration 009 a person can only teach the class they are in.
+        if (self::classIdOf($userId) !== $classId) {
+            throw new InvalidArgumentException('Teaching a second class needs a database update: apply 009_class_teachers.sql under Admin → Migrations.');
+        }
+        $st = self::pdo()->prepare('UPDATE class_members SET is_teacher = 1 WHERE user_id = ?');
+        $st->execute([$userId]);
+    }
+
+    /**
+     * Write a person's home class, and with $asTeacher make them a teacher of
+     * it. No permission check of its own: the callers (move(), and
+     * UserManagement when it makes an account for a class) have made theirs.
+     * A class holds MAX_STUDENTS students; a teacher is not one.
      */
     public static function place(?UserContext $ctx, int $userId, int $classId, bool $asTeacher): void {
         $class = self::findById($classId);
         if ($class === null) {
             throw new InvalidArgumentException('That class is not there.');
         }
-        if (!$asTeacher && self::classIdOf($userId) !== $classId && self::studentCount($classId) >= self::MAX_STUDENTS) {
+        $arrivesAsStudent = !$asTeacher && !self::isTeacher($userId);
+        if ($arrivesAsStudent && self::classIdOf($userId) !== $classId && self::studentCount($classId) >= self::MAX_STUDENTS) {
             throw new InvalidArgumentException($class['name'] . ' already has ' . self::MAX_STUDENTS . ' students, which is as many as a class can hold.');
         }
         $st = self::pdo()->prepare(
-            'INSERT INTO class_members (user_id, class_id, is_teacher) VALUES (?, ?, ?)
-             ON DUPLICATE KEY UPDATE class_id = VALUES(class_id), is_teacher = VALUES(is_teacher)'
+            'INSERT INTO class_members (user_id, class_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE class_id = VALUES(class_id)'
         );
-        $st->execute([$userId, $classId, $asTeacher ? 1 : 0]);
+        $st->execute([$userId, $classId]);
         self::forget();
+        if ($asTeacher) {
+            self::writeTeacher($classId, $userId);
+        }
         // Their site's name must be unlike the others in the class they are now in.
         require_once __DIR__ . '/SiteManagement.php';
         SiteManagement::fitSlugToClass($userId);

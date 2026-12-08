@@ -48,22 +48,41 @@ final class ClassManagementTest extends TestCase
         ClassManagement::move($this->admin, $this->eve->id, $this->scarsdale);
         ClassManagement::move($this->admin, $this->dean->id, $this->harbor, true);
         $this->assertSame($this->scarsdale, ClassManagement::classIdOf($this->eve->id));
-        $this->assertNull(ClassManagement::classTaughtBy($this->eve->id));
-        $this->assertSame($this->harbor, ClassManagement::classTaughtBy($this->dean->id));
+        $this->assertSame([], ClassManagement::classesTaughtBy($this->eve->id));
+        $this->assertFalse(ClassManagement::isTeacher($this->eve->id));
+        $this->assertSame([$this->harbor], ClassManagement::classesTaughtBy($this->dean->id));
 
-        // A member becomes a teacher of the class they are in, or a student again; moving someone makes them a student.
-        ClassManagement::setTeacher($this->admin, $this->eve->id, true);
+        // A person can teach several classes, and stays in their own class when they take on another.
+        ClassManagement::addTeacher($this->admin, $this->scarsdale, $this->dean->id);
+        ClassManagement::addTeacher($this->admin, $this->scarsdale, $this->dean->id);          // twice is once
+        ClassManagement::addTeacher($this->admin, $this->scarsdale, $this->eve->id);
+        $this->assertSame([$this->harbor, $this->scarsdale], ClassManagement::classesTaughtBy($this->dean->id), 'by class name');
+        $this->assertSame($this->harbor, ClassManagement::classIdOf($this->dean->id));
+        $this->assertTrue(ClassManagement::teaches($this->dean->id, $this->scarsdale));
+        $this->assertTrue(ClassManagement::canManage($this->dean, $this->scarsdale));
+        $this->assertTrue(ClassManagement::canManage($this->dean, $this->harbor));
+        $this->assertFalse(ClassManagement::canManage($this->eve, $this->harbor));
+        $byName = array_column(ClassManagement::listClasses(), null, 'name');
+        $this->assertSame([0, 2], [(int)$byName['Scarsdale Math']['student_count'], (int)$byName['Scarsdale Math']['teacher_count']], 'a teacher is not a student');
+        $this->assertSame([0, 1], [(int)$byName['Harbor School']['student_count'], (int)$byName['Harbor School']['teacher_count']]);
+        $roster = ClassManagement::membersOf($this->scarsdale);
+        $this->assertSame([['Dean', true, false], ['Eve', true, true]], array_map(static fn(array $m): array => [$m['first_name'], $m['is_teacher'], $m['home']], $roster));
+        // Their home class lists them too, but not as a student: they teach, if only elsewhere.
+        ClassManagement::removeTeacher($this->admin, $this->harbor, $this->dean->id);
+        $harborRoster = ClassManagement::membersOf($this->harbor);
+        $this->assertSame([['Dean', false, true]], array_map(static fn(array $m): array => [$m['first_name'], $m['is_teacher'], $m['teaches_elsewhere']], $harborRoster));
+        $this->assertSame(0, ClassManagement::studentCount($this->harbor));
+
+        // Taken off the last class they teach, they are a student of their own class again.
+        ClassManagement::removeTeacher($this->admin, $this->scarsdale, $this->dean->id);
+        ClassManagement::removeTeacher($this->admin, $this->scarsdale, $this->dean->id);       // not teaching it: nothing happens
+        $this->assertSame([], ClassManagement::classesTaughtBy($this->dean->id));
+        $this->assertSame(1, ClassManagement::studentCount($this->harbor));
         ClassManagement::move($this->admin, $this->dean->id, $this->scarsdale);
-        $this->assertSame($this->scarsdale, ClassManagement::classTaughtBy($this->eve->id));
-        $this->assertSame($this->scarsdale, ClassManagement::classIdOf($this->dean->id));
-        $this->assertNull(ClassManagement::classTaughtBy($this->dean->id));
-        ClassManagement::setTeacher($this->admin, $this->dean->id, true);
-        ClassManagement::setTeacher($this->admin, $this->dean->id, false);
-        $this->assertNull(ClassManagement::classTaughtBy($this->dean->id));
         try {
-            ClassManagement::setTeacher($this->admin, $this->admin->id, true);
-            $this->fail('someone in no class cannot teach one');
-        } catch (InvalidArgumentException $e) {
+            ClassManagement::addTeacher($this->eve, $this->scarsdale, $this->dean->id);
+            $this->fail('only an admin says who teaches');
+        } catch (RuntimeException $e) {
         }
 
         $byName = array_column(ClassManagement::listClasses(), null, 'name');
@@ -94,12 +113,12 @@ final class ClassManagementTest extends TestCase
         $this->assertNotEmpty($row['email_verified_at'], 'they can sign in straight away');
         $this->assertTrue(password_verify('tiger42', (string)$row['password_hash']));
         $this->assertSame($this->harbor, ClassManagement::classIdOf($noa));
-        $this->assertNull(ClassManagement::classTaughtBy($noa));
+        $this->assertSame([], ClassManagement::classesTaughtBy($noa));
         $this->assertNotNull(SiteManagement::findByUserId($noa), 'and they have a site');
 
         // Another teacher for the same class, who can then do the same.
         $kim = UserManagement::createInClass($this->eve, $this->harbor, ['first_name' => 'Kim', 'last_name' => 'Ito', 'password' => 'chalk', 'is_teacher' => true]);
-        $this->assertSame($this->harbor, ClassManagement::classTaughtBy($kim));
+        $this->assertSame([$this->harbor], ClassManagement::classesTaughtBy($kim));
         $kimCtx = new UserContext($kim, false);
         UserManagement::setStudentPassword($kimCtx, $noa, 'panda77');
         $this->assertTrue(password_verify('panda77', (string)UserManagement::findById($noa)['password_hash']));
@@ -117,7 +136,7 @@ final class ClassManagementTest extends TestCase
             fn() => UserManagement::setStudentPassword(new UserContext($noa, false), $noa, 'abcd'),
             fn() => UserManagement::createInClass(new UserContext($noa, false), $this->harbor, ['first_name' => 'A', 'last_name' => 'B', 'password' => 'abcd']),
             fn() => ClassManagement::move($this->eve, $this->dean->id, $this->harbor),
-            fn() => ClassManagement::setTeacher($this->eve, $noa, true),
+            fn() => ClassManagement::addTeacher($this->eve, $this->harbor, $noa),
         ];
         foreach ($refused as $i => $attempt) {
             try {
@@ -222,7 +241,7 @@ final class ClassManagementTest extends TestCase
         $everyone = array_column(LeaderboardManagement::standings(true), 'first_name');
         sort($everyone);
         $this->assertSame(['Eve', 'Nia'], $everyone);
-        $this->assertSame('', ClassManagement::scopeSql('u.id', $this->admin->id));
+        $this->assertStringNotContainsString('class_members', ClassManagement::scopeSql('u.id', $this->admin->id), 'someone in no class is not kept to a class (only teachers are left off)');
     }
 
     public function testAClassHasItsOwnAddressMadeFromItsCode(): void
@@ -289,5 +308,51 @@ final class ClassManagementTest extends TestCase
         $this->assertSame('eve-2', SiteManagement::findByUserId($other)['slug']);
         $this->assertSame($eveSite, (int)SiteManagement::findBySlug('eve', $this->scarsdale)['id']);
         $this->assertNull(SiteManagement::findBySlug('eve', $this->harbor));
+    }
+
+    public function testATeacherOfSeveralClassesRunsEachAndIsOnNoLeaderboard(): void
+    {
+        $nia = test_seed_user('nia@example.com', 'Nia');
+        ClassManagement::move($this->admin, $this->eve->id, $this->scarsdale, true);      // Eve: home Scarsdale, teaches it
+        ClassManagement::addTeacher($this->admin, $this->harbor, $this->eve->id);          // ... and Harbor
+        ClassManagement::move($this->admin, $this->dean->id, $this->scarsdale);
+        ClassManagement::move($this->admin, $nia->id, $this->harbor);
+
+        // She is on the login list of both classes; a student only on their own.
+        $this->assertSame(['Dean', 'Eve'], array_values(array_diff(array_column(UserManagement::listForLogin($this->scarsdale), 'label'), ['Admin'])));
+        $this->assertSame(['Eve', 'Nia'], array_column(UserManagement::listForLogin($this->harbor), 'label'));
+
+        // She looks after the students of both, and adds to both.
+        UserManagement::setStudentPassword($this->eve, $this->dean->id, 'abcd1');
+        UserManagement::setStudentPassword($this->eve, $nia->id, 'abcd2');
+        $kai = UserManagement::createInClass($this->eve, $this->harbor, ['first_name' => 'Kai', 'last_name' => 'Lee', 'password' => 'abcd']);
+        $this->assertSame($this->harbor, ClassManagement::classIdOf($kai));
+        // A teacher made by a teacher teaches that one class, and cannot reach into the other.
+        $co = UserManagement::createInClass($this->eve, $this->harbor, ['first_name' => 'Co', 'last_name' => 'Teacher', 'password' => 'abcd', 'is_teacher' => true]);
+        $this->assertSame([$this->harbor], ClassManagement::classesTaughtBy($co));
+        $this->assertTrue(ClassManagement::canManageStudent(new UserContext($co, false), $nia->id));
+        $this->assertFalse(ClassManagement::canManageStudent(new UserContext($co, false), $this->dean->id));
+        $this->assertFalse(ClassManagement::canManageStudent($this->eve, $co), 'a teacher is nobody\'s student');
+
+        // Teachers are left off every board: of their own class, and for someone who sees everyone.
+        $st = pdo()->prepare('INSERT INTO lightning_rounds (user_id, skills, skill_count, is_all, time_ms, wrong_count) VALUES (?, ?, 1, 0, ?, 0)');
+        $st->execute([$this->eve->id, 'times_11', 10000]);      // the fastest, and a teacher
+        $st->execute([$this->dean->id, 'times_11', 30000]);
+        $st->execute([$nia->id, 'times_11', 40000]);
+        $this->assertSame(['Dean', 'Nia'], array_column(LightningManagement::board('times_11'), 'first_name'), 'the admin, in no class, sees all the students');
+        UserContext::set($this->dean);
+        $this->assertSame(['Dean'], array_column(LightningManagement::board('times_11'), 'first_name'));
+        $this->assertSame(1, LightningManagement::standingOf($this->dean->id, 'times_11')['place']);
+        UserContext::set($this->eve);
+        $this->assertSame(['Dean'], array_column(LightningManagement::board('times_11'), 'first_name'), 'she sees her home class\'s board, without herself');
+        $this->assertNull(LightningManagement::standingOf($this->eve->id, 'times_11')['place']);
+        $this->assertSame(0, LightningManagement::gameTrophyCounts($this->eve->id)['game_firsts']);
+        $this->assertSame(1, LightningManagement::gameTrophyCounts($this->dean->id)['game_firsts']);
+        // Her rounds are still her own: saved, with a best time.
+        $this->assertSame(10000, LightningManagement::bestOf($this->eve->id, 'times_11'));
+
+        test_seed_site_with_puzzle($this->eve, 'eve');
+        test_seed_site_with_puzzle($this->dean, 'dean');
+        $this->assertSame(['Dean'], array_column(LeaderboardManagement::standings(), 'first_name'));
     }
 }

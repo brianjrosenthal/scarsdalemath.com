@@ -66,9 +66,10 @@ class UserManagement {
     /**
      * Everyone who can be picked on the login form, by first name. Two people
      * with the same first name get their last initial added ("Eve R.").
-     * With $classId, only the people of that class (ClassManagement), and with
-     * them, if it is the first class, anyone who is in no class at all, so
-     * that nobody is left off every list.
+     * With $classId, only the people of that class (ClassManagement): those
+     * whose class it is and those who teach it (a teacher of several classes
+     * is on each one's list). With them, if it is the first class, anyone who
+     * is in no class at all, so that nobody is left off every list.
      * @return array<int,array{id:int,label:string,avatar:string}>
      */
     public static function listForLogin(?int $classId = null): array {
@@ -76,7 +77,8 @@ class UserManagement {
         if ($classId !== null && ClassManagement::isAvailable()) {
             $st = self::pdo()->prepare(
                 'SELECT u.id, u.first_name, u.last_name, u.avatar FROM users u LEFT JOIN class_members m ON m.user_id = u.id
-                 WHERE m.class_id = ? OR (m.user_id IS NULL AND ? = 1) ORDER BY u.first_name, u.last_name, u.id'
+                 WHERE m.class_id = ? OR (m.user_id IS NULL AND ? = 1) ' . ClassManagement::orTeachesSql('u.id', $classId) . '
+                 ORDER BY u.first_name, u.last_name, u.id'
             );
             $st->execute([$classId, ClassManagement::defaultClassId() === $classId ? 1 : 0]);
             $rows = $st->fetchAll();
