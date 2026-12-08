@@ -12,7 +12,7 @@ Puzzles and Cryptarithms, draw from banks written out in the code.
 
 ## The rules of a level
 
-- Solve 5 puzzles (`PuzzleGameSkills::ROUND_GOAL`) against the clock.
+- Solve 5 puzzles (`PuzzleGameSkills::ROUND_GOAL`) against the clock; 3 (`HARD_ROUND_GOAL`) on the levels of the AMC curriculum's Stages 4 and 5, where one problem can take minutes. Ask `PuzzleGameSkills::goalFor($skill)`.
 - 3 tries at each puzzle (`TRIES`). Every wrong answer adds 1 minute
   (`PuzzleGameManagement::WRONG_PENALTY_MS`), also when the puzzle is then
   solved.
@@ -132,3 +132,9 @@ Every problem is our own, in the style of the contests; none is copied.
   should be a whole number or a fraction so the mixed set can offer choices.
   For a bank level, mark it `'bank' => true` and give it at least 12
   questions in `AmcBanks::BANKS` instead of a `gen_...()`.
+
+## Drawings
+
+Some AMC geometry problems come with a drawing: the generator adds `'figure' => AmcFigures::...()` to the puzzle, an SVG built on the server from the problem's own numbers (given lengths and angles written on, "?" where the answer goes, never the answer). `PuzzleGameManagement::shown()` sends it with the puzzle, a mixed set keeps the drawing of the problem it borrows, and `puzzlegame.js` puts it under the words. Only numbers and letters chosen in `AmcFigures` go into a drawing, never anything a person typed. The hand-written bank questions (`AmcBanks`) have no drawings.
+
+To give another problem a drawing, add a function to `AmcFigures` (work in ordinary coordinates and let `fit()` place them) and attach it in the `gen_...()`.

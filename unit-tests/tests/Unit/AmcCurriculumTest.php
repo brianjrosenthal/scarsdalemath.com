@@ -852,18 +852,22 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringContainsString('data-pg-figure', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 1));
     }
 
-    public function testTheWayToAlgebraIsShownToFourthToSixthGradersAndNotToAnAmcClass(): void
+    public function testTheWayToAlgebraIsShownBeforeEighthGradeAndNotToAnAmcClass(): void
     {
         $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
         $this->assertTrue(SiteUI::algebraOfferedTo(null), 'a guest');
         $this->assertTrue(SiteUI::algebraOfferedTo($user($this->admin)));
         $this->assertTrue(SiteUI::algebraOfferedTo($user($this->dean)), 'a 4th grader');
         $this->assertFalse(SiteUI::algebraOfferedTo($user($this->eve)), 'an 8th grader');
-        foreach ([0 => false, 3 => false, 4 => true, 5 => true, 6 => true, 7 => false, 9 => false, 10 => false] as $grade => $offered) {
+        foreach ([0 => true, 3 => true, 4 => true, 5 => true, 6 => true, 7 => true, 8 => false, 9 => false, 10 => false] as $grade => $offered) {
             UserManagement::setGrade($this->admin, $this->dean->id, $grade);
             $this->assertSame($offered, SiteUI::algebraOfferedTo($user($this->dean)), "grade $grade");
         }
         UserManagement::setGrade($this->admin, $this->dean->id, 4);
+        // The grade on the account decides for a teacher and an admin too.
+        UserManagement::setGrade($this->admin, $this->admin->id, 8);
+        $this->assertFalse(SiteUI::algebraOfferedTo($user($this->admin)));
+        UserManagement::setGrade($this->admin, $this->admin->id, 4);
 
         // A class given the AMC curriculum: not its students whatever their grade says, and not its teacher.
         $class = ClassManagement::create($this->admin, 'Grade 8 Math', 'GRADE8');

@@ -36,7 +36,7 @@ final class SiteUI {
     public const HIDDEN_LINKS = ['practice', 'lightning', 'everyone', 'teams'];
 
     /** The grades whose students are shown the way to Algebra (see algebraOffered()). */
-    public const ALGEBRA_GRADES = [4, 5, 6];
+    public const ALGEBRA_GRADES = [0, 1, 2, 3, 4, 5, 6, 7];
 
     private static function h($s): string {
         return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8');
@@ -91,7 +91,6 @@ final class SiteUI {
         echo '<nav class="site-nav">'
            . self::gamesNavHtml($basePath, SiteResolver::homeUrl($basePath))
            . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Leaderboard</a>'
-           . '<a href="' . self::h(SiteResolver::aboutUrl($basePath)) . '">About</a>'
            . self::viewerChipHtml($site)
            . '</nav>' . $headerExtraHtml;      // e.g. trophyStripHtml(), a row of its own above the header's line
         echo '</header>';
@@ -614,11 +613,11 @@ final class SiteUI {
      * closes it on a click elsewhere.)
      */
     /**
-     * Whether the person looking is shown the way to Algebra (the header link and the "Algebra Levels" board).
-     * Nobody is in a class that has been given the AMC curriculum (eighth grade and up: that says more than a
-     * grade nobody set), a teacher looking at it included. Otherwise a student is only if the grade on their
-     * account is one of ALGEBRA_GRADES; teachers, admins and guests are. The pages themselves stay open to
-     * everyone: this only hides the links.
+     * Whether the person looking is shown the way to Algebra (the header link and the "Algebra Levels" board):
+     * a guest is; someone signed in is when the grade on their account is one of ALGEBRA_GRADES (below 8th),
+     * whether they are a student, a teacher or an admin, and the class they are looking at has not been given
+     * the AMC curriculum (which says "eighth grade and up" whatever grade is on each account). The pages
+     * themselves stay open to everyone: this only hides the links.
      */
     public static function algebraOffered(): bool {
         return self::algebraOfferedTo(current_user());
@@ -635,16 +634,13 @@ final class SiteUI {
         if (ClassManagement::curriculumOf($classId) === 'amc') {
             return false;
         }
-        if (!empty($user['is_admin']) || ClassManagement::isTeacher($userId)) {
-            return true;
-        }
         return in_array(UserManagement::gradeOf($user), self::ALGEBRA_GRADES, true);
     }
 
     private static function gamesNavHtml(string $basePath, string $puzzlesUrl): string {
-        return '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills Game</a>'
-             . '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzle Game</a>'
-             . (self::algebraOffered() ? '<a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Algebra Game</a>' : '')
+        return '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills</a>'
+             . '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzles</a>'
+             . (self::algebraOffered() ? '<a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Algebra</a>' : '')
              . (in_array('practice', self::HIDDEN_LINKS, true) ? ''
                 : '<details class="nav-menu"><summary>Practice</summary><div class="nav-menu-list">'
                 . '<a href="' . self::h($puzzlesUrl) . '">Puzzle Practice</a>'
