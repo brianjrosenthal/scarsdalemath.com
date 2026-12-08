@@ -127,3 +127,16 @@ and taking away tens (`FirstGradeSkills`, keys start `g1_`; lessons in
   everyone else. The page links on to the Lightning Skills Game.
 - `FirstGradeTest` works every problem out again from its words.
 
+## Second Grade Lightning
+
+The fourth course, `AlgebraCourses::COURSES['lightning2']` at `/lightning2/`:
+the Lightning Skills Game of an account in second grade (and only of those:
+`SiteUI::lightningCourseFor()`). 28 levels in 6 units (`SecondGradeSkills`,
+keys start `g2_`; lessons in `SecondGradeLessons`): facts to 20, tens and
+ones, two-digit adding and taking away (each first without regrouping, then
+with; `SecondGradeTest` checks that each level regroups only where it is
+meant to), counting to 1,000, equal groups, coins. Like First Grade Lightning
+a round is 6 problems, levels open in order and answers are whole numbers on
+the number pad; unlike it a wrong answer adds 2 seconds. First Grade
+Lightning links on to it, and it links on to the Lightning Skills Game.
+

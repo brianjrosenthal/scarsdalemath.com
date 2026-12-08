@@ -72,7 +72,8 @@ The Puzzle Game has a curriculum for each stretch of grades
 
 | id | Grades | What | Where |
 |---|---|---|---|
-| `g4` | K, 2 to 6 | "4th–6th Grade Puzzles": the 22 levels described above (Percents and Ratios were added for the upper grades) | `PuzzleGameSkills` |
+| `g2` | 2 | "Second grade puzzles", see below | `SecondGradePuzzles` |
+| `g4` | K, 3 to 6 | "4th–6th Grade Puzzles": the 22 levels described above (Percents and Ratios were added for the upper grades) | `PuzzleGameSkills` |
 | `g6` | offered to 6 and up, beside their own | "Pre-AMC8 Puzzles": the bridge to AMC 8–10, see below | `SixthGradePuzzles` |
 | `amc` | 6 to 8 | "AMC 8–10": problems in the style of the AMC 8 and AMC 10 | `AmcSkills`, `AmcLessons` |
 
@@ -201,4 +202,16 @@ choices).
   line), reads the charts back from their `data-g6` marks, and re-counts the
   challenges that can be counted. A new hand-written challenge must still be
   worked out twice.
+
+## Second grade puzzles
+
+`g2` ("Second grade puzzles"), for accounts in second grade only: 20 levels in
+`www/lib/SecondGradePuzzles.php` (keys start `p2_`), with the same gentle
+rules and child's layout as first grade (three right, two tries, no time
+added, "Read it to me"). Its pictures are more of `FirstGradeFigures`
+(arrays, boxes of equal groups, base-ten blocks, a number line to 100, a
+ruler, a bar graph, fraction shapes, clocks to five minutes), with the same
+`data-g1` marks; `SecondGradePuzzlesTest` reads them back. The last five
+levels are short word problems (two-step stories, "how many more", who has
+what, how many ways, mystery numbers), which a second grader can read.
 

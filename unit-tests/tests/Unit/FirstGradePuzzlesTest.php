@@ -365,7 +365,8 @@ final class FirstGradePuzzlesTest extends TestCase
         $this->assertSame(['g1'], PuzzleGameManagement::curriculaFor($user($this->eve)));
         $this->assertSame(['g4'], PuzzleGameManagement::curriculaFor($user($this->dean)));
         $this->assertSame('g4', PuzzleGameSkills::curriculumForGrade(0));
-        $this->assertSame('g4', PuzzleGameSkills::curriculumForGrade(2));
+        $this->assertSame('g2', PuzzleGameSkills::curriculumForGrade(2));
+        $this->assertSame('g4', PuzzleGameSkills::curriculumForGrade(3));
         $store = [];
         try {
             PuzzleGameManagement::start($this->dean, 'p1_pattern_shapes', $store, 1000.0);

@@ -301,7 +301,7 @@ final class FirstGradeFigures {
             $angle = deg2rad($degrees - 90);
             return self::line($cx, $cy, $cx + $length * cos($angle), $cy + $length * sin($angle), $width, 'data-g1="' . $name . '" data-turn="' . self::f($degrees) . '"');
         };
-        $parts[] = $hand(($hour % 12) * 30 + $minute / 2, 38, 6, 'hour-hand') . $hand($minute * 6, 62, 3.5, 'minute-hand') . '<circle cx="160" cy="84" r="5" fill="currentColor"/>';
+        $parts[] = $hand(($hour % 12) * 30 + $minute / 2, 30, 6, 'hour-hand') . $hand($minute * 6, 47, 3.5, 'minute-hand') . '<circle cx="160" cy="84" r="5" fill="currentColor"/>';
         $long = $minute === 0 ? 12 : intdiv($minute, 5);
         return self::svg(168, 'A clock. The long hand points at ' . $long . '. The short hand ' . ($minute === 0 ? "points at $hour" : "is between $hour and " . ($hour % 12 + 1)) . '.', ...$parts);
     }
