@@ -220,6 +220,7 @@ final class PuzzleGameUI {
              . '<p class="lt-status"><span data-pg-count></span><span class="lt-clock" data-pg-clock>0.0 s</span></p>'
              . '<form class="lt-card pg-card" data-pg-card autocomplete="off">'
              . '<p class="pg-prompt" data-pg-prompt></p>'
+             . '<figure class="pg-figure" data-pg-figure hidden><div data-pg-figure-drawing></div><figcaption>A sketch: not drawn to scale.</figcaption></figure>'
              . '<p class="lt-answer-row" data-pg-answer-row><input type="text" data-pg-input inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">'
              . '<button type="submit">Answer</button></p>'
              // five answers to choose from, on a mixed set: puzzlegame.js fills this in

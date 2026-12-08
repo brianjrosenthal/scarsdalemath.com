@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/PuzzleGameSkills.php';
 require_once __DIR__ . '/AmcBanks.php';
+require_once __DIR__ . '/AmcFigures.php';
 
 /**
  * The Puzzle Game's "AMC 8–10" curriculum: levels in the style of the AMC 8
@@ -433,7 +434,7 @@ final class AmcSkills {
         return [
             'prompt' => $puzzle['prompt'], 'choices' => $choices['shown'], 'answer' => $letter,
             'show' => $letter . ' (' . $choices['shown'][ord($letter) - 65] . ')', 'tries' => 1, 'from' => $key,
-        ];
+        ] + (isset($puzzle['figure']) ? ['figure' => $puzzle['figure']] : []);
     }
 
     /**
@@ -787,7 +788,7 @@ final class AmcSkills {
             case 1:
                 $a = self::r(25, 80);
                 $b = self::r(25, 80);
-                return self::w("Two angles of a triangle are {$a}° and {$b}°. How many degrees is the exterior angle at the third corner?", $a + $b);
+                return self::w("Two angles of a triangle are {$a}° and {$b}°. How many degrees is the exterior angle at the third corner?", $a + $b) + ['figure' => AmcFigures::exteriorAngle($a, $b)];
             case 2:
                 [$x, $y, $z] = self::pick([[1, 2, 3], [2, 3, 4], [1, 1, 2], [3, 4, 5], [2, 3, 5], [1, 4, 5], [1, 2, 6], [2, 2, 5], [1, 3, 5], [2, 5, 5]]);
                 return self::w("The angles of a triangle are in the ratio $x : $y : $z. How many degrees is the largest angle?", intdiv(180 * $z, $x + $y + $z));
@@ -1271,7 +1272,7 @@ final class AmcSkills {
             default:
                 $l = 2 * self::r(3, 10);
                 $w = self::r(3, 12);
-                return self::w("A rectangle is $l by $w. A triangle is drawn with two corners at the ends of one long side and its third corner somewhere on the opposite side. What is the triangle's area?", intdiv($l * $w, 2));
+                return self::w("A rectangle is $l by $w. A triangle is drawn with two corners at the ends of one long side and its third corner somewhere on the opposite side. What is the triangle's area?", intdiv($l * $w, 2)) + ['figure' => AmcFigures::triangleInRectangle(max($l, $w), min($l, $w))];
         }
     }
 
@@ -1722,17 +1723,17 @@ final class AmcSkills {
         switch (self::r(1, 4)) {
             case 1:
                 $a = 4 * self::r(5, 30);
-                return self::w("In triangle ABC, AB = AC and angle A is {$a}°. The bisector of angle B meets side AC at D. How many degrees is angle BDC?", $a + intdiv(180 - $a, 4));
+                return self::w("In triangle ABC, AB = AC and angle A is {$a}°. The bisector of angle B meets side AC at D. How many degrees is angle BDC?", $a + intdiv(180 - $a, 4)) + ['figure' => AmcFigures::isoscelesBisector($a)];
             case 2:
                 $a = 2 * self::r(10, 70);
-                return self::w("In triangle ABC, angle A is {$a}°. The bisectors of angles B and C meet at point I. How many degrees is angle BIC?", 90 + intdiv($a, 2));
+                return self::w("In triangle ABC, angle A is {$a}°. The bisectors of angles B and C meet at point I. How many degrees is angle BIC?", 90 + intdiv($a, 2)) + ['figure' => AmcFigures::incenter($a)];
             case 3:
                 $a = self::r(20, 70);
                 $b = self::r(20, 70);
                 return self::w("Two parallel lines are drawn, with a point P between them. From P, one segment goes to the upper line and makes an angle of {$a}° with it; another goes to the lower line and makes an angle of {$b}° with it, both leaning the same way. How many degrees is the angle at P between the two segments?", $a + $b);
             default:
                 [$n, $name] = self::pick([[5, 'pentagon'], [6, 'hexagon'], [9, 'nonagon (9 sides)'], [10, 'decagon (10 sides)'], [12, 'dodecagon (12 sides)'], [15, '15-sided polygon'], [18, '18-sided polygon'], [20, '20-sided polygon']]);
-                return self::w("A, B and C are three corners in a row of a regular $name. How many degrees is angle ACB (between the side CB and the diagonal CA)?", intdiv(180, $n));
+                return self::w("A, B and C are three corners in a row of a regular $name. How many degrees is angle ACB (between the side CB and the diagonal CA)?", intdiv(180, $n)) + ['figure' => AmcFigures::polygonDiagonal($n)];
         }
     }
 
@@ -1774,7 +1775,7 @@ final class AmcSkills {
                 $p = self::r(2, 6);
                 $q = self::r(1, 6);
                 $de = $p * self::r(1, 5);
-                return self::w("In triangle ABC, D is on side AB and E is on side AC, with DE parallel to BC. AD = $p, DB = $q and DE = $de. How long is BC?", intdiv($de * ($p + $q), $p));
+                return self::w("In triangle ABC, D is on side AB and E is on side AC, with DE parallel to BC. AD = $p, DB = $q and DE = $de. How long is BC?", intdiv($de * ($p + $q), $p)) + ['figure' => AmcFigures::parallelInTriangle($p, $q, $de)];
             default:
                 return self::w("A model of a statue is built to a scale of $a : $b (model to statue). The model's base has an area of " . ($a * $a * $k) . ' square inches. How many square inches is the base of the statue?', $b * $b * $k);
         }
@@ -2142,11 +2143,11 @@ final class AmcSkills {
             case 3:
                 $half = self::r(10, 85);
                 return self::r(1, 2) === 1
-                    ? self::w('An angle with its corner on a circle cuts off an arc of ' . (2 * $half) . '°. How many degrees is the angle?', $half)
-                    : self::w("An angle with its corner on a circle measures {$half}°. How many degrees is the central angle that cuts off the same arc?", 2 * $half);
+                    ? self::w('An angle with its corner on a circle cuts off an arc of ' . (2 * $half) . '°. How many degrees is the angle?', $half) + ['figure' => AmcFigures::inscribedAngle($half, 'angle')]
+                    : self::w("An angle with its corner on a circle measures {$half}°. How many degrees is the central angle that cuts off the same arc?", 2 * $half) + ['figure' => AmcFigures::inscribedAngle($half, 'central')];
             default:
                 [$p, $q, $h] = self::pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15]]);
-                return self::w("A triangle is drawn inside a circle with one side along a diameter of length $h and its third corner on the circle. One of its other sides is $p. How long is the last side?", $q);
+                return self::w("A triangle is drawn inside a circle with one side along a diameter of length $h and its third corner on the circle. One of its other sides is $p. How long is the last side?", $q) + ['figure' => AmcFigures::triangleOnDiameter($h, $p)];
         }
     }
 
@@ -2462,23 +2463,23 @@ final class AmcSkills {
                     $pb = self::r(2, 12);
                     $cp = self::r(2, 9);
                 } while (($ap * $pb) % $cp !== 0 || $cp === $ap || $cp === $pb);
-                return self::w("Chords AB and CD of a circle cross at a point P inside it. AP = $ap, PB = $pb and CP = $cp. How long is PD?", intdiv($ap * $pb, $cp));
+                return self::w("Chords AB and CD of a circle cross at a point P inside it. AP = $ap, PB = $pb and CP = $cp. How long is PD?", intdiv($ap * $pb, $cp)) + ['figure' => AmcFigures::crossingChords($ap, $pb, $cp)];
             case 2:
                 $near = self::r(1, 6);
                 $k = self::r(2, 4);
-                return self::w('From a point P outside a circle, a tangent of length ' . ($near * $k) . " is drawn. A second line from P cuts the circle at A and then at B, with PA = $near. How long is PB?", $near * $k * $k);
+                return self::w('From a point P outside a circle, a tangent of length ' . ($near * $k) . " is drawn. A second line from P cuts the circle at A and then at B, with PA = $near. How long is PB?", $near * $k * $k) + ['figure' => AmcFigures::tangentSecant($near * $k, $near)];
             case 3:
                 [$p, $q, $h] = self::pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15], [20, 21, 29], [9, 40, 41]]);
                 return self::r(1, 2) === 1
-                    ? self::w("A point is $h from the center of a circle of radius $p. How long is a tangent drawn from the point to the circle?", $q)
-                    : self::w("A tangent of length $q is drawn to a circle from a point that is $h from its center. What is the radius of the circle?", $p);
+                    ? self::w("A point is $h from the center of a circle of radius $p. How long is a tangent drawn from the point to the circle?", $q) + ['figure' => AmcFigures::tangentAndRadius((string)$p, '?', (string)$h)]
+                    : self::w("A tangent of length $q is drawn to a circle from a point that is $h from its center. What is the radius of the circle?", $p) + ['figure' => AmcFigures::tangentAndRadius('?', (string)$q, (string)$h)];
             default:
                 do {
                     $pa = self::r(2, 8);
                     $pb = $pa + self::r(2, 12);
                     $pc = self::r(2, 9);
                 } while (($pa * $pb) % $pc !== 0 || intdiv($pa * $pb, $pc) <= $pc || $pc === $pa);
-                return self::w("Two lines from a point P outside a circle each cut the circle twice: one at A and then B, the other at C and then D. PA = $pa, PB = $pb and PC = $pc. How long is PD?", intdiv($pa * $pb, $pc));
+                return self::w("Two lines from a point P outside a circle each cut the circle twice: one at A and then B, the other at C and then D. PA = $pa, PB = $pb and PC = $pc. How long is PD?", intdiv($pa * $pb, $pc)) + ['figure' => AmcFigures::twoSecants($pa, $pc)];
         }
     }
 
@@ -2491,12 +2492,12 @@ final class AmcSkills {
                     $b = self::r(2, 9);
                     $k = self::r(1, 4);
                 } while ($b === $c || abs($c - $b) * ($k + 1) >= ($b + $c) * $k);
-                return self::w('In triangle ABC, AB = ' . ($c * ($k + 1)) . ', AC = ' . ($b * ($k + 1)) . ' and BC = ' . (($b + $c) * $k) . '. The bisector of angle A meets side BC at D. How long is BD?', $c * $k);
+                return self::w('In triangle ABC, AB = ' . ($c * ($k + 1)) . ', AC = ' . ($b * ($k + 1)) . ' and BC = ' . (($b + $c) * $k) . '. The bisector of angle A meets side BC at D. How long is BD?', $c * $k) + ['figure' => AmcFigures::angleBisector($c * ($k + 1), $b * ($k + 1), ($b + $c) * $k)];
             case 2:
                 $m = 3 * self::r(2, 15);
                 return self::r(1, 2) === 1
-                    ? self::w("A median of a triangle is $m long. How far is it from the corner at one end of the median to the point where the three medians meet?", intdiv(2 * $m, 3))
-                    : self::w("A median of a triangle is $m long. How far is it from the point where the three medians meet to the midpoint of the side at the other end of the median?", intdiv($m, 3));
+                    ? self::w("A median of a triangle is $m long. How far is it from the corner at one end of the median to the point where the three medians meet?", intdiv(2 * $m, 3)) + ['figure' => AmcFigures::medians()]
+                    : self::w("A median of a triangle is $m long. How far is it from the point where the three medians meet to the midpoint of the side at the other end of the median?", intdiv($m, 3)) + ['figure' => AmcFigures::medians()];
             case 3:
                 [$p, $q, $h] = self::pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15], [20, 21, 29], [12, 16, 20]]);
                 return self::f("A right triangle has legs of length $p and $q. What is the radius of the circle that passes through all three of its corners? (Give a fraction if it is not a whole number.)", $h, 2);
@@ -2507,7 +2508,7 @@ final class AmcSkills {
                     : self::w("An equilateral triangle has sides of length $s. The radius of the circle through its three corners is k√3. What is k?", intdiv($s, 3));
             default:
                 $area = 6 * self::r(2, 30);
-                return self::w("The three medians of a triangle of area $area cut it into six small triangles. What is the area of each one?", intdiv($area, 6));
+                return self::w("The three medians of a triangle of area $area cut it into six small triangles. What is the area of each one?", intdiv($area, 6)) + ['figure' => AmcFigures::medians()];
         }
     }
 

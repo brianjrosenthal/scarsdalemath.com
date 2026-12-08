@@ -78,10 +78,11 @@ final class PuzzleGameManagement {
         return array_values(array_unique(array_merge([$own], $all)));
     }
 
-    /** What the browser is told about the puzzle now showing: its words, its choices if it has them, and how many tries it gets. Never its answer. */
+    /** What the browser is told about the puzzle now showing: its words, its drawing and its choices if it has them, and how many tries it gets. Never its answer. */
     private static function shown(array $puzzle): array {
         return ['prompt' => $puzzle['prompt'], 'tries' => (int)($puzzle['tries'] ?? PuzzleGameSkills::TRIES)]
-             + (isset($puzzle['choices']) ? ['choices' => array_values($puzzle['choices'])] : []);
+             + (isset($puzzle['choices']) ? ['choices' => array_values($puzzle['choices'])] : [])
+             + (isset($puzzle['figure']) ? ['figure' => (string)$puzzle['figure']] : []);          // an SVG made by AmcFigures
     }
 
     /**

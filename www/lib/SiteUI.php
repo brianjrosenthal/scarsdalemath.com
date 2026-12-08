@@ -602,22 +602,22 @@ final class SiteUI {
      * closes it on a click elsewhere.)
      */
     /**
-     * Whether the person looking is shown the way to Algebra (the header link and the "Algebra Levels" board):
-     * a student is only if the grade on their account is one of ALGEBRA_GRADES and their class has not been
-     * given the AMC curriculum (which says more about them than a grade nobody set). Teachers, admins and
-     * guests always are. The pages themselves stay open to everyone: this only hides the links.
+     * Whether the person looking is shown the way to Algebra (the header link and the "Algebra Levels" board).
+     * Nobody is in a class that has been given the AMC curriculum (eighth grade and up: that says more than a
+     * grade nobody set), a teacher looking at it included. Otherwise a student is only if the grade on their
+     * account is one of ALGEBRA_GRADES; teachers, admins and guests are. The pages themselves stay open to
+     * everyone: this only hides the links.
      */
     public static function algebraOffered(): bool {
         $user = current_user();
-        if (!$user || !empty($user['is_admin'])) {
+        if (!$user) {
             return true;
         }
-        $userId = (int)$user['id'];
-        if (ClassManagement::isTeacher($userId)) {
-            return true;
-        }
-        if (ClassManagement::curriculumOf(ClassManagement::classIdOf($userId)) === 'amc') {
+        if (ClassManagement::curriculumOf(ClassManagement::viewingClassId()) === 'amc') {
             return false;
+        }
+        if (!empty($user['is_admin']) || ClassManagement::isTeacher((int)$user['id'])) {
+            return true;
         }
         return in_array(UserManagement::gradeOf($user), self::ALGEBRA_GRADES, true);
     }

@@ -70,9 +70,14 @@ function setupPuzzleGame(root) {
     feedback.className = 'lt-feedback' + (kind ? ' ' + kind : '');
   }
 
-  // puzzle: {prompt, choices?: [five answers as shown], tries}
+  // puzzle: {prompt, figure?: an SVG, choices?: [five answers as shown], tries}
   function showPuzzle(puzzle, keepFeedback) {
     promptEl.textContent = puzzle.prompt;
+    if (figureEl) {
+      // the drawing is SVG built on the server from the problem's numbers (AmcFigures), nothing a person typed
+      figureEl.hidden = !puzzle.figure;
+      figureEl.querySelector('[data-pg-figure-drawing]').innerHTML = puzzle.figure || '';
+    }
     if (!keepFeedback) say('', '');
     nextRow.hidden = true;
     var choices = puzzle.choices || null;
