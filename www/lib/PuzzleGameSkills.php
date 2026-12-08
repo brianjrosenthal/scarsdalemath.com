@@ -275,24 +275,32 @@ final class PuzzleGameSkills {
     /**
      * A puzzle for a level that is none of those already seen in this round
      * ($seen: prompt => true, added to), as far as the level has others.
-     * A puzzle may name its 'kind' (which of the level's patterns made it):
-     * then a kind the round has not had yet is preferred too, so that a
-     * round is not the same trick over and over. Once every kind has turned
-     * up (or after enough tries), kinds repeat.
+     * A kind of puzzle the round has not had yet is preferred too, so that a
+     * round is not the same trick over and over: a puzzle's kind is its
+     * 'kind' if it names one, else the shape of its wording (shapeOf()).
+     * Once every kind has turned up (or after enough tries), kinds repeat.
      */
     public static function unseenPuzzle(string $skill, array &$seen): array {
         for ($try = 0; ; $try++) {
             $puzzle = self::puzzle($skill);
-            $kind = isset($puzzle['kind']) ? "\0kind:" . $puzzle['kind'] : null;
-            $fresh = !isset($seen[$puzzle['prompt']]) && ($kind === null || !isset($seen[$kind]) || $try >= 30);
+            $kind = "\0kind:" . ($puzzle['kind'] ?? self::shapeOf((string)$puzzle['prompt']));
+            $fresh = !isset($seen[$puzzle['prompt']]) && (!isset($seen[$kind]) || $try >= 30);
             if ($fresh || $try >= 60) {
                 $seen[$puzzle['prompt']] = true;
-                if ($kind !== null) {
-                    $seen[$kind] = true;
-                }
+                $seen[$kind] = true;
                 return $puzzle;
             }
         }
+    }
+
+    /**
+     * The shape of a puzzle's wording: the puzzle with its numbers and
+     * people's names taken out, so that two puzzles made by the same pattern
+     * (the same story with other numbers) have the same shape.
+     */
+    public static function shapeOf(string $prompt): string {
+        $shape = (string)preg_replace('/\b(' . implode('|', self::NAMES) . ')\b/', '@', $prompt);
+        return md5((string)preg_replace('/[\d⁰¹²³⁴⁵⁶⁷⁸⁹]+(?:[.,\/][\d]+)*/u', '#', $shape));
     }
 
     /** A puzzle whose answer is a whole number. */

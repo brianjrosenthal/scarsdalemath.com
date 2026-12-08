@@ -172,6 +172,17 @@ final class AmcCurriculumTest extends TestCase
             $inRound[] = PuzzleGameSkills::unseenPuzzle('amc_compute', $seen)['kind'];
         }
         $this->assertCount(10, array_unique($inRound));
+        // The same holds for a level that does not name its kinds: the shape of the wording tells them apart.
+        $this->assertSame(PuzzleGameSkills::shapeOf('Ava has 12 apples and 3/4 of a pie.'), PuzzleGameSkills::shapeOf('Ben has 1,250 apples and 5/8 of a pie.'));
+        $this->assertNotSame(PuzzleGameSkills::shapeOf('Ava has 12 apples.'), PuzzleGameSkills::shapeOf('Ava has 12 pears.'));
+        foreach (['amc_ratios', 'amc_percents', 'amc_gcd_lcm', 'pz_venn'] as $level) {
+            $seen = [];
+            $shapes = [];
+            for ($i = 0; $i < 4; $i++) {
+                $shapes[] = PuzzleGameSkills::shapeOf(PuzzleGameSkills::unseenPuzzle($level, $seen)['prompt']);
+            }
+            $this->assertCount(4, array_unique($shapes), "$level: four different kinds of problem before one repeats");
+        }
         $check('fractions', '/^What number is (\d+)\/(\d+) of the way from (\d+) to (\d+)\?$/', fn($k, $d, $a, $b) => $a + intdiv($k * ($b - $a), $d));
         $check('fractions', '/spent 1\/(\d+) of their money on a book, then 1\/(\d+) of what was left on lunch\. Then \w+ had \$(\d+) left/', function ($a, $b, $left) {
             for ($start = 1; $start < 2000; $start++) {
