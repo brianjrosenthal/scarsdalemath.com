@@ -54,7 +54,7 @@ header_html($isNew ? 'Add a class' : 'Edit ' . $class['name']);
       <input type="text" name="code" value="<?=h($code)?>" maxlength="<?= ClassManagement::MAX_CODE_CHARS ?>" <?= $isNew ? '' : 'required' ?> autocapitalize="characters" spellcheck="false" style="max-width:260px">
     </label>
     <?php $curriculum = (string)($_GET['curriculum'] ?? ($class['curriculum'] ?? '')); ?>
-    <label>Puzzle Game <span class="hint">which puzzles this class's students get. "By each student's grade" looks at the grade on each account (1st: First grade puzzles; K and 2nd to 6th: 4th–6th Grade Puzzles, with the Pre-AMC8 Puzzles and AMC 8–10 as well for 6th; 7th and up: AMC 8–10)</span>
+    <label>Puzzle Game <span class="hint">which puzzles this class's students get. "By each student's grade" looks at the grade on each account (1st: First grade puzzles; 2nd: Second grade puzzles; K and 3rd to 6th: 4th–6th Grade Puzzles, with the Pre-AMC8 Puzzles and AMC 8–10 as well for 6th; 7th and up: AMC 8–10)</span>
       <select name="curriculum" style="max-width:320px">
         <option value="" <?= $curriculum === '' ? 'selected' : '' ?>>By each student's grade</option>
         <?php foreach (PuzzleGameSkills::CURRICULA as $cid => $c): ?>

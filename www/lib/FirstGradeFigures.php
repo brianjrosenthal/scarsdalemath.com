@@ -302,8 +302,8 @@ final class FirstGradeFigures {
             return self::line($cx, $cy, $cx + $length * cos($angle), $cy + $length * sin($angle), $width, 'data-g1="' . $name . '" data-turn="' . self::f($degrees) . '"');
         };
         $parts[] = $hand(($hour % 12) * 30 + $minute / 2, 38, 6, 'hour-hand') . $hand($minute * 6, 62, 3.5, 'minute-hand') . '<circle cx="160" cy="84" r="5" fill="currentColor"/>';
-        return self::svg(168, 'A clock. The short hand points ' . ($minute === 0 ? "at $hour" : ($minute === 30 ? 'half way' : ($minute < 30 ? 'a little past ' . $hour : 'most of the way')) . ($minute < 30 && $minute !== 0 ? '' : " between $hour and " . ($hour % 12 + 1)))
-            . '. The long hand points at ' . ($minute === 0 ? 12 : intdiv($minute, 5)) . '.', ...$parts);
+        $long = $minute === 0 ? 12 : intdiv($minute, 5);
+        return self::svg(168, 'A clock. The long hand points at ' . $long . '. The short hand ' . ($minute === 0 ? "points at $hour" : "is between $hour and " . ($hour % 12 + 1)) . '.', ...$parts);
     }
 
     /** Bars made of squares, one under the other, each with its letter (A, B, C) at the left. @param int[] $lengths in squares */
