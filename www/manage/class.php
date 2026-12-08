@@ -88,7 +88,7 @@ header_html($class['name']);
     <p class="small">No students yet. Add the first one above.</p>
   <?php else: ?>
     <div class="table-scroll"><table class="list">
-      <thead><tr><th></th><th>Name and grade</th><th>New password</th><?= $ctx->admin ? '<th></th>' : '' ?></tr></thead>
+      <thead><tr><th></th><th>Name and grade</th><th>Actions</th></tr></thead>
       <tbody>
         <?php foreach ($students as $s): $mine = ClassManagement::canManageStudent($ctx, $s['id']); ?>
           <tr>
@@ -114,19 +114,8 @@ header_html($class['name']);
               <?php endif; ?>
             </td>
             <td>
-              <?php if ($mine): ?>
-              <form method="post" action="/manage/class_eval.php" class="inline-form" autocomplete="off">
-                <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
-                <input type="hidden" name="action" value="password">
-                <input type="hidden" name="class_id" value="<?= $classId ?>">
-                <input type="hidden" name="user_id" value="<?= $s['id'] ?>">
-                <input type="text" name="password" minlength="<?= ClassManagement::MIN_PASSWORD_CHARS ?>" maxlength="200" required placeholder="<?= $s['has_password'] ? 'New password' : 'No password yet' ?>" aria-label="New password for <?=h($s['first_name'])?>" autocomplete="off" autocapitalize="off" spellcheck="false" style="max-width:170px">
-                <button type="submit" class="button small">Set password</button>
-              </form>
-              <?php endif; ?>
-            </td>
-            <?php if ($ctx->admin): ?>
-            <td>
+              <div class="row-actions">
+              <?php if ($ctx->admin): ?>
               <form method="post" action="/manage/class_eval.php">
                 <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
                 <input type="hidden" name="action" value="teacher">
@@ -135,8 +124,23 @@ header_html($class['name']);
                 <input type="hidden" name="is_teacher" value="1">
                 <button type="submit" class="button small">Make a teacher</button>
               </form>
+              <?php endif; ?>
+              <?php if ($mine): ?>
+              <?php // "Set password" opens the box to type it in: a <details>, so it needs no script. ?>
+              <details class="reveal">
+                <summary class="button small"><?= $s['has_password'] ? 'Set password' : 'Set password (none yet)' ?></summary>
+                <form method="post" action="/manage/class_eval.php" class="inline-form" autocomplete="off">
+                  <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+                  <input type="hidden" name="action" value="password">
+                  <input type="hidden" name="class_id" value="<?= $classId ?>">
+                  <input type="hidden" name="user_id" value="<?= $s['id'] ?>">
+                  <input type="text" name="password" minlength="<?= ClassManagement::MIN_PASSWORD_CHARS ?>" maxlength="200" required placeholder="New password" aria-label="New password for <?=h($s['first_name'])?>" autocomplete="off" autocapitalize="off" spellcheck="false" style="max-width:170px">
+                  <button type="submit" class="button small primary">Save password</button>
+                </form>
+              </details>
+              <?php endif; ?>
+              </div>
             </td>
-            <?php endif; ?>
           </tr>
         <?php endforeach; ?>
       </tbody>

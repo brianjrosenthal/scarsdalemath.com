@@ -464,3 +464,12 @@ body.auth {
 /* ===== Admin: puzzle requests ===== */
 .job-log { margin: 6px 0 0; padding: 10px 12px; background: #1f2430; color: #e6e8eb; border-radius: 8px; font: 0.8rem/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; }
 .generate-cancel { margin-top: 18px; }
+
+/* A row's buttons side by side (the class page); "Set password" opens its box underneath them. */
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.row-actions form { margin: 0; }
+details.reveal { border: 0; padding: 0; margin: 0; }
+details.reveal > summary { list-style: none; display: inline-block; cursor: pointer; }
+details.reveal > summary::-webkit-details-marker { display: none; }
+details.reveal[open] { flex-basis: 100%; order: 2; }
+details.reveal[open] > summary { margin-bottom: 8px; }
