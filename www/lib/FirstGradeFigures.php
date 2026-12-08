@@ -293,9 +293,15 @@ final class FirstGradeFigures {
         $cx = 160.0;
         $cy = 84.0;
         $parts = ['<circle cx="160" cy="84" r="76" fill="#fbf6e6" stroke="currentColor" stroke-width="3"/>'];
+        // a mark for every minute, a longer one every five
+        for ($tick = 0; $tick < 60; $tick++) {
+            $angle = deg2rad($tick * 6 - 90);
+            $from = $tick % 5 === 0 ? 68 : 71;
+            $parts[] = self::line($cx + $from * cos($angle), $cy + $from * sin($angle), $cx + 75 * cos($angle), $cy + 75 * sin($angle), $tick % 5 === 0 ? 2 : 0.8);
+        }
         for ($n = 1; $n <= 12; $n++) {
             $angle = deg2rad($n * 30 - 90);
-            $parts[] = self::text($cx + 60 * cos($angle), $cy + 60 * sin($angle), (string)$n, 15);
+            $parts[] = self::text($cx + 57 * cos($angle), $cy + 57 * sin($angle), (string)$n, 14);
         }
         $hand = static function (float $degrees, float $length, float $width, string $name) use ($cx, $cy): string {
             $angle = deg2rad($degrees - 90);

@@ -171,7 +171,7 @@ final class Algebra2Test extends TestCase
 
     public function testTheTwoCoursesAreFoundThroughAlgebraCourses(): void
     {
-        $this->assertSame(['algebra', 'algebra2', 'lightning1', 'lightning2'], array_keys(AlgebraCourses::COURSES));
+        $this->assertSame(['algebra', 'algebra2', 'lightning1', 'lightning2', 'lightning3'], array_keys(AlgebraCourses::COURSES));
         $this->assertSame('algebra', AlgebraCourses::of('alg_plug_in'));
         $this->assertSame('algebra2', AlgebraCourses::of('alg2_fx_notation'));
         $this->assertNull(AlgebraCourses::of('times_11'));

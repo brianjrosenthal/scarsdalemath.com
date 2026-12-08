@@ -202,7 +202,7 @@ final class SecondGradeTest extends TestCase
         $this->assertStringContainsString('<h1>Second Grade Lightning</h1>', $map);
         $this->assertStringContainsString('Level 2 of 28', $map);
         $this->assertStringContainsString('Unit 6: Coins', $map);
-        $this->assertStringContainsString('href="/eve/lightning/game/">Go on to the Lightning Skills Game</a>', $map);
+        $this->assertStringContainsString('href="/eve/lightning3/">Go on to Third Grade Lightning</a>', $map);
         $level = AlgebraUI::gameHtml('/eve', $this->eve->id, 2, 'lightning2');
         $this->assertStringContainsString('data-penalty="2"', $level);
         $this->assertStringContainsString('6 problems, as fast as you can. Every wrong answer adds 2 seconds.', $level);

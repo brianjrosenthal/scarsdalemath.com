@@ -24,7 +24,7 @@ if (!$algebra && !LightningSkills::isSkill($skill)) {
 
 $pdf = LightningWorksheet::pdf($skill, (int)($_GET['count'] ?? LightningWorksheet::DEFAULT_COUNT), !empty($_GET['answers']));
 header('Content-Type: application/pdf');
-header('Content-Disposition: inline; filename="' . ($algebra ? str_replace('_', '-', (string)preg_replace(['/^alg(2?)_/', '/^g1_/', '/^g2_/'], ['algebra$1-', 'first-grade-', 'second-grade-'], $skill)) : 'lightning-' . str_replace('_', '-', $skill)) . '.pdf"');
+header('Content-Disposition: inline; filename="' . ($algebra ? str_replace('_', '-', (string)preg_replace(['/^alg(2?)_/', '/^g1_/', '/^g2_/', '/^g3_/'], ['algebra$1-', 'first-grade-', 'second-grade-', 'third-grade-'], $skill)) : 'lightning-' . str_replace('_', '-', $skill)) . '.pdf"');
 header('Content-Length: ' . strlen($pdf));
 header('Cache-Control: no-store');
 echo $pdf;

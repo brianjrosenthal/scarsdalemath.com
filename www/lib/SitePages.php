@@ -50,7 +50,7 @@ final class SitePages {
                     header('Location: ' . SiteResolver::lightningGameUrl(''));
                     return;
                 }
-                if (!current_user() && !in_array($sharedPage, ['lightning_game', 'algebra', 'algebra_learn', 'algebra2', 'algebra2_learn', 'lightning1', 'lightning1_learn', 'lightning2', 'lightning2_learn', 'puzzle_game', 'puzzle_game_learn'], true)) {
+                if (!current_user() && !in_array($sharedPage, ['lightning_game', 'algebra', 'algebra_learn', 'algebra2', 'algebra2_learn', 'lightning1', 'lightning1_learn', 'lightning2', 'lightning2_learn', 'lightning3', 'lightning3_learn', 'puzzle_game', 'puzzle_game_learn'], true)) {
                     header('Location: /login.php?next=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? '/' . trim((string)$resolved['path'], '/') . '/')));
                     return;
                 }
@@ -149,12 +149,16 @@ final class SitePages {
             case 'algebra2_worksheet':
             case 'lightning1':
             case 'lightning2':
+            case 'lightning3':
             case 'lightning1_learn':
             case 'lightning2_learn':
+            case 'lightning3_learn':
             case 'lightning1_levels':
             case 'lightning2_levels':
+            case 'lightning3_levels':
             case 'lightning1_worksheet':
             case 'lightning2_worksheet':
+            case 'lightning3_worksheet':
             case 'puzzle_game':
             case 'puzzle_game_levels':
             case 'puzzle_game_learn':
@@ -186,6 +190,7 @@ final class SitePages {
         'algebra2', 'algebra2_learn', 'algebra2_levels', 'algebra2_worksheet',
         'lightning1', 'lightning1_learn', 'lightning1_levels', 'lightning1_worksheet',
         'lightning2', 'lightning2_learn', 'lightning2_levels', 'lightning2_worksheet',
+        'lightning3', 'lightning3_learn', 'lightning3_levels', 'lightning3_worksheet',
         'puzzle_game', 'puzzle_game_levels', 'puzzle_game_learn',
     ];
 
@@ -234,6 +239,7 @@ final class SitePages {
             case 'algebra2':
             case 'lightning1':
             case 'lightning2':
+            case 'lightning3':
                 return ['title' => AlgebraCourses::name($page), 'path' => '/' . $page . '/',
                         'html' => AlgebraUI::gameHtml($basePath, $me, (int)($_GET['level'] ?? 0), $page),
                         'header' => $me > 0 ? SiteUI::trophyStripHtml(TrophyManagement::shelfFor($me), SiteResolver::lightningTrophiesUrl($basePath)) : ''];
@@ -241,6 +247,7 @@ final class SitePages {
             case 'algebra2_learn':
             case 'lightning1_learn':
             case 'lightning2_learn':
+            case 'lightning3_learn':
                 $course = substr($page, 0, -strlen('_learn'));
                 return ['title' => 'Learn ' . AlgebraCourses::name($course), 'path' => '/' . $course . '/learn/',
                         'html' => AlgebraUI::learnHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '', $me, $course)];
@@ -258,6 +265,7 @@ final class SitePages {
             case 'algebra2_worksheet':
             case 'lightning1_worksheet':
             case 'lightning2_worksheet':
+            case 'lightning3_worksheet':
                 $course = substr($page, 0, -strlen('_worksheet'));
                 return ['title' => AlgebraCourses::name($course) . ' worksheet', 'path' => '/' . $course . '/worksheet/',
                         'html' => AlgebraUI::worksheetFormHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '', $course)];
@@ -265,6 +273,7 @@ final class SitePages {
             case 'algebra2_levels':
             case 'lightning1_levels':
             case 'lightning2_levels':
+            case 'lightning3_levels':
                 $course = substr($page, 0, -strlen('_levels'));
                 return ['title' => AlgebraCourses::name($course) . ' Levels', 'path' => '/' . $course . '/levels/',
                         'html' => AlgebraUI::boardHtml($basePath, $me, SiteUI::leaderboardTabsHtml($basePath, $course), (int)($_GET['level'] ?? 0), $course)];

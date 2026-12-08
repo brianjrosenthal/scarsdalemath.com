@@ -330,11 +330,11 @@ final class SiteResolver {
     // inside every site. A course's key is its folder: /algebra/, /algebra2/.
 
     /** The folders of the courses (AlgebraCourses::COURSES keys; this file does not load that class). */
-    public const COURSE_FOLDERS = ['algebra', 'algebra2', 'lightning1', 'lightning2'];
+    public const COURSE_FOLDERS = ['algebra', 'algebra2', 'lightning1', 'lightning2', 'lightning3'];
 
     /** The folder of the course a level's key belongs to: Algebra II's keys start "alg2_", First Grade Lightning's "g1_". */
     private static function algebraFolderOf(string $skill): string {
-        return strncmp($skill, 'alg2_', 5) === 0 ? 'algebra2' : (strncmp($skill, 'g1_', 3) === 0 ? 'lightning1' : (strncmp($skill, 'g2_', 3) === 0 ? 'lightning2' : 'algebra'));
+        return strncmp($skill, 'alg2_', 5) === 0 ? 'algebra2' : (strncmp($skill, 'g1_', 3) === 0 ? 'lightning1' : (strncmp($skill, 'g2_', 3) === 0 ? 'lightning2' : (strncmp($skill, 'g3_', 3) === 0 ? 'lightning3' : 'algebra')));
     }
 
     private static function courseFolder(string $course): string {
@@ -392,7 +392,7 @@ final class SiteResolver {
             case 0:
                 return ['page' => 'home'];
             case 1:
-                $pages = ['puzzles' => 'archive', 'my_puzzles' => 'my_puzzles', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'lightning' => 'lightning', 'algebra' => 'algebra', 'algebra2' => 'algebra2', 'lightning1' => 'lightning1', 'lightning2' => 'lightning2', 'puzzle-game' => 'puzzle_game'];
+                $pages = ['puzzles' => 'archive', 'my_puzzles' => 'my_puzzles', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'lightning' => 'lightning', 'algebra' => 'algebra', 'algebra2' => 'algebra2', 'lightning1' => 'lightning1', 'lightning2' => 'lightning2', 'lightning3' => 'lightning3', 'puzzle-game' => 'puzzle_game'];
                 return isset($pages[$segments[0]]) ? ['page' => $pages[$segments[0]]] : null;
             case 2:
                 if ($segments[0] === 'puzzles' && Slugger::isValid($segments[1])) {

@@ -548,7 +548,7 @@ final class LightningManagement {
     public static function trophyCounts(int $userId): array {
         $zero = ['lightning_rounds' => 0, 'lightning_clean' => 0, 'lightning_quick' => 0, 'lightning_very_quick' => 0, 'lightning_all_quick' => 0];
         // Rounds of the courses and of the Puzzle Game are filed in the same table, and are not lightning rounds.
-        $notLightning = [...array_values(AlgebraCourses::prefixes()), PuzzleGameSkills::PREFIX, AmcSkills::PREFIX, FirstGradePuzzles::PREFIX, SixthGradePuzzles::PREFIX, SecondGradePuzzles::PREFIX];
+        $notLightning = [...array_values(AlgebraCourses::prefixes()), PuzzleGameSkills::PREFIX, AmcSkills::PREFIX, FirstGradePuzzles::PREFIX, SixthGradePuzzles::PREFIX, SecondGradePuzzles::PREFIX, ThirdGradePuzzles::PREFIX];
         try {
             $st = self::pdo()->prepare(
                 'SELECT COUNT(*) AS lightning_rounds,
@@ -746,14 +746,15 @@ final class LightningManagement {
                    'amc_levels' => 0, 'amc_levels_of' => count(AmcSkills::SKILLS),
                    'pzgame1_levels' => 0, 'pzgame1_levels_of' => count(FirstGradePuzzles::SKILLS),
                    'pzgame6_levels' => 0, 'pzgame6_levels_of' => count(SixthGradePuzzles::SKILLS),
-                   'pzgame2_levels' => 0, 'pzgame2_levels_of' => count(SecondGradePuzzles::SKILLS)];
+                   'pzgame2_levels' => 0, 'pzgame2_levels_of' => count(SecondGradePuzzles::SKILLS),
+                   'pzgame3_levels' => 0, 'pzgame3_levels_of' => count(ThirdGradePuzzles::SKILLS)];
         foreach (array_keys(AmcSkills::STAGES) as $stage) {
             $counts['amc_stage_' . $stage] = 0;
             $counts['amc_stage_' . $stage . '_of'] = count(array_filter(AmcSkills::SKILLS, static fn(array $s): bool => $s['stage'] === $stage));
         }
         try {
-            $st = self::pdo()->prepare('SELECT skills, MIN(wrong_count) AS fewest FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 AND (skills LIKE ? OR skills LIKE ? OR skills LIKE ? OR skills LIKE ? OR skills LIKE ?) GROUP BY skills');
-            $st->execute([$userId, addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%', addcslashes(AmcSkills::PREFIX, '_%') . '%', addcslashes(FirstGradePuzzles::PREFIX, '_%') . '%', addcslashes(SixthGradePuzzles::PREFIX, '_%') . '%', addcslashes(SecondGradePuzzles::PREFIX, '_%') . '%']);
+            $st = self::pdo()->prepare('SELECT skills, MIN(wrong_count) AS fewest FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 AND (skills LIKE ? OR skills LIKE ? OR skills LIKE ? OR skills LIKE ? OR skills LIKE ? OR skills LIKE ?) GROUP BY skills');
+            $st->execute([$userId, addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%', addcslashes(AmcSkills::PREFIX, '_%') . '%', addcslashes(FirstGradePuzzles::PREFIX, '_%') . '%', addcslashes(SixthGradePuzzles::PREFIX, '_%') . '%', addcslashes(SecondGradePuzzles::PREFIX, '_%') . '%', addcslashes(ThirdGradePuzzles::PREFIX, '_%') . '%']);
             $done = $st->fetchAll();
         } catch (\Throwable $e) {
             return $counts;                 // the table is not there yet
@@ -772,6 +773,8 @@ final class LightningManagement {
                 $counts['pzgame6_levels']++;
             } elseif (SecondGradePuzzles::isSkill($key)) {
                 $counts['pzgame2_levels']++;
+            } elseif (ThirdGradePuzzles::isSkill($key)) {
+                $counts['pzgame3_levels']++;
             }
         }
         return $counts;

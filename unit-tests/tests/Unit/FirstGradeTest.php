@@ -227,7 +227,7 @@ final class FirstGradeTest extends TestCase
     {
         $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
         $this->assertNull(SiteUI::lightningCourseFor(null), 'a guest');
-        foreach ([0 => null, 1 => 'lightning1', 2 => 'lightning2', 3 => null, 4 => null, 8 => null] as $grade => $course) {
+        foreach ([0 => null, 1 => 'lightning1', 2 => 'lightning2', 3 => 'lightning3', 4 => null, 8 => null] as $grade => $course) {
             pdo()->prepare('UPDATE users SET grade = ? WHERE id = ?')->execute([$grade, $this->dean->id]);
             $this->assertSame($course, SiteUI::lightningCourseFor($user($this->dean)), "grade $grade");
         }

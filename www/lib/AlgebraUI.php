@@ -62,6 +62,9 @@ final class AlgebraUI {
             return '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, 'lightning2')) . '">Go on to Second Grade Lightning</a>.</p>';
         }
         if ($course === 'lightning2') {
+            return '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, 'lightning3')) . '">Go on to Third Grade Lightning</a>.</p>';
+        }
+        if ($course === 'lightning3') {
             return '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Go on to the Lightning Skills Game</a>.</p>';
         }
         return $course === 'algebra2'

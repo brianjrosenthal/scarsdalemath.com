@@ -239,7 +239,7 @@ final class PuzzleGameUI {
              . '<form class="lt-card pg-card" data-pg-card autocomplete="off">'
              . '<p class="pg-prompt" data-pg-prompt></p>'
              // read the puzzle aloud, for a child who cannot read it yet: puzzlegame.js shows the button where the browser can speak
-             . ($young ? '<p class="pg-speak"><button type="button" data-pg-speak hidden aria-label="Read the puzzle to me">🔊 Read it to me</button></p>' : '')
+             . (PuzzleGameSkills::readsAloud($set) ? '<p class="pg-speak"><button type="button" data-pg-speak hidden aria-label="Read the puzzle to me">🔊 Read it to me</button></p>' : '')
              . '<figure class="pg-figure" data-pg-figure hidden><div data-pg-figure-drawing></div>' . ($young ? '' : '<figcaption data-pg-figure-note>A sketch: not drawn to scale.</figcaption>') . '</figure>'
              . '<p class="lt-answer-row" data-pg-answer-row><input type="text" data-pg-input inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">'
              . '<button type="submit">Answer</button></p>'
@@ -273,7 +273,8 @@ final class PuzzleGameUI {
               . '<p>' . ($wrong === 0
                     ? 'No wrong answers!'
                     : ($penalty > 0
-                        ? 'That includes ' . ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ': +' . $minutes . ($minutes === 1 ? ' minute.' : ' minutes.')
+                        ? 'That includes ' . ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ': +'
+                            . ($wrong * $penalty % 60000 === 0 ? $minutes . ($minutes === 1 ? ' minute.' : ' minutes.') : intdiv($wrong * $penalty, 1000) . ' seconds.')
                         : ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ' on the way.')) . '</p>';
         $guest = !empty($result['guest']);
         $nextOpen = false;
@@ -367,6 +368,8 @@ final class PuzzleGameUI {
                         : LightningUI::boardRowsHtml($boards[$key], $basePath, $viewerId, false, 'lt-mini') . '<p class="small"><a href="' . self::h($url) . '">Top ten</a></p>')
                    . '</li>';
         }
-        return $html . '</ul><p class="small">A board shows each person\'s best time.' . ($minute > 0 ? ' Every wrong answer adds ' . $minute . ' minute.' : '') . '</p>';
+        $penalty = PuzzleGameSkills::penaltyMsIn($set, PuzzleGameManagement::WRONG_PENALTY_MS);
+        return $html . '</ul><p class="small">A board shows each person\'s best time.'
+             . ($minute > 0 ? ' Every wrong answer adds ' . $minute . ' minute.' : ($penalty > 0 ? ' Every wrong answer adds ' . intdiv($penalty, 1000) . ' seconds.' : '')) . '</p>';
     }
 }

@@ -515,6 +515,7 @@ final class SiteUI {
             'levels' => ['Lightning Levels', SiteResolver::lightningLevelsUrl($basePath)],
             'lightning1' => ['Lightning Levels', SiteResolver::algebraLevelsUrl($basePath, 0, 'lightning1')],
             'lightning2' => ['Lightning Levels', SiteResolver::algebraLevelsUrl($basePath, 0, 'lightning2')],
+            'lightning3' => ['Lightning Levels', SiteResolver::algebraLevelsUrl($basePath, 0, 'lightning3')],
             'puzzle_game' => ['Puzzle Levels', SiteResolver::puzzleGameLevelsUrl($basePath)],
             'algebra' => ['Algebra Levels', SiteResolver::algebraLevelsUrl($basePath)],
             'algebra2' => ['Algebra II Levels', SiteResolver::algebraLevelsUrl($basePath, 0, 'algebra2')],
@@ -528,8 +529,8 @@ final class SiteUI {
         }
         // A first or second grader's lightning levels are their grade's course's; everyone else's are the Lightning Skills Game's.
         $own = self::lightningCourseFor(current_user());
-        $onACourse = in_array($current, ['lightning1', 'lightning2'], true);
-        foreach (['lightning1', 'lightning2'] as $course) {
+        $onACourse = in_array($current, ['lightning1', 'lightning2', 'lightning3'], true);
+        foreach (['lightning1', 'lightning2', 'lightning3'] as $course) {
             if ($current !== $course && ($own !== $course || $onACourse)) {
                 unset($tabs[$course]);
             }
@@ -661,10 +662,10 @@ final class SiteUI {
     /**
      * The course that is a person's Lightning Skills Game, where the header's "Lightning Skills" and the
      * "Lightning Levels" board lead: 'lightning1' (First Grade Lightning) for an account in first grade,
-     * 'lightning2' (Second Grade Lightning) for one in second, and null for everyone else and for a guest, who get the Lightning Skills Game itself.
+     * 'lightning2' (Second Grade Lightning) for one in second, 'lightning3' for one in third, and null for everyone else and for a guest, who get the Lightning Skills Game itself.
      */
     public static function lightningCourseFor(?array $user): ?string {
-        return $user ? ([1 => 'lightning1', 2 => 'lightning2'][UserManagement::gradeOf($user)] ?? null) : null;
+        return $user ? ([1 => 'lightning1', 2 => 'lightning2', 3 => 'lightning3'][UserManagement::gradeOf($user)] ?? null) : null;
     }
 
     /** Whether the person looking is shown the way to Algebra (and not to Algebra II). */
