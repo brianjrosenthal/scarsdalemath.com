@@ -9,6 +9,7 @@ require_once __DIR__ . '/LightningSkills.php';
 require_once __DIR__ . '/ClassManagement.php';
 require_once __DIR__ . '/AlgebraSkills.php';
 require_once __DIR__ . '/PuzzleGameSkills.php';
+require_once __DIR__ . '/AmcSkills.php';
 
 /**
  * Lightning arithmetic: rounds people play, their times, and the boards.
@@ -396,9 +397,14 @@ final class LightningManagement {
         return self::progressThrough(AlgebraSkills::levels(), $userId);
     }
 
-    /** How far a person is in the Puzzle Game: the same as gameProgress(), over PuzzleGameSkills::levels(). */
-    public static function puzzleGameProgress(int $userId): array {
-        return self::progressThrough(PuzzleGameSkills::levels(), $userId);
+    /**
+     * How far a person is in one curriculum of the Puzzle Game: the same as
+     * gameProgress(), over PuzzleGameSkills::levels($curriculum). The 'amc'
+     * curriculum is in stages, which open differently (AmcSkills::applyStages()).
+     */
+    public static function puzzleGameProgress(int $userId, string $curriculum = PuzzleGameSkills::DEFAULT_CURRICULUM): array {
+        $progress = self::progressThrough(PuzzleGameSkills::levels($curriculum), $userId);
+        return $curriculum === 'amc' ? AmcSkills::applyStages($progress) : $progress;
     }
 
     /** gameProgress() for any list of levels (skill keys, level 1 first). */
@@ -495,9 +501,9 @@ final class LightningManagement {
                         COALESCE(SUM(time_ms < ' . self::QUICK_MS . '), 0) AS lightning_quick,
                         COALESCE(SUM(time_ms < ' . self::VERY_QUICK_MS . '), 0) AS lightning_very_quick,
                         COALESCE(SUM(is_all = 1 AND time_ms < ' . self::ALL_SKILLS_QUICK_MS . '), 0) AS lightning_all_quick
-                 FROM lightning_rounds WHERE user_id = ? AND skills NOT LIKE ? AND skills NOT LIKE ?'
+                 FROM lightning_rounds WHERE user_id = ? AND skills NOT LIKE ? AND skills NOT LIKE ? AND skills NOT LIKE ?'
             );
-            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%', addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%']);
+            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%', addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%', addcslashes(AmcSkills::PREFIX, '_%') . '%']);
             $row = $st->fetch();
         } catch (\Throwable $e) {
             return $zero;                   // the table is not there yet
@@ -663,25 +669,37 @@ final class LightningManagement {
     }
 
     /**
-     * The numbers the Puzzle Game's trophies watch for one person: different
-     * levels finished (pzgame_levels, of pzgame_levels_of), and how many of
-     * them were once finished with no wrong answer (pzgame_clean_levels).
-     * Every round ever counts. All 0 but the total with the table missing.
+     * The numbers the Puzzle Game's trophies watch for one person. For the
+     * grade 4 curriculum: different levels finished (pzgame_levels, of
+     * pzgame_levels_of), and how many of them were once finished with no
+     * wrong answer (pzgame_clean_levels). For the AMC 8–10 curriculum:
+     * levels finished (amc_levels, of amc_levels_of), and the same for each
+     * stage (amc_stage_{n}, with its _of). Every round ever counts.
+     * All 0 but the totals with the table missing.
      * @return array<string,int>
      */
     public static function puzzleGameTrophyCounts(int $userId): array {
-        $counts = ['pzgame_levels' => 0, 'pzgame_levels_of' => count(PuzzleGameSkills::SKILLS), 'pzgame_clean_levels' => 0];
+        $counts = ['pzgame_levels' => 0, 'pzgame_levels_of' => count(PuzzleGameSkills::SKILLS), 'pzgame_clean_levels' => 0,
+                   'amc_levels' => 0, 'amc_levels_of' => count(AmcSkills::SKILLS)];
+        foreach (array_keys(AmcSkills::STAGES) as $stage) {
+            $counts['amc_stage_' . $stage] = 0;
+            $counts['amc_stage_' . $stage . '_of'] = count(array_filter(AmcSkills::SKILLS, static fn(array $s): bool => $s['stage'] === $stage));
+        }
         try {
-            $st = self::pdo()->prepare('SELECT skills, MIN(wrong_count) AS fewest FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 AND skills LIKE ? GROUP BY skills');
-            $st->execute([$userId, addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%']);
+            $st = self::pdo()->prepare('SELECT skills, MIN(wrong_count) AS fewest FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 AND (skills LIKE ? OR skills LIKE ?) GROUP BY skills');
+            $st->execute([$userId, addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%', addcslashes(AmcSkills::PREFIX, '_%') . '%']);
             $done = $st->fetchAll();
         } catch (\Throwable $e) {
             return $counts;                 // the table is not there yet
         }
         foreach ($done as $row) {
-            if (PuzzleGameSkills::isSkill((string)$row['skills'])) {
+            $key = (string)$row['skills'];
+            if (isset(PuzzleGameSkills::SKILLS[$key])) {
                 $counts['pzgame_levels']++;
                 $counts['pzgame_clean_levels'] += (int)((int)$row['fewest'] === 0);
+            } elseif (AmcSkills::isSkill($key)) {
+                $counts['amc_levels']++;
+                $counts['amc_stage_' . AmcSkills::SKILLS[$key]['stage']]++;
             }
         }
         return $counts;

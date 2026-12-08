@@ -63,3 +63,50 @@ way round.
   `CRYPTARITHMS`. The tests solve every one by brute force and fail unless
   that letter can only be that digit. Sums are all `+` or all `×`.
 - A new level: add it to `SKILLS` with a `gen_...()`. Never rename a key.
+
+## Curricula: one per stretch of grades
+
+The Puzzle Game has a curriculum for each stretch of grades
+(`PuzzleGameSkills::CURRICULA`), and a player gets the one for their grade
+(`users.grade`, `curriculumForGrade()`):
+
+| id | Grades | What | Where |
+|---|---|---|---|
+| `g4` | K to 5 | "Grade 4 puzzles": the 20 levels described above | `PuzzleGameSkills` |
+| `amc` | 6 to 8 | "AMC 8–10": problems in the style of the AMC 8 and AMC 10 | `AmcSkills`, `AmcLessons` |
+
+- A student sees and plays only their own grade's curriculum. A teacher, an
+  admin and a guest may open any (`PuzzleGameManagement::curriculaFor()`),
+  and get a row of links to switch. `PuzzleGameManagement::start()` enforces it.
+- Progress, level boards and trophies are per curriculum
+  (`LightningManagement::puzzleGameProgress($userId, $curriculum)`). When a
+  student's grade changes they start the new curriculum at its first level;
+  what they did in the old one is kept.
+- A link names its curriculum (`?set=amc`) only when it is not the viewer's
+  own (`SiteResolver::puzzleGameUrl($base, $level, $set)`).
+- To add a curriculum for other grades: add it to `CURRICULA`, and make
+  `curriculumOf()`, `info()`, `levels()` and `puzzle()` know its class.
+
+## The AMC 8–10 curriculum
+
+Every problem is our own, in the style of the contests; none is copied.
+
+- **Stages.** The levels are in stages, each pitched like a stretch of the
+  tests (`AmcSkills::STAGES`: Foundations = AMC 8 questions 1 to 10, Core =
+  11 to 20; Challenge, Advanced and Expert are still to be written). Within a
+  stage the levels open in order.
+- **Mixed sets and skipping ahead.** A stage ends with a mixed set
+  (`'mixed' => true`): problems drawn from all the stage's levels, with five
+  answers to choose from as on the real test (`AmcSkills::choicesFor()`) and
+  one try at each. Every mixed set is open from the start, and passing one
+  opens the next stage, so a strong student need not clear every level
+  (`AmcSkills::applyStages()`).
+- **Lessons.** Every level but the mixed sets has a "Learn this skill" page
+  (`/puzzle-game/learn/?skill=...`, `AmcLessons`), open to guests too.
+- **Keys** start with `amc_` (`AmcSkills::PREFIX`); times are saved in
+  `lightning_rounds` under them like every other level.
+- **Adding a level:** add it to `AmcSkills::SKILLS` among its stage's levels,
+  before the stage's mixed set, with its `stage` and `cat`; write
+  `gen_{key without amc_}()`; add an `AmcLessons` entry in the same place.
+  It needs at least 25 different problems (the tests check), and its answer
+  should be a whole number or a fraction so the mixed set can offer choices.

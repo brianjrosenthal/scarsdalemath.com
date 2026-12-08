@@ -1,0 +1,510 @@
+<?php
+declare(strict_types=1);
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The Puzzle Game's curricula by grade, and its AMC 8–10 curriculum: the
+ * levels and their problems (AmcSkills, AmcLessons), stages and skipping
+ * ahead, mixed sets with five choices, and who may open which curriculum.
+ */
+final class AmcCurriculumTest extends TestCase
+{
+    private const TRIES = 250;
+
+    private UserContext $admin;
+    private UserContext $eve;       // 8th grade
+    private UserContext $dean;      // 4th grade
+
+    protected function setUp(): void
+    {
+        test_reset_all();
+        $_SESSION = ['csrf_token' => 'token'];
+        $this->admin = test_seed_admin();
+        $this->eve = test_seed_user('eve@example.com', 'Eve');
+        $this->dean = test_seed_user('dean@example.com', 'Dean');
+        pdo()->exec('UPDATE users SET grade = 8 WHERE id = ' . $this->eve->id);
+        mt_srand(20261210);
+        PuzzleGameSkills::useRandom(static fn(int $min, int $max): int => mt_rand($min, $max));
+    }
+
+    protected function tearDown(): void
+    {
+        PuzzleGameSkills::useRandom(null);
+        UserContext::set($this->admin);
+    }
+
+    /** @return array<int,array> TRIES problems of a level */
+    private function many(string $name): array
+    {
+        $puzzles = [];
+        for ($i = 0; $i < self::TRIES; $i++) {
+            $puzzles[] = PuzzleGameSkills::puzzle('amc_' . $name);
+        }
+        return $puzzles;
+    }
+
+    public function testACurriculumGoesWithAGradeAndEveryLevelHasProblemsAndALesson(): void
+    {
+        foreach ([0 => 'g4', 4 => 'g4', 5 => 'g4', 6 => 'amc', 8 => 'amc', 99 => 'g4'] as $grade => $curriculum) {
+            $this->assertSame($curriculum, PuzzleGameSkills::curriculumForGrade($grade), "grade $grade");
+        }
+        $this->assertSame('g4', PuzzleGameSkills::curriculumOf('pz_venn'));
+        $this->assertSame('amc', PuzzleGameSkills::curriculumOf('amc_divisors'));
+        $this->assertNull(PuzzleGameSkills::curriculumOf('times_11'));
+        $this->assertSame(array_keys(PuzzleGameSkills::SKILLS), PuzzleGameSkills::levels());
+        $this->assertSame(array_keys(AmcSkills::SKILLS), PuzzleGameSkills::levels('amc'));
+        $this->assertSame([1, 15, 2], [PuzzleGameSkills::levelOf('amc_compute'), PuzzleGameSkills::levelOf('amc_percent_change'), PuzzleGameSkills::levelOf('pz_decimals')]);
+
+        // Stages in order, each ending with its one mixed set; a lesson for every other level, in the same order.
+        $stages = array_column(AmcSkills::SKILLS, 'stage');
+        $sorted = $stages;
+        sort($sorted);
+        $this->assertSame($sorted, $stages);
+        $this->assertSame(array_keys(AmcSkills::STAGES), array_values(array_unique($stages)));
+        foreach (array_keys(AmcSkills::STAGES) as $stage) {
+            $inStage = array_keys(array_filter(AmcSkills::SKILLS, static fn(array $s): bool => $s['stage'] === $stage));
+            $this->assertSame(end($inStage), AmcSkills::mixedSetOf($stage));
+            $this->assertCount(1, array_filter($inStage, static fn(string $k): bool => !empty(AmcSkills::SKILLS[$k]['mixed'])));
+        }
+        $this->assertSame(array_keys(array_filter(AmcSkills::SKILLS, static fn(array $s): bool => empty($s['mixed']))), array_keys(AmcLessons::LESSONS));
+
+        foreach (AmcSkills::SKILLS as $key => $skill) {
+            $this->assertStringStartsWith(AmcSkills::PREFIX, $key);
+            $this->assertFalse(LightningSkills::isSkill($key) || AlgebraSkills::isSkill($key) || isset(PuzzleGameSkills::SKILLS[$key]));
+            $this->assertArrayHasKey($skill['cat'], AmcSkills::CATEGORIES);
+            $this->assertNotSame('', $skill['trick']);
+            $prompts = [];
+            foreach ($this->many(substr($key, 4)) as $puzzle) {
+                $this->assertSame($key, $puzzle['skill']);
+                $prompts[$puzzle['prompt']] = true;
+                if (!empty($skill['mixed'])) {
+                    // Five different answers in order of size, the right one among them, one try.
+                    $this->assertCount(5, $puzzle['choices'], $puzzle['prompt']);
+                    $this->assertCount(5, array_unique($puzzle['choices']), $puzzle['prompt']);
+                    $this->assertMatchesRegularExpression('/^[A-E]$/', $puzzle['answer']);
+                    $this->assertSame(1, $puzzle['tries']);
+                    $this->assertTrue(PuzzleGameSkills::isRight($puzzle, strtolower($puzzle['answer'])));
+                    $this->assertFalse(PuzzleGameSkills::isRight($puzzle, $puzzle['answer'] === 'A' ? 'B' : 'A'));
+                    $this->assertSame('', PuzzleGameSkills::read($puzzle, 'F'));
+                    $this->assertSame('', PuzzleGameSkills::read($puzzle, '42'));
+                    $this->assertSame(AmcSkills::SKILLS[$puzzle['from']]['stage'], $skill['stage'], 'drawn from its own stage');
+                    $values = array_map(static function (string $c): float {
+                        $c = str_replace(',', '', $c);
+                        return str_contains($c, '/') ? (int)explode('/', $c)[0] / (int)explode('/', $c)[1] : (float)$c;
+                    }, $puzzle['choices']);
+                    $ordered = $values;
+                    sort($ordered);
+                    $this->assertSame($ordered, $values, $puzzle['prompt']);
+                    continue;
+                }
+                $this->assertNotSame('', $puzzle['answer'], $puzzle['prompt']);
+                $this->assertSame($puzzle['answer'], PuzzleGameSkills::normalize($puzzle['show']), $puzzle['prompt']);
+                $this->assertTrue(PuzzleGameSkills::isRight($puzzle, $puzzle['show']), $puzzle['prompt']);
+                $this->assertFalse(PuzzleGameSkills::isRight($puzzle, '987654321'), $puzzle['prompt']);
+                $this->assertStringNotContainsString('-', $puzzle['answer'], $puzzle['prompt']);
+            }
+            $this->assertGreaterThanOrEqual(25, count($prompts), "$key has enough different problems for a round");
+        }
+    }
+
+    public function testTheProblemsAreSolvedByTheirAnswers(): void
+    {
+        $checked = [];
+        $check = function (string $level, string $pattern, callable $expected) use (&$checked): void {
+            foreach ($this->many($level) as $puzzle) {
+                if (preg_match($pattern, $puzzle['prompt'], $m) === 1) {
+                    $numbers = array_map(static fn(string $s): int => (int)str_replace([',', '−'], ['', '-'], $s), array_slice($m, 1));
+                    $this->assertSame((string)$expected(...$numbers), $puzzle['answer'], $puzzle['prompt']);
+                    $checked[$level . $pattern] = true;
+                }
+            }
+            $this->assertArrayHasKey($level . $pattern, $checked, "no $level problem matched $pattern");
+        };
+        $gcd = static function (int $a, int $b) use (&$gcd): int {
+            return $b === 0 ? $a : $gcd($b, $a % $b);
+        };
+        $lcm = static fn(int $a, int $b): int => intdiv($a * $b, $gcd($a, $b));
+        $fraction = static fn(int $n, int $d): string => intdiv($n, $gcd($n, $d)) . '/' . intdiv($d, $gcd($n, $d));
+        $divisors = static fn(int $n): array => array_values(array_filter(range(1, $n), static fn(int $d): bool => $n % $d === 0));
+        $choose = static function (int $n, int $k): int {
+            $c = 1;
+            for ($i = 1; $i <= $k; $i++) {
+                $c = intdiv($c * ($n - $k + $i), $i);
+            }
+            return $c;
+        };
+
+        // Arithmetic.
+        $check('compute', '/^([\d,]+) × (\d+) − ([\d,]+) × (\d+) = \?$/u', fn($a, $b, $c, $d) => $a * $b - $c * $d);
+        $check('compute', '/^\((\d+) \+ (\d+)\)² − \((\d+) − (\d+)\)² = \?$/u', fn($a, $b, $c, $d) => ($a + $b) ** 2 - ($c - $d) ** 2);
+        $check('fractions', '/^What number is (\d+)\/(\d+) of the way from (\d+) to (\d+)\?$/', fn($k, $d, $a, $b) => $a + intdiv($k * ($b - $a), $d));
+        $check('fractions', '/spent 1\/(\d+) of their money on a book, then 1\/(\d+) of what was left on lunch\. Then \w+ had \$(\d+) left/', function ($a, $b, $left) {
+            for ($start = 1; $start < 2000; $start++) {
+                if ($start % $a === 0 && ($start - intdiv($start, $a)) % $b === 0 && ($start - intdiv($start, $a)) * ($b - 1) === $left * $b) {
+                    return $start;
+                }
+            }
+            return -1;
+        });
+        $check('fractions', '/^A tank is (\d+)\/(\d+) full\. After (\d+) gallons are added it is (\d+)\/(\d+) full/', function ($p, $q, $g, $r, $s) {
+            $cap = intdiv($g * $q * $s, $r * $q - $p * $s);
+            $this->assertSame($g * $q * $s, $cap * ($r * $q - $p * $s));
+            return $cap;
+        });
+        $check('percents', '/^(\d+)% of a number is (\d+)\./', fn($p, $v) => intdiv($v * 100, $p));
+        $check('ratios', '/is (\d+) : (\d+), and there are (\d+) marbles in all\. How many are blue/', fn($a, $b, $n) => intdiv($n, $a + $b) * $b);
+        $check('ratios', '/ratio of boys to girls in a choir is (\d+) : (\d+)\. There are (\d+) more girls/', fn($a, $b, $d) => intdiv($d, $b - $a) * ($a + $b));
+        $check('averages', '/average on (\d+) tests is (\d+)\. What score on the next test will raise the average to (\d+)\?$/', fn($n, $a, $t) => ($n + 1) * $t - $n * $a);
+        $check('percent_change', '/goes up by (\d+)% and then down by (\d+)%/', function ($up, $down) {
+            $this->assertSame(0, ((100 + $up) * (100 - $down)) % 100);
+            return intdiv((100 + $up) * (100 - $down), 100);
+        });
+        $check('percent_change', '/grew from ([\d,]+) to ([\d,]+)\./', fn($a, $b) => intdiv(($b - $a) * 100, $a));
+        $check('reverse_percents', '/^After a (\d+)% discount, a bike costs \$(\d+)\./', fn($off, $now) => intdiv($now * 100, 100 - $off));
+        $check('rates', '/^(\d+) workers can build a wall in (\d+) days\. .+ would (\d+) workers take\?$/', fn($a, $d, $b) => intdiv($a * $d, $b));
+        $check('changing_averages', '/^The average of (\d+) numbers is (\d+)\. When one of the numbers is removed, the average of the rest is (\d+)\./', fn($n, $before, $after) => $n * $before - ($n - 1) * $after);
+        $check('changing_averages', '/the (\d+) boys averaged (\d+) on a test and the (\d+) girls averaged (\d+)\./', function ($b, $x, $g, $y) {
+            $this->assertSame(0, ($b * $x + $g * $y) % ($b + $g));
+            return intdiv($b * $x + $g * $y, $b + $g);
+        });
+
+        // Number theory.
+        $isPrime = [PuzzleGameSkills::class, 'isPrime'];
+        $check('prime_factors', '/^What is the sum of the different prime factors of ([\d,]+)\?$/', fn($n) => array_sum(array_filter($divisors($n), $isPrime)));
+        $check('prime_factors', '/^What is the largest prime factor of ([\d,]+)\?$/', fn($n) => max(array_filter($divisors($n), $isPrime)));
+        $check('prime_factors', '/^(\d+) is the product of two primes/', function ($n) use ($divisors, $isPrime) {
+            $primes = array_values(array_filter($divisors($n), $isPrime));
+            $this->assertCount(2, $primes);
+            return array_sum($primes);
+        });
+        $check('divisors', '/^How many positive divisors does ([\d,]+) have\?$/', fn($n) => count($divisors($n)));
+        $check('divisors', '/^How many of the positive divisors of ([\d,]+) are perfect squares\?$/', fn($n) => count(array_filter($divisors($n), fn($d) => (int)round(sqrt($d)) ** 2 === $d)));
+        $check('divisors', '/^How many of the positive divisors of ([\d,]+) are odd\?$/', fn($n) => count(array_filter($divisors($n), fn($d) => $d % 2 === 1)));
+        $check('divisors', '/smallest positive whole number that has exactly (\d+) positive divisors/', function ($k) use ($divisors) {
+            for ($n = 1; count($divisors($n)) !== $k; $n++);
+            return $n;
+        });
+        $check('gcd_lcm', '/One has (\d+) teeth and the other has (\d+)\./', fn($a, $b) => intdiv($lcm($a, $b), $a));
+        $check('gcd_lcm', '/^A floor (\d+) feet by (\d+) feet/', fn($a, $b) => intdiv($a * $b, $gcd($a, $b) ** 2));
+        $check('gcd_lcm', '/greatest common divisor of (\d+) and a least common multiple of (\d+)\. One of the numbers is (\d+)\./', fn($g, $l, $a) => intdiv($g * $l, $a));
+        $power = static fn(string $s): int => (int)strtr($s, ['⁰' => '0', '¹' => '1', '²' => '2', '³' => '3', '⁴' => '4', '⁵' => '5', '⁶' => '6', '⁷' => '7', '⁸' => '8', '⁹' => '9']);
+        $unit = static function (int $base, int $exp): int {
+            $u = 1;
+            for ($i = 0; $i < $exp; $i++) {
+                $u = ($u * $base) % 10;
+            }
+            return $u;
+        };
+        $seenUnits = 0;
+        foreach ($this->many('units_digits') as $puzzle) {
+            if (preg_match('/^What is the units digit of (\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)(?: ([+×]) (\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+))?\?$/u', $puzzle['prompt'], $m) !== 1) {
+                $this->fail('unread: ' . $puzzle['prompt']);
+            }
+            $u = $unit((int)$m[1], $power($m[2]));
+            if (isset($m[3])) {
+                $v = $unit((int)$m[4], $power($m[5]));
+                $u = ($m[3] === '+' ? $u + $v : $u * $v) % 10;
+            }
+            $this->assertSame((string)$u, $puzzle['answer'], $puzzle['prompt']);
+            $seenUnits++;
+        }
+        $this->assertSame(self::TRIES, $seenUnits);
+        $check('digits', '/add up to (\d+)\. Reversing its digits makes the number (\d+) larger/', function ($sum, $more) {
+            $found = array_values(array_filter(range(10, 99), fn($n) => intdiv($n, 10) + $n % 10 === $sum && ($n % 10) * 10 + intdiv($n, 10) - $n === $more));
+            $this->assertCount(1, $found);
+            return $found[0];
+        });
+        $check('digits', '/^How many two-digit numbers are exactly (\d+) times the sum of their digits\?$/', fn($k) => count(array_filter(range(10, 99), fn($n) => $n === $k * (intdiv($n, 10) + $n % 10))));
+        $check('consecutive', '/^What is the sum of all the whole numbers from (\d+) to (\d+)\?$/', fn($a, $b) => array_sum(range($a, $b)));
+        $check('consecutive', '/^The sum of (\d+) consecutive odd numbers is (\d+)\./', fn($count, $sum) => intdiv($sum, $count) + $count - 1);
+
+        // Algebra.
+        $check('word_equations', '/^(\d+) times a number is (\d+) more than the number/', fn($m, $k) => intdiv($k, $m - 1));
+        $check('backwards', '/spent half of their money, and then \$(\d+) more\. Now \w+ has \$(\d+)\./', fn($spent, $left) => 2 * ($left + $spent));
+        $check('backwards', '/adds (\d+), multiplies the result by (\d+), then subtracts (\d+)\. The answer is (\d+)\./', fn($add, $times, $sub, $r) => intdiv($r + $sub, $times) - $add);
+        $check('two_unknowns', '/cost \$(\d+) for students and \$(\d+) for adults\. (\d+) tickets were sold for \$(\d+) in all/', fn($p, $q, $n, $total) => intdiv($total - $p * $n, $q - $p));
+        $check('two_unknowns', '/bicycles and tricycles: (\d+) of them in all, with (\d+) wheels/', fn($n, $wheels) => $wheels - 2 * $n);
+        $check('ages_mixtures', '/^In (\d+) years \w+ will be twice as old as \w+ was (\d+) years ago/', fn($a, $b) => $a + 2 * $b);
+        $check('ages_mixtures', '/^A mother is (\d+) times as old as her son\. In (\d+) years she will be (\d+) times as old/', function ($k, $y, $m) {
+            $found = array_values(array_filter(range(1, 60), fn($s) => $k * $s + $y === $m * ($s + $y)));
+            $this->assertCount(1, $found);
+            return $found[0];
+        });
+        $check('ages_mixtures', '/^(\d+) liters of a (\d+)% salt solution are mixed with (\d+) liters of a (\d+)% salt solution/', function ($x, $p, $y, $q) {
+            $this->assertSame(0, ($x * $p + $y * $q) % ($x + $y));
+            return intdiv($x * $p + $y * $q, $x + $y);
+        });
+        $check('distance', '/at (\d+) miles per hour and returns by the same road at (\d+) miles per hour/', function ($out, $back) {
+            $this->assertSame(0, (2 * $out * $back) % ($out + $back));
+            return intdiv(2 * $out * $back, $out + $back);
+        });
+        $check('distance', '/in (\d+) minutes and \w+ in (\d+) minutes\. They start together/', function ($x, $y) {
+            $this->assertSame(0, ($x * $y) % ($y - $x));
+            return intdiv($x * $y, $y - $x);
+        });
+        $check('work', '/can paint a room in (\d+) hours and \w+ can paint it in (\d+) hours/', function ($x, $y) {
+            $this->assertSame(0, ($x * $y) % ($x + $y));
+            return intdiv($x * $y, $x + $y);
+        });
+        $check('sequences', '/the (\d+)\w\w term is (−?\d+) and the (\d+)\w\w term is (−?\d+)\. What is the (\d+)\w\w term\?$/u', function ($p, $P, $q, $Q, $n) {
+            $step = intdiv($Q - $P, $q - $p);
+            return $P + ($n - $p) * $step;
+        });
+        $check('sequences', '/^(\d+), (\d+), (\d+), … What is the sum of the first (\d+) terms/u', fn($a, $b, $c, $n) => array_sum(range($a, $a + ($n - 1) * ($b - $a), $b - $a)));
+        $check('inequalities', '/^How many whole numbers n satisfy (\d+) < (\d+)n \+ (\d+) < (\d+)\?$/', fn($lo, $c, $d, $hi) => count(array_filter(range(-100, 300), fn($n) => $lo < $c * $n + $d && $c * $n + $d < $hi)));
+        $check('inequalities', '/^How many whole numbers n satisfy (\d+)n \+ (\d+) < (\d+) < (\d+)n\?$/', fn($a, $b, $mid, $c) => count(array_filter(range(0, 300), fn($n) => $a * $n + $b < $mid && $mid < $c * $n)));
+        $check('inequalities', '/largest whole number x for which (\d+)x \+ (\d+) < (\d+)\?$/', fn($a, $b, $c) => max(array_filter(range(0, 300), fn($x) => $a * $x + $b < $c)));
+
+        // Geometry.
+        $check('angles', '/^Two angles of a triangle are (\d+)° and (\d+)°/u', fn($a, $b) => $a + $b);
+        $check('angles', '/in the ratio (\d+) : (\d+) : (\d+)\. How many degrees is the largest/', function ($x, $y, $z) {
+            $this->assertSame(0, 180 % ($x + $y + $z));
+            return intdiv(180 * max($x, $y, $z), $x + $y + $z);
+        });
+        $check('polygons', '/^Each interior angle of a regular polygon is (\d+)°/u', function ($angle) {
+            $this->assertSame(0, 360 % (180 - $angle));
+            return intdiv(360, 180 - $angle);
+        });
+        $check('polygons', '/^How many diagonals does a polygon with (\d+) sides have\?$/', fn($n) => intdiv($n * ($n - 3), 2));
+        $check('pythagoras', '/^A rectangle is (\d+) by (\d+)\. How long is its diagonal\?$/', function ($p, $q) {
+            $r = (int)round(sqrt($p * $p + $q * $q));
+            $this->assertSame($p * $p + $q * $q, $r * $r);
+            return $r;
+        });
+        $check('volume', '/^What is the surface area of a box that is (\d+) by (\d+) by (\d+)\?$/', fn($a, $b, $c) => 2 * ($a * $b + $b * $c + $a * $c));
+        $check('coordinates', '/^What is the distance between the points \((−?\d+), (−?\d+)\) and \((−?\d+), (−?\d+)\)\?$/u', function ($x1, $y1, $x2, $y2) {
+            $d2 = ($x2 - $x1) ** 2 + ($y2 - $y1) ** 2;
+            $d = (int)round(sqrt($d2));
+            $this->assertSame($d2, $d * $d);
+            return $d;
+        });
+        $check('circles', '/^A ring is the region .+ of radius (\d+) and (\d+)\./', fn($r, $big) => $big * $big - $r * $r);
+
+        // Counting and probability.
+        $check('combinations', '/^How many different committees of (\d+) can be chosen from (\d+) people\?$/', fn($k, $n) => $choose($n, $k));
+        $check('two_step_counting', '/^How many three-digit numbers contain the digit (\d) at least once\?$/', fn($d) => count(array_filter(range(100, 999), fn($n) => str_contains((string)$n, (string)$d))));
+        $check('two_step_counting', '/^(\d+) friends stand in a line, but two of them/', function ($n) {
+            // every order of 1..n in which 1 and 2 are not neighbours
+            $count = 0;
+            $permute = function (array $rest, array $done) use (&$permute, &$count): void {
+                if ($rest === []) {
+                    $count += (int)(abs(array_search(1, $done, true) - array_search(2, $done, true)) !== 1);
+                    return;
+                }
+                foreach ($rest as $i => $x) {
+                    $next = $rest;
+                    unset($next[$i]);
+                    $permute($next, array_merge($done, [$x]));
+                }
+            };
+            $permute(range(1, $n), []);
+            return $count;
+        });
+        $check('two_step_counting', '/^A committee of 3 is chosen from (\d+) girls and (\d+) boys\. How many committees have at least one girl/', fn($g, $b) => $choose($g + $b, 3) - $choose($b, 3));
+        $check('sets', '/^Of (\d+) students, (\d+) take \w+(?: club)?, (\d+) take \w+ and (\d+) take both\. How many take neither/', fn($t, $a, $b, $both) => $t - ($a + $b - $both));
+        foreach ($this->many('two_events') as $puzzle) {
+            if (preg_match('/add up to (\d+)\? /', $puzzle['prompt'], $m) === 1) {
+                $ways = 0;
+                for ($i = 1; $i <= 6; $i++) {
+                    for ($j = 1; $j <= 6; $j++) {
+                        $ways += (int)($i + $j === (int)$m[1]);
+                    }
+                }
+                $this->assertSame($fraction($ways, 36), $puzzle['answer'], $puzzle['prompt']);
+            }
+        }
+        foreach ($this->many('at_least_one') as $puzzle) {
+            if (preg_match('/^A fair coin is flipped (\d+) times/', $puzzle['prompt'], $m) === 1) {
+                $this->assertSame($fraction(2 ** (int)$m[1] - 1, 2 ** (int)$m[1]), $puzzle['answer'], $puzzle['prompt']);
+            }
+            if (preg_match('/has (\d+) equal sections, one of them \w+\. It is spun (twice|three times)/', $puzzle['prompt'], $m) === 1) {
+                $d = (int)$m[1];
+                $n = $m[2] === 'twice' ? 2 : 3;
+                $this->assertSame($fraction($d ** $n - ($d - 1) ** $n, $d ** $n), $puzzle['answer'], $puzzle['prompt']);
+            }
+        }
+        $check('clocks_calendars', '/the hands of a clock at exactly (\d+):00\?$/', fn($h) => min(30 * $h, 360 - 30 * $h));
+        $check('clocks_calendars', '/the hands of a clock at exactly (\d+):30\?$/', function ($h) {
+            $angle = abs(($h % 12) * 30 + 15 - 180);
+            return min($angle, 360 - $angle);
+        });
+    }
+
+    public function testChoicesAreFiveDifferentAnswersInOrderWithTheRightOneAmongThem(): void
+    {
+        foreach (['42', '0', '1', '7', '250', '1008', '3/8', '1/2', '5/36', '35/36', '1/36'] as $answer) {
+            for ($i = 0; $i < 30; $i++) {
+                $choices = AmcSkills::choicesFor($answer);
+                $this->assertNotNull($choices, $answer);
+                $this->assertCount(5, $choices['answers']);
+                $this->assertCount(5, array_unique($choices['answers']), $answer);
+                $this->assertContains($answer, $choices['answers']);
+            }
+        }
+        $this->assertNull(AmcSkills::choicesFor('4.75'));
+        $this->assertNull(AmcSkills::choicesFor('-3'));
+    }
+
+    /** Play a whole level with no wrong answers, taking $seconds. Returns the result. */
+    private function play(?UserContext $who, string $skill, float $seconds = 120.0): array
+    {
+        $store = [];
+        $round = PuzzleGameManagement::start($who, $skill, $store, 1000.0);
+        for ($i = 1; $i <= 50; $i++) {
+            $puzzle = $store['puzzle_game_round']['puzzle'];
+            $reply = PuzzleGameManagement::answer($who, $round['token'], isset($puzzle['choices']) ? $puzzle['answer'] : $puzzle['show'], $store, 1000.0 + $seconds);
+            if ($reply['status'] === 'done') {
+                return $reply['result'];
+            }
+        }
+        $this->fail('the level did not finish');
+    }
+
+    public function testStagesOpenInOrderAndAMixedSetSkipsAhead(): void
+    {
+        $levels = AmcSkills::levels();
+        $stage2First = array_search('amc_percent_change', $levels, true);
+        $progress = LightningManagement::puzzleGameProgress($this->eve->id, 'amc');
+        $open = array_column(array_filter($progress['levels'], static fn(array $l): bool => $l['open']), 'skill');
+        $this->assertSame(['amc_compute', 'amc_mixed_1', 'amc_mixed_2'], $open, 'the first level, and every mixed set');
+        $this->assertSame(1, $progress['current']);
+
+        // Inside a stage the levels open one after another.
+        $store = [];
+        foreach (['amc_fractions', 'amc_percent_change'] as $shut) {
+            try {
+                PuzzleGameManagement::start($this->eve, $shut, $store, 1000.0);
+                $this->fail("$shut was not open");
+            } catch (InvalidArgumentException $e) {
+                $this->assertSame('That level is not open yet.', $e->getMessage());
+            }
+        }
+        $this->assertSame(['amc_first'], array_column($this->play($this->eve, 'amc_compute')['trophies'], 'key'));
+        $progress = LightningManagement::puzzleGameProgress($this->eve->id, 'amc');
+        $this->assertSame([true, true, false], [$progress['levels'][0]['open'], $progress['levels'][1]['open'], $progress['levels'][2]['open']]);
+        $this->assertSame(2, $progress['current']);
+
+        // Passing a stage's mixed set opens the next stage, without the levels in between.
+        $this->play($this->eve, 'amc_mixed_1');
+        $progress = LightningManagement::puzzleGameProgress($this->eve->id, 'amc');
+        $this->assertTrue($progress['levels'][$stage2First]['open']);
+        $this->assertFalse($progress['levels'][$stage2First + 1]['open']);
+        $this->assertTrue($progress['levels'][1]['open'], 'the stage skipped is still there to do');
+        $this->assertSame($stage2First + 1, $progress['current'], 'on to the furthest open stage');
+        $this->play($this->eve, 'amc_percent_change');
+        $this->assertSame($stage2First + 2, LightningManagement::puzzleGameProgress($this->eve->id, 'amc')['current']);
+
+        // A mixed set is one try a problem: a wrong pick shows the answer and moves on.
+        $store = [];
+        $round = PuzzleGameManagement::start($this->eve, 'amc_mixed_2', $store, 1000.0);
+        $this->assertSame(['token', 'skill', 'prompt', 'tries', 'choices', 'right', 'goal'], array_keys($round));
+        $this->assertSame([1, 5], [$round['tries'], count($round['choices'])]);
+        $right = $store['puzzle_game_round']['puzzle']['answer'];
+        $this->assertSame('unread', PuzzleGameManagement::answer($this->eve, $round['token'], '17', $store, 1010.0)['status']);
+        $reply = PuzzleGameManagement::answer($this->eve, $round['token'], $right === 'A' ? 'B' : 'A', $store, 1010.0);
+        $this->assertSame(['out', 1, 0], [$reply['status'], $reply['wrong'], $reply['right']]);
+        $this->assertStringStartsWith($right . ' (', $reply['answer']);
+        $this->assertCount(5, $reply['choices']);
+
+        // Its counts and trophies are its own; the grade 4 game's are untouched.
+        $counts = TrophyManagement::countsFor($this->eve->id);
+        $this->assertSame([3, count(AmcSkills::SKILLS), 2, 14, 1, 0, 0, 0], [
+            $counts['amc_levels'], $counts['amc_levels_of'], $counts['amc_stage_1'], $counts['amc_stage_1_of'], $counts['amc_stage_2'],
+            $counts['pzgame_levels'], $counts['lightning_rounds'], $counts['algebra_levels'],
+        ]);
+        $this->assertStringContainsString('AMC 8–10 level 1: Clever computation', LightningUI::historyHtml('', (array)UserManagement::findById($this->eve->id), $this->eve->id));
+    }
+
+    public function testAStudentPlaysTheirOwnGradesCurriculumAndATeacherAnyOfThem(): void
+    {
+        $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
+        $this->assertSame(['amc'], PuzzleGameManagement::curriculaFor($user($this->eve)));
+        $this->assertSame(['g4'], PuzzleGameManagement::curriculaFor($user($this->dean)));
+        $this->assertSame(['g4', 'amc'], PuzzleGameManagement::curriculaFor($user($this->admin)));
+        $this->assertSame(['g4', 'amc'], PuzzleGameManagement::curriculaFor(null), 'a guest may open either');
+
+        $store = [];
+        foreach ([[$this->eve, 'pz_measurement'], [$this->dean, 'amc_compute']] as [$who, $skill]) {
+            try {
+                PuzzleGameManagement::start($who, $skill, $store, 1000.0);
+                $this->fail('not their grade\'s curriculum');
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('your grade', $e->getMessage());
+            }
+        }
+        PuzzleGameManagement::start($this->admin, 'amc_compute', $store, 1000.0);
+        PuzzleGameManagement::start($this->admin, 'pz_measurement', $store, 1000.0);
+        PuzzleGameManagement::start(null, 'amc_two_events', $store, 1000.0);
+
+        // A teacher of a class is not a student: any curriculum.
+        $class = ClassManagement::create($this->admin, 'Harbor School');
+        ClassManagement::move($this->admin, $this->dean->id, $class, true);
+        $this->assertSame(['g4', 'amc'], PuzzleGameManagement::curriculaFor($user($this->dean)));
+        PuzzleGameManagement::start($this->dean, 'amc_compute', $store, 1000.0);
+    }
+
+    public function testThePagesAreOfTheViewersCurriculum(): void
+    {
+        // An 8th grader: AMC 8–10, in stages, with lessons; nothing of the grade 4 game, and no way to switch.
+        $map = PuzzleGameUI::gameHtml('/eve', $this->eve->id);
+        $this->assertStringContainsString('<b>AMC 8–10.</b>', $map);
+        $this->assertStringContainsString('Stage 1: Foundations', $map);
+        $this->assertStringContainsString('Stage 2: Core', $map);
+        $this->assertStringContainsString('href="/eve/puzzle-game/?level=1">Start</a>', $map);
+        $this->assertStringContainsString('href="/eve/puzzle-game/learn/?skill=amc_compute">Learn this skill</a>', $map);
+        $this->assertStringContainsString('Mixed set: Foundations', $map);
+        $this->assertStringNotContainsString('Venn diagrams', $map);
+        $this->assertStringNotContainsString('pg-sets', $map);
+        $this->assertSame(count(AmcSkills::SKILLS) - 3, substr_count($map, 'Not open yet'));
+        $this->assertStringContainsString('<b>AMC 8–10.</b>', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 0, 'g4'), 'asking for another grade\'s changes nothing');
+        $this->assertStringContainsString('<b>Grade 4 puzzles.</b>', PuzzleGameUI::gameHtml('/dean', $this->dean->id, 0, 'amc'));
+
+        $level = PuzzleGameUI::gameHtml('/eve', $this->eve->id, 1);
+        $this->assertStringContainsString('<h1>Level 1: Clever computation</h1>', $level);
+        $this->assertStringContainsString('data-skill="amc_compute"', $level);
+        $this->assertStringContainsString('Learn this skill first', $level);
+        $this->assertStringContainsString('data-pg-choices hidden', $level);
+        $mixed = PuzzleGameUI::gameHtml('/eve', $this->eve->id, 14);
+        $this->assertStringContainsString('<h1>Level 14: Mixed set: Foundations</h1>', $mixed);
+        $this->assertStringContainsString('five answers to choose from', $mixed);
+        $this->assertStringNotContainsString('Learn this skill', $mixed);
+        $this->assertStringContainsString('is not open yet', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 3));
+
+        $lesson = PuzzleGameUI::learnHtml('/eve', 'amc_divisors', $this->eve->id);
+        $this->assertStringContainsString('<h1>Counting divisors</h1>', $lesson);
+        $this->assertStringContainsString('Example 1: How many positive divisors does 360 have?', $lesson);
+        $this->assertStringNotContainsString('Play this level', $lesson);            // not reached yet
+        $this->assertStringContainsString('Play this level', PuzzleGameUI::learnHtml('/eve', 'amc_compute', $this->eve->id));
+        $this->assertStringContainsString('no lesson by that name', PuzzleGameUI::learnHtml('/dean', 'amc_compute', $this->dean->id), 'not a 4th grader\'s');
+        $this->assertStringContainsString('no lesson by that name', PuzzleGameUI::learnHtml('/eve', 'amc_mixed_1', $this->eve->id));
+
+        $result = $this->play($this->eve, 'amc_compute', 200.0);
+        $html = PuzzleGameUI::resultHtml('/eve', $result, $this->eve->id);
+        $this->assertStringContainsString('Level 1: Clever computation', $html);
+        $this->assertStringContainsString('href="/eve/puzzle-game/?level=2">Next level: Fractions</a>', $html);
+        $this->assertStringContainsString('<h1>Puzzle Levels</h1>', PuzzleGameUI::boardHtml('/eve', $this->eve->id));
+        $this->assertStringContainsString('Clever computation', PuzzleGameUI::boardHtml('/eve', $this->eve->id));
+        $this->assertStringNotContainsString('Clever computation', PuzzleGameUI::boardHtml('/dean', $this->dean->id));
+
+        // An admin (grade 4 by default) sees their own first, can switch, and links then carry the curriculum.
+        $own = PuzzleGameUI::gameHtml('', $this->admin->id);
+        $this->assertStringContainsString('<b>Grade 4 puzzles.</b>', $own);
+        $this->assertStringContainsString('href="/puzzle-game/?set=amc">AMC 8–10</a>', $own);
+        $other = PuzzleGameUI::gameHtml('', $this->admin->id, 0, 'amc');
+        $this->assertStringContainsString('<b>AMC 8–10.</b>', $other);
+        $this->assertStringContainsString('href="/puzzle-game/?set=amc&amp;level=1">Start</a>', $other);
+        $this->assertStringContainsString('href="/puzzle-game/" aria-current', str_replace('href="/puzzle-game/">Grade 4 puzzles', 'href="/puzzle-game/" aria-current', $other));
+
+        // A guest chooses, and every level is open.
+        $guest = PuzzleGameUI::gameHtml('', 0, 0, 'amc');
+        $this->assertStringContainsString('without signing in', $guest);
+        $this->assertSame(count(AmcSkills::SKILLS), substr_count($guest, '>Play</a>'));
+        $this->assertStringContainsString('<h1>Level 30: ', PuzzleGameUI::gameHtml('', 0, 30, 'amc'));
+        $this->assertStringContainsString('Play this level', PuzzleGameUI::learnHtml('', 'amc_divisors', 0));
+
+        $this->assertSame('/eve/puzzle-game/?set=amc&level=3', SiteResolver::puzzleGameUrl('/eve', 3, 'amc'));
+        $this->assertSame('/eve/puzzle-game/levels/?set=amc', SiteResolver::puzzleGameLevelsUrl('/eve', 0, 'amc'));
+        $this->assertSame('/eve/puzzle-game/learn/?skill=amc_compute', SiteResolver::puzzleGameLearnUrl('/eve', 'amc_compute'));
+    }
+}

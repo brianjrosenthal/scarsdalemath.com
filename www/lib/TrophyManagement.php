@@ -93,6 +93,11 @@ final class TrophyManagement {
         'pzgame_clean' => ['title' => 'Sharp Eyes',      'how' => 'Finish a Puzzle Game level with no wrong answers',       'counts' => 'pzgame_clean_levels', 'needs' => 1,  'icon' => 'rosette'],
         'pzgame_10'    => ['title' => 'Halfway Hero',    'how' => 'Finish 10 levels of the Puzzle Game',                    'counts' => 'pzgame_levels',       'needs' => 10, 'icon' => 'cup'],
         'pzgame_all'   => ['title' => 'Puzzle Champion', 'how' => 'Finish every level of the Puzzle Game',                  'counts' => 'pzgame_levels',       'needs' => 0,  'icon' => 'crown'],
+        // The Puzzle Game's AMC 8–10 curriculum: the first level, each stage, and all of it.
+        'amc_first'   => ['title' => 'Contest Rookie',   'how' => 'Finish a level of AMC 8–10',                 'counts' => 'amc_levels',  'needs' => 1, 'icon' => 'star'],
+        'amc_stage_1' => ['title' => 'Solid Foundations', 'how' => 'Finish every Foundations level of AMC 8–10', 'counts' => 'amc_stage_1', 'needs' => 0, 'icon' => 'medal'],
+        'amc_stage_2' => ['title' => 'Core Strength',    'how' => 'Finish every Core level of AMC 8–10',        'counts' => 'amc_stage_2', 'needs' => 0, 'icon' => 'cup'],
+        'amc_all'     => ['title' => 'Contest Ready',    'how' => 'Finish every level of AMC 8–10',             'counts' => 'amc_levels',  'needs' => 0, 'icon' => 'crown'],
     ];
 
     /**

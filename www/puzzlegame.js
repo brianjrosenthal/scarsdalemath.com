@@ -28,6 +28,7 @@ function setupPuzzleGame(root) {
   var input = root.querySelector('[data-pg-input]');
   var answerButton = answerRow.querySelector('button');
   var feedback = root.querySelector('[data-pg-feedback]');
+  var choicesEl = root.querySelector('[data-pg-choices]');      // five answers to pick from, when the puzzle has them
   var nextRow = root.querySelector('[data-pg-next-row]');
   var nextButton = root.querySelector('[data-pg-next]');
   var countEl = root.querySelector('[data-pg-count]');
@@ -69,15 +70,39 @@ function setupPuzzleGame(root) {
     feedback.className = 'lt-feedback' + (kind ? ' ' + kind : '');
   }
 
-  function showPuzzle(prompt, keepFeedback) {
-    promptEl.textContent = prompt;
+  // puzzle: {prompt, choices?: [five answers as shown], tries}
+  function showPuzzle(puzzle, keepFeedback) {
+    promptEl.textContent = puzzle.prompt;
     if (!keepFeedback) say('', '');
-    answerRow.hidden = false;
     nextRow.hidden = true;
-    input.value = '';
-    input.focus();
+    var choices = puzzle.choices || null;
+    round.choosing = !!choices;
+    answerRow.hidden = !!choices;
+    if (choicesEl) {
+      choicesEl.hidden = !choices;
+      choicesEl.innerHTML = '';
+      (choices || []).forEach(function (text, i) {
+        var letter = String.fromCharCode(65 + i);
+        var button = document.createElement('button');
+        button.type = 'button';
+        var tag = document.createElement('small');
+        tag.textContent = '(' + letter + ')';
+        button.appendChild(tag);
+        button.appendChild(document.createTextNode(' ' + text));
+        button.addEventListener('click', function () { answer(letter); });
+        choicesEl.appendChild(button);
+      });
+    }
+    if (!choices) {
+      input.value = '';
+      input.focus();
+    }
     drawCount();
     drawClock();
+  }
+  function lockChoices(locked) {
+    if (!choicesEl) return;
+    Array.prototype.forEach.call(choicesEl.children, function (button) { button.disabled = locked; });
   }
 
   function endRound() {
@@ -91,10 +116,10 @@ function setupPuzzleGame(root) {
     post(root.getAttribute('data-start-url'), { skill: root.getAttribute('data-skill') }).then(function (reply) {
       if (!reply.ok) throw new Error(reply.message || 'That did not work. Please try again.');
       endRound();
-      round = { token: reply.token, right: 0, wrong: 0, startedAt: Date.now(), ticker: null, waiting: null, busy: false };
+      round = { token: reply.token, right: 0, wrong: 0, startedAt: Date.now(), ticker: null, waiting: null, busy: false, choosing: false };
       round.ticker = setInterval(drawClock, 100);
       show('play');
-      showPuzzle(reply.prompt, false);
+      showPuzzle(reply, false);
     }).catch(function (error) {
       show('intro');
       introError.textContent = friendly(error, 'That did not go through. Check your connection and try again.');
@@ -103,19 +128,21 @@ function setupPuzzleGame(root) {
     });
   }
 
-  function answer() {
+  // picked: the letter of the answer chosen, on a puzzle with choices; otherwise what is in the box is sent
+  function answer(picked) {
     if (!round || round.busy || round.waiting !== null) return;
-    var given = input.value.trim();
-    if (given === '') { input.focus(); return; }
+    var given = round.choosing ? (picked || '') : input.value.trim();
+    if (given === '') { if (!round.choosing) input.focus(); return; }
     round.busy = true;
     answerButton.disabled = true;
+    lockChoices(true);
     post(root.getAttribute('data-answer-url'), { token: round.token, answer: given, base: root.getAttribute('data-base') || '' }).then(function (reply) {
       if (!reply.ok) throw new Error(reply.message || 'That did not work.');
       round.right = reply.right;
       round.wrong = reply.wrong;
       if (reply.status === 'unread') {
-        say('Type a number, like 12, 4.5 or 3/4.', 'wrong');
-        input.select();
+        say(round.choosing ? 'Choose one of the answers.' : 'Type a number, like 12, 4.5 or 3/4.', 'wrong');
+        if (!round.choosing) input.select();
       } else if (reply.status === 'wrong') {
         say('Not that. +' + penaltyWords + '. ' + (reply.tries_left === 1 ? 'One try left.' : reply.tries_left + ' tries left.'), 'wrong');
         card.classList.remove('shake');
@@ -126,12 +153,13 @@ function setupPuzzleGame(root) {
       } else if (reply.status === 'out') {
         // Out of tries: the answer, and a button to go on to the puzzle that takes this one's place.
         say('Not that. +' + penaltyWords + '. The answer was ' + reply.answer + '.', 'wrong');
-        round.waiting = reply.prompt;
+        round.waiting = reply;
         answerRow.hidden = true;
+        if (choicesEl) choicesEl.hidden = true;
         nextRow.hidden = false;
         nextButton.focus();
       } else if (reply.status === 'right') {
-        showPuzzle(reply.prompt, false);
+        showPuzzle(reply, false);
         say('Correct!', 'right');
       } else if (reply.status === 'done') {
         endRound();
@@ -158,6 +186,7 @@ function setupPuzzleGame(root) {
     }).finally(function () {
       if (round) round.busy = false;
       answerButton.disabled = false;
+      lockChoices(false);
     });
   }
 
@@ -168,9 +197,9 @@ function setupPuzzleGame(root) {
   });
   nextButton.addEventListener('click', function () {
     if (!round || round.waiting === null) return;
-    var prompt = round.waiting;
+    var next = round.waiting;
     round.waiting = null;
-    showPuzzle(prompt, false);
+    showPuzzle(next, false);
   });
   root.querySelector('[data-pg-quit]').addEventListener('click', function () {
     endRound();

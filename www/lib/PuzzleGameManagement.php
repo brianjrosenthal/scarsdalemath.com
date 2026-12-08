@@ -25,6 +25,11 @@ require_once __DIR__ . '/LightningManagement.php';
  * (board(), puzzleGameProgress()). There is no SQL here.
  *
  * A guest ($ctx null, nobody signed in) may play any level; nothing is saved.
+ *
+ * The game has a curriculum per stretch of grades (PuzzleGameSkills::CURRICULA).
+ * A student plays their own grade's; a teacher or an admin may open any
+ * (curriculaFor()). A puzzle with 'choices' (an AMC mixed set) is answered
+ * by its letter and gets one try, not three.
  */
 final class PuzzleGameManagement {
 
@@ -41,17 +46,50 @@ final class PuzzleGameManagement {
     private const STORE_KEY = 'puzzle_game_round';
 
     /**
+     * The curricula a person may open, their own grade's first: a student
+     * only that one; a teacher, an admin and a guest ($user null) all of them.
+     * @param ?array $user a users row
+     * @return string[] curriculum ids
+     */
+    public static function curriculaFor(?array $user): array {
+        require_once __DIR__ . '/UserManagement.php';
+        require_once __DIR__ . '/ClassManagement.php';
+        $all = array_keys(PuzzleGameSkills::CURRICULA);
+        if ($user === null) {
+            return $all;
+        }
+        $own = PuzzleGameSkills::curriculumForGrade(UserManagement::gradeOf($user));
+        if (empty($user['is_admin']) && !ClassManagement::isTeacher((int)$user['id'])) {
+            return [$own];
+        }
+        return array_values(array_unique(array_merge([$own], $all)));
+    }
+
+    /** What the browser is told about the puzzle now showing: its words, its choices if it has them, and how many tries it gets. Never its answer. */
+    private static function shown(array $puzzle): array {
+        return ['prompt' => $puzzle['prompt'], 'tries' => (int)($puzzle['tries'] ?? PuzzleGameSkills::TRIES)]
+             + (isset($puzzle['choices']) ? ['choices' => array_values($puzzle['choices'])] : []);
+    }
+
+    /**
      * Start a level, and remember it in $store (the session). A new round replaces one under way.
      * @param ?UserContext $ctx null for a guest; someone signed in must have reached the level
-     * @return array{token:string,skill:string,prompt:string,right:int,goal:int,tries:int}
+     * @return array{token:string,skill:string,prompt:string,choices?:string[],right:int,goal:int,tries:int}
      * @throws InvalidArgumentException when it cannot be played (the message says why)
      */
     public static function start(?UserContext $ctx, string $skill, array &$store, ?float $now = null): array {
         if (!PuzzleGameSkills::isSkill($skill)) {
             throw new InvalidArgumentException('There is no level by that name.');
         }
-        if ($ctx !== null && !LightningManagement::puzzleGameProgress($ctx->id)['levels'][PuzzleGameSkills::levelOf($skill) - 1]['open']) {
-            throw new InvalidArgumentException('That level is not open yet.');
+        $curriculum = (string)PuzzleGameSkills::curriculumOf($skill);
+        if ($ctx !== null) {
+            require_once __DIR__ . '/UserManagement.php';
+            if (!in_array($curriculum, self::curriculaFor(UserManagement::findById($ctx->id)), true)) {
+                throw new InvalidArgumentException('That level is not part of your grade\'s puzzles.');
+            }
+            if (!LightningManagement::puzzleGameProgress($ctx->id, $curriculum)['levels'][PuzzleGameSkills::levelOf($skill) - 1]['open']) {
+                throw new InvalidArgumentException('That level is not open yet.');
+            }
         }
         $seen = [];
         $round = [
@@ -67,18 +105,16 @@ final class PuzzleGameManagement {
             'seen' => $seen,
         ];
         $store[self::STORE_KEY] = $round;
-        return [
-            'token' => $round['token'], 'skill' => $skill, 'prompt' => $round['puzzle']['prompt'],
-            'right' => 0, 'goal' => PuzzleGameSkills::ROUND_GOAL, 'tries' => PuzzleGameSkills::TRIES,
-        ];
+        return ['token' => $round['token'], 'skill' => $skill] + self::shown($round['puzzle']) + ['right' => 0, 'goal' => PuzzleGameSkills::ROUND_GOAL];
     }
 
     /**
      * Check an answer to the puzzle now showing. 'status' says what happened:
-     *   'unread' what was typed is not a number: nothing counted, try again
+     *   'unread' what was typed is not a number (or not one of the choices): nothing counted, try again
      *   'wrong'  not it: a penalty, and 'tries_left' more tries at the same puzzle
-     *   'out'    not it, and that was the last try: 'answer' is the answer, and 'prompt' the puzzle that takes its place
-     *   'right'  solved: 'prompt' is the next puzzle
+     *   'out'    not it, and that was the last try: 'answer' is the answer, and 'prompt' (with 'choices' and 'tries',
+     *            as start() gives them) the puzzle that takes its place
+     *   'right'  solved: 'prompt' (and so on) is the next puzzle
      *   'done'   solved, and that was the last one needed: the level is over, with the keys of 'result' below
      * Always there: 'right' (solved so far) and 'wrong' (wrong answers so far).
      * When done, 'result' is what the level came to: skills, time_ms, elapsed_ms, wrong, guest, and
@@ -99,16 +135,17 @@ final class PuzzleGameManagement {
         $skill = (string)$round['skill'];
         $state = static fn(array $r): array => ['right' => (int)$r['right'], 'wrong' => (int)$r['wrong']];
 
-        if (PuzzleGameSkills::normalize($given) === '') {
+        $tries = (int)($round['puzzle']['tries'] ?? PuzzleGameSkills::TRIES);
+        if (PuzzleGameSkills::read($round['puzzle'], $given) === '') {
             return ['status' => 'unread'] + $state($round);
         }
 
         if (!PuzzleGameSkills::isRight($round['puzzle'], $given)) {
             $round['wrong']++;
             $round['tries']++;
-            if ($round['tries'] < PuzzleGameSkills::TRIES) {
+            if ($round['tries'] < $tries) {
                 $store[self::STORE_KEY] = $round;
-                return ['status' => 'wrong', 'tries_left' => PuzzleGameSkills::TRIES - $round['tries']] + $state($round);
+                return ['status' => 'wrong', 'tries_left' => $tries - $round['tries']] + $state($round);
             }
             // Out of tries: show the answer, and put another puzzle in its place.
             $answer = (string)$round['puzzle']['show'];
@@ -120,7 +157,7 @@ final class PuzzleGameManagement {
             $round['dealt']++;
             $round['puzzle'] = PuzzleGameSkills::unseenPuzzle($skill, $round['seen']);
             $store[self::STORE_KEY] = $round;
-            return ['status' => 'out', 'answer' => $answer, 'prompt' => $round['puzzle']['prompt']] + $state($round);
+            return ['status' => 'out', 'answer' => $answer] + self::shown($round['puzzle']) + $state($round);
         }
 
         $round['right']++;
@@ -129,7 +166,7 @@ final class PuzzleGameManagement {
             $round['dealt']++;
             $round['puzzle'] = PuzzleGameSkills::unseenPuzzle($skill, $round['seen']);
             $store[self::STORE_KEY] = $round;
-            return ['status' => 'right', 'prompt' => $round['puzzle']['prompt']] + $state($round);
+            return ['status' => 'right'] + self::shown($round['puzzle']) + $state($round);
         }
 
         // The last one needed.

@@ -301,14 +301,24 @@ final class SiteResolver {
 
     // The Puzzle Game: a level per kind of puzzle, the same pages inside every site.
 
-    /** The Puzzle Game: its page of levels, or with $level that level, ready to play. */
-    public static function puzzleGameUrl(string $basePath, int $level = 0): string {
-        return $basePath . '/puzzle-game/' . ($level > 0 ? '?level=' . $level : '');
+    /**
+     * The Puzzle Game: its page of levels, or with $level that level, ready to play.
+     * $set names a curriculum (PuzzleGameSkills::CURRICULA); '' is the viewer's own grade's.
+     */
+    public static function puzzleGameUrl(string $basePath, int $level = 0, string $set = ''): string {
+        $query = http_build_query(array_filter(['set' => $set, 'level' => $level > 0 ? $level : null]));
+        return $basePath . '/puzzle-game/' . ($query !== '' ? '?' . $query : '');
     }
 
-    /** The "Puzzle Levels" leaderboard: the best times for each level, or with $level that level's whole board. */
-    public static function puzzleGameLevelsUrl(string $basePath, int $level = 0): string {
-        return $basePath . '/puzzle-game/levels/' . ($level > 0 ? '?level=' . $level : '');
+    /** The "Puzzle Levels" leaderboard: the best times for each level, or with $level that level's whole board. $set as for puzzleGameUrl(). */
+    public static function puzzleGameLevelsUrl(string $basePath, int $level = 0, string $set = ''): string {
+        $query = http_build_query(array_filter(['set' => $set, 'level' => $level > 0 ? $level : null]));
+        return $basePath . '/puzzle-game/levels/' . ($query !== '' ? '?' . $query : '');
+    }
+
+    /** The page that teaches one level of the Puzzle Game (the AMC 8–10 levels have one). */
+    public static function puzzleGameLearnUrl(string $basePath, string $skill): string {
+        return $basePath . '/puzzle-game/learn/?skill=' . rawurlencode($skill);
     }
 
     // Algebra: a game of levels like the Lightning Skills Game, the same pages inside every site.
@@ -351,7 +361,7 @@ final class SiteResolver {
      *   'lightning/game' | 'lightning/levels' | 'lightning/leaderboard' | 'lightning/history' | 'lightning/learn' | 'lightning/worksheet'
      *                     -> ['page' => 'lightning_game' | 'lightning_levels' | 'lightning_leaderboard' | 'lightning_history' | 'lightning_learn' | 'lightning_worksheet' | 'lightning_trophies']
      *   'algebra' | 'algebra/learn' | 'algebra/levels' | 'algebra/worksheet' -> ['page' => 'algebra' | 'algebra_learn' | 'algebra_levels' | 'algebra_worksheet']  (Algebra, the same on every site)
-     *   'puzzle-game' | 'puzzle-game/levels' -> ['page' => 'puzzle_game' | 'puzzle_game_levels']  (the Puzzle Game, the same on every site)
+     *   'puzzle-game' | 'puzzle-game/levels' | 'puzzle-game/learn' -> ['page' => 'puzzle_game' | 'puzzle_game_levels' | 'puzzle_game_learn']  (the Puzzle Game, the same on every site)
      * Null for anything else, so the router can 404.
      *
      * @return ?array{page:string,slug?:string}
@@ -377,8 +387,8 @@ final class SiteResolver {
                 if ($segments[0] === 'lightning' && in_array($segments[1], ['game', 'levels', 'leaderboard', 'history', 'learn', 'worksheet', 'trophies'], true)) {
                     return ['page' => 'lightning_' . $segments[1]];
                 }
-                if ($segments[0] === 'puzzle-game' && $segments[1] === 'levels') {
-                    return ['page' => 'puzzle_game_levels'];
+                if ($segments[0] === 'puzzle-game' && in_array($segments[1], ['levels', 'learn'], true)) {
+                    return ['page' => 'puzzle_game_' . $segments[1]];
                 }
                 if ($segments[0] === 'algebra' && in_array($segments[1], ['learn', 'levels', 'worksheet'], true)) {
                     return ['page' => 'algebra_' . $segments[1]];

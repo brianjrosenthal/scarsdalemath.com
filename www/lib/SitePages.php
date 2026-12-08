@@ -50,7 +50,7 @@ final class SitePages {
                     header('Location: ' . SiteResolver::lightningGameUrl(''));
                     return;
                 }
-                if (!current_user() && !in_array($sharedPage, ['lightning_game', 'algebra', 'algebra_learn', 'puzzle_game'], true)) {
+                if (!current_user() && !in_array($sharedPage, ['lightning_game', 'algebra', 'algebra_learn', 'puzzle_game', 'puzzle_game_learn'], true)) {
                     header('Location: /login.php?next=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? '/' . trim((string)$resolved['path'], '/') . '/')));
                     return;
                 }
@@ -142,6 +142,7 @@ final class SitePages {
             case 'algebra_worksheet':
             case 'puzzle_game':
             case 'puzzle_game_levels':
+            case 'puzzle_game_learn':
                 $shared = self::sharedPage($route['page'], $basePath);
                 self::open($view, $shared['title'], $shared['path'], [], $shared['header'] ?? '');
                 echo $shared['html'];
@@ -167,7 +168,7 @@ final class SitePages {
         'leaderboard', 'puzzle_leaderboard', 'team_leaderboard',
         'lightning', 'lightning_game', 'lightning_levels', 'lightning_leaderboard', 'lightning_history', 'lightning_learn', 'lightning_worksheet', 'lightning_trophies',
         'algebra', 'algebra_learn', 'algebra_levels', 'algebra_worksheet',
-        'puzzle_game', 'puzzle_game_levels',
+        'puzzle_game', 'puzzle_game_levels', 'puzzle_game_learn',
     ];
 
     /**
@@ -220,11 +221,14 @@ final class SitePages {
                         'html' => AlgebraUI::learnHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '', $me)];
             case 'puzzle_game':
                 return ['title' => 'Puzzle Game', 'path' => '/puzzle-game/',
-                        'html' => PuzzleGameUI::gameHtml($basePath, $me, (int)($_GET['level'] ?? 0)),
+                        'html' => PuzzleGameUI::gameHtml($basePath, $me, (int)($_GET['level'] ?? 0), is_string($_GET['set'] ?? null) ? $_GET['set'] : ''),
                         'header' => $me > 0 ? SiteUI::trophyStripHtml(TrophyManagement::shelfFor($me), SiteResolver::lightningTrophiesUrl($basePath)) : ''];
             case 'puzzle_game_levels':
                 return ['title' => 'Puzzle Levels', 'path' => '/puzzle-game/levels/',
-                        'html' => PuzzleGameUI::boardHtml($basePath, $me, SiteUI::leaderboardTabsHtml($basePath, 'puzzle_game'), (int)($_GET['level'] ?? 0))];
+                        'html' => PuzzleGameUI::boardHtml($basePath, $me, SiteUI::leaderboardTabsHtml($basePath, 'puzzle_game'), (int)($_GET['level'] ?? 0), is_string($_GET['set'] ?? null) ? $_GET['set'] : '')];
+            case 'puzzle_game_learn':
+                return ['title' => 'Learn a puzzle skill', 'path' => '/puzzle-game/learn/',
+                        'html' => PuzzleGameUI::learnHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '', $me)];
             case 'algebra_worksheet':
                 return ['title' => 'Algebra worksheet', 'path' => '/algebra/worksheet/',
                         'html' => AlgebraUI::worksheetFormHtml($basePath, is_string($_GET['skill'] ?? null) ? $_GET['skill'] : '')];

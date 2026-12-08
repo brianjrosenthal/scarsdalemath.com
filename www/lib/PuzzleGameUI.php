@@ -5,6 +5,8 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/ApplicationUI.php';
 require_once __DIR__ . '/SiteResolver.php';
 require_once __DIR__ . '/PuzzleGameSkills.php';
+require_once __DIR__ . '/AmcSkills.php';
+require_once __DIR__ . '/AmcLessons.php';
 require_once __DIR__ . '/PuzzleGameManagement.php';
 require_once __DIR__ . '/LightningManagement.php';
 require_once __DIR__ . '/LightningUI.php';
@@ -17,6 +19,12 @@ require_once __DIR__ . '/LightningUI.php';
  * level is finished. $basePath is the site's base path, for building links.
  * A guest (nobody signed in, $userId 0) may play any level; nothing of
  * theirs is saved.
+ *
+ * The game has a curriculum per stretch of grades (PuzzleGameSkills::CURRICULA).
+ * Each page is of one curriculum, $set: the viewer's own grade's unless they
+ * ask for another they may open (PuzzleGameManagement::curriculaFor(): a
+ * teacher, an admin or a guest). A link names its curriculum (?set=) only
+ * when it is not the viewer's own.
  */
 final class PuzzleGameUI {
 
@@ -24,11 +32,31 @@ final class PuzzleGameUI {
         return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8');
     }
 
+    /** The curricula the viewer may open, their own first. */
+    private static function allowed(int $userId): array {
+        return PuzzleGameManagement::curriculaFor($userId > 0 ? UserManagement::findById($userId) : null);
+    }
+
+    /** The curriculum a page is of: the one asked for if the viewer may open it, else their own. */
+    public static function setFor(int $userId, string $asked = ''): string {
+        $allowed = self::allowed($userId);
+        return in_array($asked, $allowed, true) ? $asked : $allowed[0];
+    }
+
+    /** What to put in a link for $set: '' when it is the viewer's own curriculum (the link then needs no ?set=). */
+    private static function param(int $userId, string $set): string {
+        return $set === self::allowed($userId)[0] ? '' : $set;
+    }
+
+    private static function gameUrl(string $basePath, int $userId, string $set, int $level = 0): string {
+        return SiteResolver::puzzleGameUrl($basePath, $level, self::param($userId, $set));
+    }
+
     /** "Levels | Leaderboard", under the heading of every Puzzle Game page. */
-    private static function navHtml(string $basePath, string $current): string {
+    private static function navHtml(string $basePath, int $userId, string $set, string $current): string {
         $links = [
-            'levels' => ['Levels', SiteResolver::puzzleGameUrl($basePath)],
-            'leaderboard' => ['Leaderboard', SiteResolver::puzzleGameLevelsUrl($basePath)],
+            'levels' => ['Levels', self::gameUrl($basePath, $userId, $set)],
+            'leaderboard' => ['Leaderboard', SiteResolver::puzzleGameLevelsUrl($basePath, 0, self::param($userId, $set))],
         ];
         $html = '<nav class="lb-tabs" aria-label="Puzzle Game">';
         foreach ($links as $key => [$label, $url]) {
@@ -37,99 +65,156 @@ final class PuzzleGameUI {
         return $html . '</nav>';
     }
 
-    private static function guestNoticeHtml(string $basePath, int $level = 0): string {
+    /** For someone who may open more than one curriculum: which one this is, and links to the others. '' for a student. */
+    private static function curriculumTabsHtml(string $basePath, int $userId, string $set, bool $board = false): string {
+        $allowed = self::allowed($userId);
+        if (count($allowed) < 2) {
+            return '';
+        }
+        $html = '<p class="pg-sets">';
+        foreach (array_keys(PuzzleGameSkills::CURRICULA) as $id) {
+            if (!in_array($id, $allowed, true)) {
+                continue;
+            }
+            $url = $board ? SiteResolver::puzzleGameLevelsUrl($basePath, 0, self::param($userId, $id)) : self::gameUrl($basePath, $userId, $id);
+            $html .= '<a href="' . self::h($url) . '"' . ($id === $set ? ' aria-current="page"' : '') . '>' . self::h(PuzzleGameSkills::CURRICULA[$id]['title']) . '</a>';
+        }
+        return $html . '</p>';
+    }
+
+    private static function guestNoticeHtml(string $basePath, string $set, int $level = 0): string {
         return '<p class="notice">You are playing without signing in, so your times are not saved. '
-             . '<a href="/login.php?next=' . self::h(urlencode(SiteResolver::puzzleGameUrl($basePath, $level))) . '">Sign in</a>'
+             . '<a href="/login.php?next=' . self::h(urlencode(self::gameUrl($basePath, 0, $set, $level))) . '">Sign in</a>'
              . ' to keep your times and get on the leaderboard.</p>';
     }
 
     private static function title(string $skill): string {
-        return self::h(PuzzleGameSkills::SKILLS[$skill]['title']);
+        return self::h(PuzzleGameSkills::info($skill)['title'] ?? '');
     }
 
-    /** "Solve 5 puzzles. You get 3 tries at each one, and every wrong answer adds 1 minute..." */
-    private static function rulesHtml(): string {
+    /** "Solve 5 puzzles. You get 3 tries at each one, and every wrong answer adds 1 minute..." For a mixed set: one try, five choices. */
+    private static function rulesHtml(bool $mixed = false): string {
+        $minute = intdiv(PuzzleGameManagement::WRONG_PENALTY_MS, 60000);
+        if ($mixed) {
+            return 'Solve ' . PuzzleGameSkills::ROUND_GOAL . ' problems against the clock. Each has five answers to choose from, and you get one try: a wrong answer adds '
+                 . $minute . ' minute, shows you the right one, and gives you a different problem instead.';
+        }
         return 'Solve ' . PuzzleGameSkills::ROUND_GOAL . ' puzzles against the clock. You get ' . PuzzleGameSkills::TRIES
-             . ' tries at each one, and every wrong answer adds ' . intdiv(PuzzleGameManagement::WRONG_PENALTY_MS, 60000) . ' minute. After '
+             . ' tries at each one, and every wrong answer adds ' . $minute . ' minute. After '
              . PuzzleGameSkills::TRIES . ' wrong answers you are shown the answer and get a different puzzle instead.';
+    }
+
+    /** The viewer's progress in a curriculum; for a guest, every level open and nothing done. */
+    private static function progress(int $userId, string $set): array {
+        if ($userId > 0) {
+            return LightningManagement::puzzleGameProgress($userId, $set);
+        }
+        $levels = [];
+        foreach (PuzzleGameSkills::levels($set) as $i => $key) {
+            $levels[] = ['level' => $i + 1, 'skill' => $key, 'done' => false, 'open' => true, 'rounds' => 0, 'best_ms' => null];
+        }
+        return ['current' => 1, 'done' => 0, 'levels' => $levels];
     }
 
     // ---- the game ---------------------------------------------------------------
 
     /**
-     * The Puzzle Game. Without $level: where the person is, and every level
-     * with their best time and a way in (levels not reached yet are shut).
-     * With $level: that level, ready to play, if they have reached it.
+     * The Puzzle Game, for the curriculum $asked (or the viewer's own).
+     * Without $level: where the person is, and every level with their best
+     * time and a way in (levels not reached yet are shut). With $level: that
+     * level, ready to play, if they have reached it.
      */
-    public static function gameHtml(string $basePath, int $userId, int $level = 0): string {
+    public static function gameHtml(string $basePath, int $userId, int $level = 0, string $asked = ''): string {
         $guest = $userId <= 0;
-        if ($guest) {
-            // Every level is open to a guest.
-            $levels = [];
-            foreach (PuzzleGameSkills::levels() as $i => $key) {
-                $levels[] = ['level' => $i + 1, 'skill' => $key, 'done' => false, 'open' => true, 'rounds' => 0, 'best_ms' => null];
-            }
-            $progress = ['current' => 1, 'done' => 0, 'levels' => $levels];
-        } else {
-            $progress = LightningManagement::puzzleGameProgress($userId);
-            $levels = $progress['levels'];
-        }
+        $set = self::setFor($userId, $asked);
+        $curriculum = PuzzleGameSkills::CURRICULA[$set];
+        $staged = $set === 'amc';
+        $progress = self::progress($userId, $set);
+        $levels = $progress['levels'];
         $total = count($levels);
         $notice = '';
         if ($level > 0) {
             if ($level <= $total && $levels[$level - 1]['open']) {
-                return self::levelHtml($basePath, $levels[$level - 1], $total, $guest);
+                return self::levelHtml($basePath, $userId, $set, $levels[$level - 1], $total);
             }
             $notice = $level > $total ? '<p class="notice">There is no level ' . $level . '.</p>'
-                : '<p class="notice">Level ' . $level . ' opens when you have finished level ' . $progress['current'] . '.</p>';
+                : '<p class="notice">Level ' . $level . ' is not open yet. ' . ($staged
+                    ? 'Finish the levels before it in its stage, or pass the mixed set of the stage before.'
+                    : 'It opens when you have finished level ' . $progress['current'] . '.') . '</p>';
         }
 
-        $html = '<h1>Puzzle Game</h1>' . ($guest ? self::guestNoticeHtml($basePath) : self::navHtml($basePath, 'levels') . LightningUI::notSavedYetHtml()) . $notice
-              . '<p>' . $total . ' levels, each a different kind of puzzle. ' . self::rulesHtml()
-              . ($guest ? ' Start at the beginning, or play any level you like.' : ' Finish a level to open the next one.') . '</p>';
+        $html = '<h1>Puzzle Game</h1>' . ($guest ? self::guestNoticeHtml($basePath, $set) : self::navHtml($basePath, $userId, $set, 'levels') . LightningUI::notSavedYetHtml())
+              . self::curriculumTabsHtml($basePath, $userId, $set) . $notice
+              . '<p><b>' . self::h($curriculum['title']) . '.</b> ' . self::h($curriculum['about']) . ' ' . $total . ' levels. ' . self::rulesHtml() . '</p>'
+              . ($staged
+                    ? '<p>The levels come in stages. In a stage they open one after another. A stage ends with a mixed set, which you can try at any time: pass it and the next stage opens, so you can skip ahead if a stage is easy for you.</p>'
+                    : '<p>' . ($guest ? 'Start at the beginning, or play any level you like.' : 'Finish a level to open the next one.') . '</p>');
         if ($progress['current'] > $total) {
             $html .= '<div class="lt-level-card"><p class="lt-level-number">All ' . $total . ' levels done!</p>'
-                   . '<h2>You finished the Puzzle Game.</h2><p>Go back to any level below to beat your time.</p></div>';
+                   . '<h2>You finished ' . self::h($curriculum['title']) . '.</h2><p>Go back to any level below to beat your time.</p></div>';
         } else {
             $now = $levels[$progress['current'] - 1];
-            if ($progress['done'] >= $progress['current']) {      // levels done beyond this one: it was added after they passed here
+            if (!$staged && $progress['done'] >= $progress['current']) {      // levels done beyond this one: it was added after they passed here
                 $html .= '<p class="notice">New levels have been added. Level ' . $now['level'] . ' is the first one you have not done; the levels you already finished are still open below.</p>';
             }
-            $html .= '<div class="lt-level-card"><p class="lt-level-number">Level ' . $now['level'] . ' of ' . $total . '</p>'
+            $html .= '<div class="lt-level-card"><p class="lt-level-number">Level ' . $now['level'] . ' of ' . $total
+                   . ($staged ? ' · Stage ' . AmcSkills::SKILLS[$now['skill']]['stage'] . ': ' . self::h(AmcSkills::STAGES[AmcSkills::SKILLS[$now['skill']]['stage']][0]) : '') . '</p>'
                    . '<h2>' . self::title($now['skill']) . '</h2>'
-                   . '<p class="lt-start-row"><a class="big-button" href="' . self::h(SiteResolver::puzzleGameUrl($basePath, $now['level'])) . '">'
-                   . ($progress['done'] === 0 ? 'Start the Puzzle Game' : 'Play level ' . $now['level']) . '</a></p></div>';
+                   . '<p class="lt-start-row"><a class="big-button" href="' . self::h(self::gameUrl($basePath, $userId, $set, $now['level'])) . '">'
+                   . ($progress['done'] === 0 ? 'Start' : 'Play level ' . $now['level']) . '</a>'
+                   . (AmcLessons::hasLesson($now['skill']) ? '<a class="big-button plain" href="' . self::h(SiteResolver::puzzleGameLearnUrl($basePath, $now['skill'])) . '">Learn this skill</a>' : '')
+                   . '</p></div>';
         }
 
-        $html .= '<h2>All levels</h2><div class="lt-table-wrap"><table class="lt-table alg-levels"><thead><tr><th>Level</th><th>Kind of puzzle</th><th>Best time</th><th></th></tr></thead><tbody>';
+        // The levels: one table, or for a curriculum in stages one table per stage.
+        $groups = [];
         foreach ($levels as $l) {
-            $html .= '<tr' . ($l['open'] ? '' : ' class="alg-shut"') . '><td>' . $l['level'] . '</td><td>' . self::title($l['skill']) . '</td><td>'
-                   . ($l['best_ms'] !== null ? '<b>' . LightningUI::timeLabel($l['best_ms']) . '</b>'
-                        : ($l['done'] ? '<span class="small">none since the boards were emptied</span>' : ''))
-                   . '</td><td>'
-                   . ($l['open'] ? '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath, $l['level'])) . '">' . ($l['done'] ? 'Play again' : 'Play') . '</a>' : '<span class="small">Not open yet</span>')
-                   . '</td></tr>';
+            $groups[$staged ? AmcSkills::SKILLS[$l['skill']]['stage'] : 0][] = $l;
         }
-        return $html . '</tbody></table></div>';
+        foreach ($groups as $stage => $rows) {
+            $html .= $staged
+                ? '<h2>Stage ' . $stage . ': ' . self::h(AmcSkills::STAGES[$stage][0]) . ' <small class="pg-pitch">' . self::h(AmcSkills::STAGES[$stage][1]) . '</small></h2>'
+                : '<h2>All levels</h2>';
+            $html .= '<div class="lt-table-wrap"><table class="lt-table alg-levels"><thead><tr><th>Level</th><th>' . ($staged ? 'Skill' : 'Kind of puzzle') . '</th><th>Best time</th><th></th></tr></thead><tbody>';
+            foreach ($rows as $l) {
+                $mixed = $staged && !empty(AmcSkills::SKILLS[$l['skill']]['mixed']);
+                $html .= '<tr class="' . ($l['open'] ? '' : 'alg-shut') . ($mixed ? ' pg-mixed' : '') . '"><td>' . $l['level'] . '</td><td>' . self::title($l['skill'])
+                       . ($staged && !$mixed ? ' <span class="small">' . self::h(AmcSkills::CATEGORIES[AmcSkills::SKILLS[$l['skill']]['cat']]) . '</span>' : '') . '</td><td>'
+                       . ($l['best_ms'] !== null ? '<b>' . LightningUI::timeLabel($l['best_ms']) . '</b>'
+                            : ($l['done'] ? '<span class="small">none since the boards were emptied</span>' : ''))
+                       . '</td><td>'
+                       . ($l['open'] ? '<a href="' . self::h(self::gameUrl($basePath, $userId, $set, $l['level'])) . '">' . ($l['done'] ? 'Play again' : 'Play') . '</a>' : '<span class="small">Not open yet</span>')
+                       . '</td></tr>';
+            }
+            $html .= '</tbody></table></div>';
+        }
+        return $html;
     }
 
     /** One level, ready to play: what to know, the rules, and Start. $level is a row of puzzleGameProgress()['levels']. */
-    private static function levelHtml(string $basePath, array $level, int $total, bool $guest): string {
+    private static function levelHtml(string $basePath, int $userId, string $set, array $level, int $total): string {
+        $guest = $userId <= 0;
         $key = $level['skill'];
-        $skill = PuzzleGameSkills::SKILLS[$key];
-        return '<h1>Level ' . $level['level'] . ': ' . self::h($skill['title']) . '</h1>' . ($guest ? '' : self::navHtml($basePath, ''))
+        $skill = PuzzleGameSkills::info($key);
+        $mixed = !empty($skill['mixed']);
+        $learn = AmcLessons::hasLesson($key) ? SiteResolver::puzzleGameLearnUrl($basePath, $key) : '';
+        $all = self::gameUrl($basePath, $userId, $set);
+        return '<h1>Level ' . $level['level'] . ': ' . self::h($skill['title']) . '</h1>' . ($guest ? '' : self::navHtml($basePath, $userId, $set, ''))
              . '<div class="lt pg" data-puzzle-game data-start-url="/puzzlegame_start_eval.php" data-answer-url="/puzzlegame_answer_eval.php"'
              . ' data-csrf="' . self::h(csrf_token()) . '" data-base="' . self::h($basePath) . '" data-skill="' . self::h($key) . '"'
              . ' data-penalty="' . intdiv(PuzzleGameManagement::WRONG_PENALTY_MS, 1000) . '" data-goal="' . PuzzleGameSkills::ROUND_GOAL . '">'
              . '<noscript><p class="notice">The Puzzle Game needs JavaScript to be turned on.</p></noscript>'
-             . '<div class="lt-pick" data-pg-intro>' . ($guest ? self::guestNoticeHtml($basePath, $level['level']) : LightningUI::notSavedYetHtml())
+             . '<div class="lt-pick" data-pg-intro>' . ($guest ? self::guestNoticeHtml($basePath, $set, $level['level']) : LightningUI::notSavedYetHtml())
              . '<p class="lt-level-number">Level ' . $level['level'] . ' of ' . $total
+             . (isset($skill['stage']) ? ' · Stage ' . $skill['stage'] . ': ' . self::h(AmcSkills::STAGES[$skill['stage']][0]) : '')
              . ($level['best_ms'] !== null ? ' · Your best: <b>' . LightningUI::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
              . '<div class="lt-trick"><h2>What to know</h2><p>' . self::h($skill['trick']) . '</p></div>'
-             . '<p>' . self::rulesHtml() . ($level['done'] || $guest ? '' : ' Finish the level to open the next one.') . '</p>'
+             . '<p>' . self::rulesHtml($mixed)
+             . ($level['done'] || $guest ? '' : ($mixed ? ' Finish it to open the next stage.' : ' Finish the level to open the next one.')) . '</p>'
              . '<p>Have a pencil and paper ready.</p>'
              . '<p class="lt-start-row"><button type="button" class="big-button" data-pg-start>Start</button>'
-             . '<a class="big-button plain" href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">All levels</a></p>'
+             . ($learn !== '' ? '<a class="big-button plain" href="' . self::h($learn) . '">Learn this skill first</a>' : '')
+             . '<a class="big-button plain" href="' . self::h($all) . '">All levels</a></p>'
              . '<p class="lt-error" data-pg-error role="alert"></p></div>'
              . '<div class="lt-play" data-pg-play hidden>'
              . '<p class="lt-status"><span data-pg-count></span><span class="lt-clock" data-pg-clock>0.0 s</span></p>'
@@ -137,6 +222,8 @@ final class PuzzleGameUI {
              . '<p class="pg-prompt" data-pg-prompt></p>'
              . '<p class="lt-answer-row" data-pg-answer-row><input type="text" data-pg-input inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">'
              . '<button type="submit">Answer</button></p>'
+             // five answers to choose from, on a mixed set: puzzlegame.js fills this in
+             . '<div class="pg-choices" data-pg-choices hidden></div>'
              . '<p class="lt-feedback" data-pg-feedback role="status"></p>'
              . '<p class="lt-start-row pg-next" data-pg-next-row hidden><button type="button" class="big-button" data-pg-next>Next puzzle</button></p>'
              . '</form>'
@@ -153,8 +240,10 @@ final class PuzzleGameUI {
      */
     public static function resultHtml(string $basePath, array $result, int $userId): string {
         $key = (string)$result['skills'];
+        $set = (string)PuzzleGameSkills::curriculumOf($key);
         $number = PuzzleGameSkills::levelOf($key);
-        $levels = PuzzleGameSkills::levels();
+        $levels = PuzzleGameSkills::levels($set);
+        $mixed = !empty(PuzzleGameSkills::info($key)['mixed']);
         $wrong = (int)$result['wrong'];
         $minutes = intdiv($wrong * PuzzleGameManagement::WRONG_PENALTY_MS, 60000);
         $html = '<p class="lt-result-label">Level ' . $number . ': ' . self::title($key) . '</p>'
@@ -165,60 +254,90 @@ final class PuzzleGameUI {
         $guest = !empty($result['guest']);
         $nextOpen = false;
         if ($guest) {
-            $html .= self::guestNoticeHtml($basePath, $number);
+            $html .= self::guestNoticeHtml($basePath, $set, $number);
             $nextOpen = $number < count($levels);
         } elseif (empty($result['saved'])) {
             $html .= LightningUI::notSavedYetHtml();
         } else {
             $previous = $result['previous_best_ms'];
             if ($previous === null) {
-                $html .= '<p class="lt-best">Level ' . $number . ' complete!</p>';
+                $html .= '<p class="lt-best">Level ' . $number . ' complete!' . ($mixed && $number < count($levels) ? ' The next stage is open.' : '') . '</p>';
             } elseif (!empty($result['is_best'])) {
                 $html .= '<p class="lt-best">A new best! Your old best was ' . LightningUI::timeLabel((int)$previous) . '.</p>';
             } else {
                 $html .= '<p>Your best is still ' . LightningUI::timeLabel((int)$previous) . '.</p>';
             }
-            $nextOpen = $number < count($levels) && LightningManagement::puzzleGameProgress($userId)['levels'][$number]['open'];
+            $nextOpen = $number < count($levels) && LightningManagement::puzzleGameProgress($userId, $set)['levels'][$number]['open'];
         }
         if ($number === count($levels)) {
-            $html .= '<p class="lt-best">That was the last level' . ($guest || empty($result['saved']) ? '!' : '. You finished the Puzzle Game!') . '</p>';
+            $html .= '<p class="lt-best">That was the last level' . ($guest || empty($result['saved']) ? '!' : '. You finished ' . self::h(PuzzleGameSkills::CURRICULA[$set]['title']) . '!') . '</p>';
         }
         $next = $nextOpen
-            ? '<a class="big-button" href="' . self::h(SiteResolver::puzzleGameUrl($basePath, $number + 1)) . '">Next level: ' . self::title($levels[$number]) . '</a>'
+            ? '<a class="big-button" href="' . self::h(self::gameUrl($basePath, $userId, $set, $number + 1)) . '">Next level: ' . self::title($levels[$number]) . '</a>'
             : '';
         return $html . '<p class="lt-start-row">' . $next
              . '<button type="button" class="big-button' . ($next !== '' ? ' plain' : '') . '" data-pg-again>Repeat level</button>'
-             . '<a class="big-button plain" href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">All levels</a></p>';
+             . '<a class="big-button plain" href="' . self::h(self::gameUrl($basePath, $userId, $set)) . '">All levels</a></p>';
+    }
+
+    // ---- learning a level ---------------------------------------------------------
+
+    /** The page that teaches one level (the AMC 8–10 levels have one): what to know, and worked examples. */
+    public static function learnHtml(string $basePath, string $skill, int $userId = 0): string {
+        $about = PuzzleGameSkills::info($skill);
+        $set = (string)PuzzleGameSkills::curriculumOf($skill);
+        if ($about === null || !AmcLessons::hasLesson($skill) || !in_array($set, self::allowed($userId), true)) {
+            return '<h1>Puzzle Game</h1><p class="empty">There is no lesson by that name.</p>'
+                 . '<p><a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">See all the levels</a></p>';
+        }
+        $level = PuzzleGameSkills::levelOf($skill);
+        $html = '<h1>' . self::h($about['title']) . '</h1>' . ($userId > 0 ? self::navHtml($basePath, $userId, $set, '') : '')
+              . '<p class="lt-level-number">Level ' . $level . ' · Stage ' . $about['stage'] . ': ' . self::h(AmcSkills::STAGES[$about['stage']][0]) . '</p>'
+              . '<section class="lt-lesson"><div class="lt-trick"><h2>What to know</h2><p>' . self::h($about['trick']) . '</p></div>';
+        foreach (AmcLessons::examplesFor($skill) as $n => $example) {
+            $html .= '<h3>Example ' . ($n + 1) . ': ' . self::h($example['question']) . '</h3><div class="lt-example">';
+            foreach ($example['steps'] as $step) {
+                $html .= '<p>' . self::h($step) . '</p>';
+            }
+            $html .= '<p class="lt-example-answer">' . self::h($example['answer']) . '</p></div>';
+        }
+        // A level still shut would be a dead end, so then the way on is back to the levels.
+        $open = self::progress($userId, $set)['levels'][$level - 1]['open'];
+        return $html . '</section><p class="lt-start-row">'
+             . ($open ? '<a class="big-button" href="' . self::h(self::gameUrl($basePath, $userId, $set, $level)) . '">Play this level</a>' : '')
+             . '<a class="big-button' . ($open ? ' plain' : '') . '" href="' . self::h(self::gameUrl($basePath, $userId, $set)) . '">All levels</a></p>';
     }
 
     // ---- the boards ---------------------------------------------------------------
 
     /**
-     * The "Puzzle Levels" leaderboard: every level with its top three; with $level, that level's top ten.
+     * The "Puzzle Levels" leaderboard of one curriculum: every level with its top three; with $level, that level's top ten.
      * $tabsHtml is the row of leaderboard tabs this page sits in (SiteUI).
      */
-    public static function boardHtml(string $basePath, int $viewerId, string $tabsHtml = '', int $level = 0): string {
-        $levels = PuzzleGameSkills::levels();
-        $html = '<h1>Puzzle Levels</h1>' . $tabsHtml . LightningUI::notSavedYetHtml();
+    public static function boardHtml(string $basePath, int $viewerId, string $tabsHtml = '', int $level = 0, string $asked = ''): string {
+        $set = self::setFor($viewerId, $asked);
+        $param = self::param($viewerId, $set);
+        $levels = PuzzleGameSkills::levels($set);
+        $html = '<h1>Puzzle Levels</h1>' . $tabsHtml . LightningUI::notSavedYetHtml() . self::curriculumTabsHtml($basePath, $viewerId, $set, true);
         $minute = intdiv(PuzzleGameManagement::WRONG_PENALTY_MS, 60000);
 
         if ($level >= 1 && $level <= count($levels)) {
             $key = $levels[$level - 1];
             $rows = LightningManagement::board($key, 10);
-            $mayPlay = LightningManagement::puzzleGameProgress($viewerId)['levels'][$level - 1]['open'];
+            $mayPlay = LightningManagement::puzzleGameProgress($viewerId, $set)['levels'][$level - 1]['open'];
             return $html . '<h2>Level ' . $level . ': ' . self::title($key) . '</h2>'
                  . ($rows === [] ? '<p class="empty">Nobody has a time for this level yet. Be the first!</p>' : LightningUI::boardRowsHtml($rows, $basePath, $viewerId, true))
                  . LightningUI::ownStandingHtml($rows, $key, $viewerId)
                  . '<p class="lt-start-row">'
-                 . ($mayPlay ? '<a class="big-button" href="' . self::h(SiteResolver::puzzleGameUrl($basePath, $level)) . '">Play this level</a>' : '')
-                 . '<a class="big-button plain" href="' . self::h(SiteResolver::puzzleGameLevelsUrl($basePath)) . '">All the levels</a></p>';
+                 . ($mayPlay ? '<a class="big-button" href="' . self::h(self::gameUrl($basePath, $viewerId, $set, $level)) . '">Play this level</a>' : '')
+                 . '<a class="big-button plain" href="' . self::h(SiteResolver::puzzleGameLevelsUrl($basePath, 0, $param)) . '">All the levels</a></p>';
         }
 
         $boards = LightningManagement::boards($levels, 3);
-        $html .= '<p class="small">The fastest times for each level of the <a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzle Game</a>.</p>'
-               . '<ul class="lt-skill-boards">';
+        $html .= '<p class="small">The fastest times for each level of the <a href="' . self::h(self::gameUrl($basePath, $viewerId, $set)) . '">Puzzle Game</a> ('
+               . self::h(PuzzleGameSkills::CURRICULA[$set]['title']) . ').</p><ul class="lt-skill-boards">';
         foreach ($levels as $i => $key) {
-            $url = SiteResolver::puzzleGameLevelsUrl($basePath, $i + 1);
+            $url = SiteResolver::puzzleGameLevelsUrl($basePath, $i + 1, $param);
             $html .= '<li><h3><a href="' . self::h($url) . '"><small>Level ' . ($i + 1) . '</small> ' . self::title($key) . '</a></h3>'
                    . ($boards[$key] === [] ? '<p class="empty">No times yet.</p>'
                         : LightningUI::boardRowsHtml($boards[$key], $basePath, $viewerId, false, 'lt-mini') . '<p class="small"><a href="' . self::h($url) . '">Top ten</a></p>')

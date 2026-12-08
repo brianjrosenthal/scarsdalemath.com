@@ -532,7 +532,7 @@ final class LightningUI {
     /** A round's set of skills in words; an algebra or Puzzle Game level (their rounds are in the same history) by its name. */
     private static function setLabel(string $setKey): string {
         if (PuzzleGameSkills::isSkill($setKey)) {
-            return 'Puzzle Game level ' . PuzzleGameSkills::levelOf($setKey) . ': ' . PuzzleGameSkills::SKILLS[$setKey]['title'];
+            return (PuzzleGameSkills::curriculumOf($setKey) === 'amc' ? 'AMC 8–10 level ' : 'Puzzle Game level ') . PuzzleGameSkills::levelOf($setKey) . ': ' . PuzzleGameSkills::info($setKey)['title'];
         }
         return AlgebraSkills::isSkill($setKey)
             ? 'Algebra level ' . AlgebraSkills::levelOf($setKey) . ': ' . AlgebraSkills::SKILLS[$setKey]['title']
@@ -559,7 +559,7 @@ final class LightningUI {
             $html .= '<tr><td>' . self::h(self::setLabel($set['skills'])) . '</td><td>' . $set['rounds'] . '</td>'
                    . '<td><b>' . self::timeLabel($set['best_ms']) . '</b></td><td>' . self::timeLabel($set['latest_ms']) . '</td>'
                    . '<td>' . (PuzzleGameSkills::isSkill($set['skills'])
-                        ? '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath, PuzzleGameSkills::levelOf($set['skills']))) . '">Play</a>'
+                        ? '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath, PuzzleGameSkills::levelOf($set['skills']), (string)PuzzleGameSkills::curriculumOf($set['skills']))) . '">Play</a>'
                         : (AlgebraSkills::isSkill($set['skills'])
                         ? '<a href="' . self::h(SiteResolver::algebraUrl($basePath, AlgebraSkills::levelOf($set['skills']))) . '">Play</a>'
                         : ($skills !== [] ? '<a href="' . self::h(self::playUrl($basePath, $set['skills'])) . '">Play</a>' : ''))) . '</td></tr>';

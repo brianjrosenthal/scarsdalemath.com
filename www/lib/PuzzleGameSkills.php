@@ -133,16 +133,16 @@ final class PuzzleGameSkills {
         self::$random = $random;
     }
 
-    private static function r(int $min, int $max): int {
+    public static function r(int $min, int $max): int {
         return self::$random !== null ? (int)(self::$random)($min, $max) : random_int($min, $max);
     }
 
-    private static function pick(array $items) {
+    public static function pick(array $items) {
         return $items[self::r(0, count($items) - 1)];
     }
 
     /** $count different names. @return string[] */
-    private static function names(int $count): array {
+    public static function names(int $count): array {
         $names = self::NAMES;
         $chosen = [];
         for ($i = 0; $i < $count; $i++) {
@@ -153,12 +153,12 @@ final class PuzzleGameSkills {
         return $chosen;
     }
 
-    private static function gcd(int $a, int $b): int {
+    public static function gcd(int $a, int $b): int {
         for (; $b !== 0; [$a, $b] = [$b, $a % $b]);
         return $a;
     }
 
-    private static function lcm(int $a, int $b): int {
+    public static function lcm(int $a, int $b): int {
         return intdiv($a * $b, self::gcd($a, $b));
     }
 
@@ -174,20 +174,61 @@ final class PuzzleGameSkills {
         return true;
     }
 
-    // ---- which levels -----------------------------------------------------------
+    // ---- curricula: which levels, for which grade ---------------------------------
 
+    /**
+     * The Puzzle Game has a curriculum for each stretch of grades, and a
+     * player gets the one for their grade (users.grade). id => its name, the
+     * grades it is for, and a line about it. SKILLS above is 'g4'; 'amc' is
+     * AmcSkills (levels in stages, with lessons and mixed sets).
+     */
+    public const CURRICULA = [
+        'g4' => ['title' => 'Grade 4 puzzles', 'grades' => [0, 1, 2, 3, 4, 5], 'about' => 'A different kind of puzzle on every level.'],
+        'amc' => ['title' => 'AMC 8–10', 'grades' => [6, 7, 8], 'about' => 'Problems in the style of the AMC 8 and AMC 10 contests, from the first questions to the last.'],
+    ];
+    public const DEFAULT_CURRICULUM = 'g4';
+
+    public static function isCurriculum(string $id): bool {
+        return isset(self::CURRICULA[$id]);
+    }
+
+    /** The curriculum for a school grade. */
+    public static function curriculumForGrade(int $grade): string {
+        foreach (self::CURRICULA as $id => $curriculum) {
+            if (in_array($grade, $curriculum['grades'], true)) {
+                return $id;
+            }
+        }
+        return self::DEFAULT_CURRICULUM;
+    }
+
+    /** The curriculum a level belongs to, or null if it is not a level. */
+    public static function curriculumOf(string $skill): ?string {
+        require_once __DIR__ . '/AmcSkills.php';
+        return isset(self::SKILLS[$skill]) ? 'g4' : (AmcSkills::isSkill($skill) ? 'amc' : null);
+    }
+
+    /** True for a level of any curriculum. */
     public static function isSkill(string $key): bool {
-        return isset(self::SKILLS[$key]);
+        return self::curriculumOf($key) !== null;
     }
 
-    /** The levels in order: level 1 is $levels[0]. @return string[] skill keys */
-    public static function levels(): array {
-        return array_keys(self::SKILLS);
+    /** What a level is: ['title', 'trick', and for 'amc' also 'stage', 'cat', 'mixed'?]. Null if it is not a level. */
+    public static function info(string $skill): ?array {
+        require_once __DIR__ . '/AmcSkills.php';
+        return self::SKILLS[$skill] ?? (AmcSkills::SKILLS[$skill] ?? null);
     }
 
-    /** Which level a skill is, from 1; 0 if it is not one. */
+    /** A curriculum's levels in order: level 1 is $levels[0]. @return string[] skill keys */
+    public static function levels(string $curriculum = self::DEFAULT_CURRICULUM): array {
+        require_once __DIR__ . '/AmcSkills.php';
+        return $curriculum === 'amc' ? AmcSkills::levels() : array_keys(self::SKILLS);
+    }
+
+    /** Which level of its curriculum a skill is, from 1; 0 if it is not one. */
     public static function levelOf(string $skill): int {
-        $at = array_search($skill, self::levels(), true);
+        $curriculum = self::curriculumOf($skill);
+        $at = $curriculum === null ? false : array_search($skill, self::levels($curriculum), true);
         return $at === false ? 0 : $at + 1;
     }
 
@@ -198,8 +239,21 @@ final class PuzzleGameSkills {
         return LightningSkills::normalizeNumber(str_replace(['$', '¢', '%'], '', $raw));
     }
 
+    /**
+     * What was answered to $puzzle, as its 'answer' is kept: a number
+     * (normalize()), or for a puzzle with 'choices' the letter picked, A to
+     * E. '' when it is neither: something that cannot be an answer at all.
+     */
+    public static function read(array $puzzle, string $raw): string {
+        if (isset($puzzle['choices'])) {
+            $letter = strtoupper(trim($raw));
+            return strlen($letter) === 1 && $letter >= 'A' && $letter < chr(65 + count($puzzle['choices'])) ? $letter : '';
+        }
+        return self::normalize($raw);
+    }
+
     public static function isRight(array $puzzle, string $raw): bool {
-        $given = self::normalize($raw);
+        $given = self::read($puzzle, $raw);
         return $given !== '' && $given === (string)$puzzle['answer'];
     }
 
@@ -209,6 +263,9 @@ final class PuzzleGameSkills {
     public static function puzzle(string $skill): array {
         if (!self::isSkill($skill)) {
             throw new InvalidArgumentException('There is no puzzle level called ' . $skill . '.');
+        }
+        if (self::curriculumOf($skill) === 'amc') {
+            return AmcSkills::puzzle($skill);
         }
         $puzzle = self::{'gen_' . substr($skill, strlen(self::PREFIX))}();
         $puzzle['skill'] = $skill;
@@ -230,29 +287,29 @@ final class PuzzleGameSkills {
     }
 
     /** A puzzle whose answer is a whole number. */
-    private static function whole(string $prompt, int $answer): array {
+    public static function whole(string $prompt, int $answer): array {
         return ['prompt' => $prompt, 'answer' => (string)$answer, 'show' => number_format($answer)];
     }
 
     /** A puzzle whose answer is a decimal: $digits with the point $places from the right (see LightningSkills::decimalString). */
-    private static function decimal(string $prompt, int $digits, int $places): array {
+    public static function decimal(string $prompt, int $digits, int $places): array {
         $answer = LightningSkills::decimalString($digits, $places);
         return ['prompt' => $prompt, 'answer' => $answer, 'show' => $answer];
     }
 
     /** A puzzle whose answer is an amount of money, from its cents. */
-    private static function dollars(string $prompt, int $cents): array {
+    public static function dollars(string $prompt, int $cents): array {
         return ['prompt' => $prompt, 'answer' => LightningSkills::decimalString($cents, 2), 'show' => self::money($cents)];
     }
 
     /** A puzzle whose answer is a fraction, given as any top and bottom; kept in lowest terms. */
-    private static function fraction(string $prompt, int $top, int $bottom): array {
+    public static function fraction(string $prompt, int $top, int $bottom): array {
         $answer = LightningSkills::normalizeNumber($top . '/' . $bottom);
         return ['prompt' => $prompt, 'answer' => $answer, 'show' => $answer];
     }
 
     /** 475 -> "$4.75", 900 -> "$9". */
-    private static function money(int $cents): string {
+    public static function money(int $cents): string {
         return '$' . intdiv($cents, 100) . ($cents % 100 === 0 ? '' : '.' . str_pad((string)($cents % 100), 2, '0', STR_PAD_LEFT));
     }
 

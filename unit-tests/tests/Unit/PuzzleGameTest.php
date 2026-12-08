@@ -263,7 +263,7 @@ final class PuzzleGameTest extends TestCase
         $levels = PuzzleGameSkills::levels();
         $store = [];
         $round = PuzzleGameManagement::start($this->eve, $levels[0], $store, 1000.0);
-        $this->assertSame(['token', 'skill', 'prompt', 'right', 'goal', 'tries'], array_keys($round));
+        $this->assertSame(['token', 'skill', 'prompt', 'tries', 'right', 'goal'], array_keys($round));
         $this->assertSame([0, 5, 3], [$round['right'], $round['goal'], $round['tries']]);
         $first = $round['prompt'];
 
@@ -280,7 +280,7 @@ final class PuzzleGameTest extends TestCase
         // The third: the answer is shown, and another puzzle takes its place. Nothing has been solved.
         $shown = $this->rightAnswer($store);
         $reply = PuzzleGameManagement::answer($this->eve, $round['token'], self::WRONG, $store, 1030.0);
-        $this->assertSame(['status', 'answer', 'prompt', 'right', 'wrong'], array_keys($reply));
+        $this->assertSame(['status', 'answer', 'prompt', 'tries', 'right', 'wrong'], array_keys($reply));
         $this->assertSame(['out', $shown, 0, 3], [$reply['status'], $reply['answer'], $reply['right'], $reply['wrong']]);
         $this->assertNotSame($first, $reply['prompt']);
         $this->assertSame($reply['prompt'], $store['puzzle_game_round']['puzzle']['prompt']);
@@ -288,7 +288,7 @@ final class PuzzleGameTest extends TestCase
         // Right on the second try at the next one: the try count starts again for each puzzle.
         PuzzleGameManagement::answer($this->eve, $round['token'], self::WRONG, $store, 1040.0);
         $reply = PuzzleGameManagement::answer($this->eve, $round['token'], $this->rightAnswer($store), $store, 1050.0);
-        $this->assertSame(['status', 'prompt', 'right', 'wrong'], array_keys($reply));
+        $this->assertSame(['status', 'prompt', 'tries', 'right', 'wrong'], array_keys($reply));
         $this->assertSame(['right', 1, 4], [$reply['status'], $reply['right'], $reply['wrong']]);
         $this->assertSame(2, PuzzleGameManagement::answer($this->eve, $round['token'], self::WRONG, $store, 1055.0)['tries_left']);
 
@@ -399,10 +399,10 @@ final class PuzzleGameTest extends TestCase
         $map = PuzzleGameUI::gameHtml('/eve', $this->eve->id);
         $this->assertStringContainsString('<h1>Puzzle Game</h1>', $map);
         $this->assertStringContainsString('Level 1 of 20', $map);
-        $this->assertStringContainsString('href="/eve/puzzle-game/?level=1">Start the Puzzle Game</a>', $map);
+        $this->assertStringContainsString('href="/eve/puzzle-game/?level=1">Start</a>', $map);
         $this->assertStringContainsString('every wrong answer adds 1 minute', $map);
         $this->assertSame(19, substr_count($map, 'Not open yet'));
-        $this->assertStringContainsString('Level 5 opens when you have finished level 1', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 5));
+        $this->assertStringContainsString('It opens when you have finished level 1', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 5));
         $this->assertStringContainsString('There is no level 21', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 21));
 
         $level = PuzzleGameUI::gameHtml('/eve', $this->eve->id, 1);
@@ -436,7 +436,8 @@ final class PuzzleGameTest extends TestCase
 
         $this->assertSame(['page' => 'puzzle_game'], SiteResolver::parseSitePath('puzzle-game/'));
         $this->assertSame(['page' => 'puzzle_game_levels'], SiteResolver::parseSitePath('puzzle-game/levels'));
-        $this->assertNull(SiteResolver::parseSitePath('puzzle-game/learn'));
+        $this->assertSame(['page' => 'puzzle_game_learn'], SiteResolver::parseSitePath('puzzle-game/learn'));
+        $this->assertNull(SiteResolver::parseSitePath('puzzle-game/worksheet'));
         $this->assertSame('/eve/puzzle-game/?level=3', SiteResolver::puzzleGameUrl('/eve', 3));
         $this->assertTrue(Slugger::isReserved('puzzle-game'));
     }
