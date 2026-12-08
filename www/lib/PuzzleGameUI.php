@@ -147,7 +147,7 @@ final class PuzzleGameUI {
               . self::curriculumTabsHtml($basePath, $userId, $set) . $notice
               . '<p><b>' . self::h($curriculum['title']) . '.</b> ' . self::h($curriculum['about']) . ' ' . $total . ' levels. ' . self::rulesHtml() . '</p>'
               . ($staged
-                    ? '<p>The levels come in stages. Inside a stage you can play the levels in any order. A stage ends with a mixed set, which you can try at any time: pass it and the next stage opens, so you can skip ahead if a stage is easy for you.</p>'
+                    ? '<p>The levels come in stages, from the easiest questions on the tests to the hardest. Every level is open: work through them in order, or go straight to what you want to practice. Each stage ends with a mixed set, with five answers to choose from like the real test.</p>'
                     : '<p>' . ($guest ? 'Start at the beginning, or play any level you like.' : 'Finish a level to open the next one.') . '</p>');
         if ($progress['current'] > $total) {
             $html .= '<div class="lt-level-card"><p class="lt-level-number">All ' . $total . ' levels done!</p>'
@@ -210,7 +210,7 @@ final class PuzzleGameUI {
              . ($level['best_ms'] !== null ? ' · Your best: <b>' . LightningUI::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
              . '<div class="lt-trick"><h2>What to know</h2><p>' . self::h($skill['trick']) . '</p></div>'
              . '<p>' . self::rulesHtml($mixed)
-             . ($level['done'] || $guest ? '' : ($mixed ? ' Finish it to open the next stage.' : (isset($skill['stage']) ? '' : ' Finish the level to open the next one.'))) . '</p>'
+             . ($level['done'] || $guest || isset($skill['stage']) ? '' : ' Finish the level to open the next one.') . '</p>'
              . '<p>Have a pencil and paper ready.</p>'
              . '<p class="lt-start-row"><button type="button" class="big-button" data-pg-start>Start</button>'
              . ($learn !== '' ? '<a class="big-button plain" href="' . self::h($learn) . '">Learn this skill first</a>' : '')
@@ -261,7 +261,7 @@ final class PuzzleGameUI {
         } else {
             $previous = $result['previous_best_ms'];
             if ($previous === null) {
-                $html .= '<p class="lt-best">Level ' . $number . ' complete!' . ($mixed && $number < count($levels) ? ' The next stage is open.' : '') . '</p>';
+                $html .= '<p class="lt-best">Level ' . $number . ' complete!</p>';
             } elseif (!empty($result['is_best'])) {
                 $html .= '<p class="lt-best">A new best! Your old best was ' . LightningUI::timeLabel((int)$previous) . '.</p>';
             } else {

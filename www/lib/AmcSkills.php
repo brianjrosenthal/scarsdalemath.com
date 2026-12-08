@@ -12,9 +12,9 @@ require_once __DIR__ . '/AmcBanks.php';
  * The levels are in STAGES, each pitched like a stretch of the tests
  * (Foundations = AMC 8 questions 1-10, Core = 11-20, ...). A stage ends with
  * a "mixed set": problems drawn from all the stage's levels, with five
- * answers to choose from as on the real test and one try at each. The
- * levels of a stage can be played in any order; a stage's mixed set can be
- * tried at any time, and passing it opens the next stage (applyStages()).
+ * answers to choose from as on the real test and one try at each. Every
+ * level of every stage is open from the start (applyStages()): the stages
+ * are an order to work in, not a lock.
  *
  * Problems are made by gen_{key without the prefix}() from patterns, as in
  * PuzzleGameSkills, whose helpers and dice these use. A puzzle is the same
@@ -36,6 +36,7 @@ final class AmcSkills {
         1 => ['Foundations', 'like AMC 8 questions 1 to 10'],
         2 => ['Core', 'like AMC 8 questions 11 to 20'],
         3 => ['Challenge', 'like AMC 8 questions 21 to 25 and AMC 10 questions 1 to 10'],
+        4 => ['Advanced', 'like AMC 10 questions 11 to 20'],
     ];
 
     /**
@@ -194,6 +195,52 @@ final class AmcSkills {
             'trick' => 'Turn the mean into a total. For a median, put the numbers in order and ask what is allowed on each side of the middle.'],
         'amc_mixed_3' => ['stage' => 3, 'cat' => 'mixed', 'title' => 'Mixed set: Challenge', 'mixed' => true,
             'trick' => 'Five answers to choose from, as on the real test, and one try at each. These take longer: read each one twice before you start.'],
+
+        // ---- Stage 4: Advanced ----
+        'amc_quadratics' => ['stage' => 4, 'cat' => 'algebra', 'title' => 'Quadratics: factoring and roots',
+            'trick' => 'Factor: find two numbers that multiply to the last number and add to the middle one. For x² + bx + c = 0 the solutions add to −b and multiply to c.'],
+        'amc_quadratic_words' => ['stage' => 4, 'cat' => 'algebra', 'title' => 'Quadratic word problems',
+            'trick' => 'Write the equation, move everything to one side, and factor. Throw away any solution that makes no sense, like a negative length.'],
+        'amc_absolute_value' => ['stage' => 4, 'cat' => 'algebra', 'title' => 'Absolute value',
+            'trick' => '|x − a| is the distance from x to a on the number line. |x − a| = b means x is b away from a, on either side.'],
+        'amc_geometric_series' => ['stage' => 4, 'cat' => 'algebra', 'title' => 'Geometric sequences and series',
+            'trick' => 'Each term is the one before times the ratio r. The sum of 1 + r + r² + … + rⁿ is (rⁿ⁺¹ − 1) ÷ (r − 1).'],
+        'amc_functions' => ['stage' => 4, 'cat' => 'algebra', 'title' => 'Functions',
+            'trick' => 'f(3) means put 3 wherever x is. For f(g(x)), work from the inside out.'],
+        'amc_three_unknowns' => ['stage' => 4, 'cat' => 'algebra', 'title' => 'Three unknowns',
+            'trick' => 'Add all the equations together first. The total often gives what is asked, or makes each unknown one subtraction away.'],
+        'amc_factorizations' => ['stage' => 4, 'cat' => 'algebra', 'title' => 'Special factorizations',
+            'trick' => 'a² − b² = (a + b)(a − b), and (a + b)² = a² + 2ab + b². Both run in either direction.'],
+        'amc_advanced_algebra_bank' => ['stage' => 4, 'cat' => 'algebra', 'title' => 'Advanced algebra challenge', 'bank' => true,
+            'trick' => 'Ask what the question really wants. Symmetric expressions like a³ + b³ can be built from a + b and ab without finding a and b.'],
+        'amc_circle_parts' => ['stage' => 4, 'cat' => 'geometry', 'title' => 'Arcs, sectors and inscribed angles',
+            'trick' => 'An arc or a sector is the same fraction of the circle as its angle is of 360°. An inscribed angle is half the arc it cuts off.'],
+        'amc_lines' => ['stage' => 4, 'cat' => 'geometry', 'title' => 'Lines in the coordinate plane',
+            'trick' => 'y = mx + b has slope m and crosses the y-axis at b. Two lines cross where their y\'s are equal: set the two expressions equal.'],
+        'amc_triangle_area' => ['stage' => 4, 'cat' => 'geometry', 'title' => 'Triangle area formulas',
+            'trick' => 'Heron: with s half the perimeter, area = √(s(s − a)(s − b)(s − c)). Also area = inradius × s.'],
+        'amc_hexagons' => ['stage' => 4, 'cat' => 'geometry', 'title' => 'Regular hexagons',
+            'trick' => 'A regular hexagon is six equilateral triangles meeting at its center, so its side equals the radius of the circle around it.'],
+        'amc_solids' => ['stage' => 4, 'cat' => 'geometry', 'title' => 'Cones, spheres and pyramids',
+            'trick' => 'A cone or pyramid is ⅓ × base area × height. A sphere has volume (4/3)πr³ and surface area 4πr².'],
+        'amc_advanced_geometry_bank' => ['stage' => 4, 'cat' => 'geometry', 'title' => 'Advanced geometry challenge', 'bank' => true,
+            'trick' => 'Two chords crossing inside a circle: the products of their pieces are equal. A tangent meets the radius at a right angle.'],
+        'amc_bases' => ['stage' => 4, 'cat' => 'numbers', 'title' => 'Number bases',
+            'trick' => 'In base b the places are worth 1, b, b², b³, … reading from the right, and the digits run from 0 to b − 1.'],
+        'amc_divisor_sums' => ['stage' => 4, 'cat' => 'numbers', 'title' => 'Sums of divisors',
+            'trick' => 'For n = 2ᵃ × 3ᵇ × …, the sum of the divisors is (1 + 2 + … + 2ᵃ)(1 + 3 + … + 3ᵇ)…'],
+        'amc_factorials' => ['stage' => 4, 'cat' => 'numbers', 'title' => 'Factorials',
+            'trick' => 'To count how many times a prime p divides n!, add n ÷ p, n ÷ p², n ÷ p³, … (whole-number parts only). Zeros at the end count the 5s.'],
+        'amc_pascal' => ['stage' => 4, 'cat' => 'counting', 'title' => 'Pascal\'s triangle',
+            'trick' => 'Row n holds the numbers of ways to choose 0, 1, 2, … from n things, and the row adds up to 2ⁿ.'],
+        'amc_dependent_events' => ['stage' => 4, 'cat' => 'probability', 'title' => 'Dependent events',
+            'trick' => '"Given that" shrinks the list of possible outcomes. Count only within the outcomes that are still possible.'],
+        'amc_expected_value' => ['stage' => 4, 'cat' => 'probability', 'title' => 'Expected value',
+            'trick' => 'The expected value is the long-run average: multiply each outcome by its probability and add.'],
+        'amc_advanced_counting_bank' => ['stage' => 4, 'cat' => 'counting', 'title' => 'Advanced counting challenge', 'bank' => true,
+            'trick' => 'Use symmetry: if two things are equally likely, each happens half the time. For identical objects into boxes, count the ways to place dividers.'],
+        'amc_mixed_4' => ['stage' => 4, 'cat' => 'mixed', 'title' => 'Mixed set: Advanced', 'mixed' => true,
+            'trick' => 'Five answers to choose from, as on the real test, and one try at each. On the AMC 10 a blank is worth more than a wrong answer, so learn which ones to leave.'],
     ];
 
     /** The headings a stage's levels are listed under. */
@@ -277,45 +324,22 @@ final class AmcSkills {
     }
 
     /**
-     * Which levels a person may play, given which they have done. $progress
-     * is LightningManagement::progressThrough() over levels(): this rewrites
-     * each level's 'open' and the 'current' level for a curriculum in stages.
-     *   - A level done is open (to play again).
-     *   - Every mixed set is open: passing one opens the stage after it, so
-     *     someone strong can skip ahead.
-     *   - A stage is open when it is the first, or the mixed set before it is
-     *     done. Every level of an open stage is open: they can be played in
-     *     any order.
-     * 'current' is where to go next: the first level not done in the
-     * furthest open stage (its mixed set, once all the others are done).
+     * Which levels a person may play, and where they are. $progress is
+     * LightningManagement::progressThrough() over levels(): this rewrites
+     * each level's 'open' and the 'current' level for this curriculum.
+     * Every level of every stage is open: the stages are an order to work
+     * in and a measure of difficulty, not a lock. 'current' is where to go
+     * next: the first level not done (one past the last when all are).
      */
     public static function applyStages(array $progress): array {
-        $keys = self::levels();
-        $done = [];
-        foreach ($progress['levels'] as $i => $level) {
-            $done[$keys[$i]] = $level['done'];
-        }
-        $stageOpen = [];
-        foreach (array_keys(self::STAGES) as $stage) {
-            $before = self::mixedSetOf($stage - 1);
-            $stageOpen[$stage] = $stage === array_key_first(self::STAGES) || ($before !== null && !empty($done[$before]));
-        }
-        $firstNotDone = [];      // stage => index of its first level not done
         $current = 0;
-        foreach ($keys as $i => $key) {
-            $skill = self::SKILLS[$key];
-            $stage = $skill['stage'];
-            if (!$done[$key] && !isset($firstNotDone[$stage])) {
-                $firstNotDone[$stage] = $i;
-            }
-            $progress['levels'][$i]['open'] = $done[$key] || !empty($skill['mixed']) || $stageOpen[$stage];
-        }
-        foreach (array_keys(self::STAGES) as $stage) {
-            if ($stageOpen[$stage] && isset($firstNotDone[$stage])) {
-                $current = $firstNotDone[$stage] + 1;       // the furthest open stage with something left wins
+        foreach ($progress['levels'] as $i => $level) {
+            $progress['levels'][$i]['open'] = true;
+            if (!$level['done'] && $current === 0) {
+                $current = $i + 1;
             }
         }
-        $progress['current'] = $current > 0 ? $current : count($keys) + 1;
+        $progress['current'] = $current > 0 ? $current : count($progress['levels']) + 1;
         return $progress;
     }
 
@@ -1838,6 +1862,439 @@ final class AmcSkills {
                 $n = self::r(5, 12);
                 $odd = intdiv($n + 1, 2);
                 return self::f("Two different numbers are chosen at random from 1 to $n. What is the probability that their product is even? (Give a fraction.)", $n * ($n - 1) - $odd * ($odd - 1), $n * ($n - 1));
+        }
+    }
+
+    // ==== Stage 4: Advanced ========================================================
+
+    /** "x² − 5x + 6", "2x² + x − 3": a quadratic as it is written. */
+    private static function quad(int $a, int $b, int $c): string {
+        $out = ($a === 1 ? '' : (string)$a) . 'x²';
+        if ($b !== 0) {
+            $out .= ($b < 0 ? ' − ' : ' + ') . (abs($b) === 1 ? '' : abs($b)) . 'x';
+        }
+        if ($c !== 0) {
+            $out .= ($c < 0 ? ' − ' : ' + ') . abs($c);
+        }
+        return $out;
+    }
+
+    private static function gen_quadratics(): array {
+        switch (self::r(1, 4)) {
+            case 1:
+                $r = self::r(1, 12);
+                $s = -self::r(1, 12);
+                return self::w('What is the positive solution of ' . self::quad(1, -($r + $s), $r * $s) . ' = 0?', $r);
+            case 2:
+                $r = self::r(-9, 9);
+                do {
+                    $s = self::r(-9, 9);
+                } while ($s === $r);
+                return self::w('What is the sum of the squares of the two solutions of ' . self::quad(1, -($r + $s), $r * $s) . ' = 0?', $r * $r + $s * $s);
+            case 3:
+                $r = self::r(-12, 12);
+                $d = self::r(1, 15);
+                return self::w('How far apart are the two solutions of ' . self::quad(1, -(2 * $r + $d), $r * ($r + $d)) . ' = 0 on the number line?', $d);
+            default:
+                $m = self::r(2, 15);
+                return self::w("For what positive number k does x² − kx + " . ($m * $m) . ' = 0 have exactly one solution?', 2 * $m);
+        }
+    }
+
+    private static function gen_quadratic_words(): array {
+        switch (self::r(1, 5)) {
+            case 1:
+                $small = self::r(2, 20);
+                $d = self::r(1, 9);
+                return self::w("Two positive numbers differ by $d and multiply to " . ($small * ($small + $d)) . '. What is the larger number?', $small + $d);
+            case 2:
+                $w = self::r(3, 15);
+                $d = self::r(1, 9);
+                return self::w("A rectangle is $d longer than it is wide, and its area is " . ($w * ($w + $d)) . '. What is its perimeter?', 2 * (2 * $w + $d));
+            case 3:
+                $n = self::r(5, 30);
+                return self::w('A positive number plus its square equals ' . ($n * $n + $n) . '. What is the number?', $n);
+            case 4:
+                $s = self::r(3, 20);
+                $a = self::r(1, 6);
+                return self::w("When each side of a square is made $a longer, its area grows by " . (2 * $a * $s + $a * $a) . '. How long was a side of the original square?', $s);
+            default:
+                [$p, $q, $h] = self::pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [6, 8, 10], [9, 12, 15], [10, 24, 26]]);
+                return self::w('One leg of a right triangle is ' . ($q - $p) . " longer than the other, and the hypotenuse is $h. What is the area of the triangle?", intdiv($p * $q, 2));
+        }
+    }
+
+    private static function gen_absolute_value(): array {
+        $b = self::r(2, 15);
+        $a = $b + self::r(1, 15);
+        switch (self::r(1, 4)) {
+            case 1:
+                return self::w("What is the sum of the two solutions of |x − $a| = $b?", 2 * $a);
+            case 2:
+                return self::r(1, 2) === 1
+                    ? self::w("How many whole numbers x satisfy |x − $a| < $b?", 2 * $b - 1)
+                    : self::w("How many whole numbers x satisfy |x − $a| ≤ $b?", 2 * $b + 1);
+            case 3:
+                return self::w("What is the product of the two solutions of |x − $a| = $b?", $a * $a - $b * $b);
+            default:
+                $k = self::r(2, 5);
+                $x = self::r(1, 12);
+                $c = self::r(1, 9);
+                return self::w("What is the larger solution of |{$k}x − " . ($k * $x - $c) . "| = $c?", $x);
+        }
+    }
+
+    private static function gen_geometric_series(): array {
+        $a = self::r(1, 6);
+        $ratio = self::pick([2, 2, 3]);
+        switch (self::r(1, 4)) {
+            case 1:
+                $n = self::r(5, $ratio === 2 ? 10 : 7);
+                return self::w("$a + " . ($a * $ratio) . ' + ' . ($a * $ratio ** 2) . ' + … + ' . number_format($a * $ratio ** ($n - 1)) . ". Each term is $ratio times the one before. What is the sum?", $a * intdiv($ratio ** $n - 1, $ratio - 1));
+            case 2:
+                $n = self::r(6, $ratio === 2 ? 12 : 8);
+                return self::w("A geometric sequence starts $a, " . ($a * $ratio) . ', ' . ($a * $ratio ** 2) . ', … What is its ' . self::ord($n) . ' term?', $a * $ratio ** ($n - 1));
+            case 3:
+                $p = self::r(2, 3);
+                $q = $p + 2;
+                return self::w('A geometric sequence of positive numbers has ' . self::ord($p) . ' term ' . ($a * $ratio ** ($p - 1)) . ' and ' . self::ord($q) . ' term ' . ($a * $ratio ** ($q - 1)) . '. What is its first term?', $a);
+            default:
+                $h = 8 * self::r(1, 12);
+                return self::w("A ball is dropped from a height of $h feet. Each bounce reaches half the height of the one before. How many feet has the ball traveled when it hits the ground for the 4th time?", intdiv(11 * $h, 4));
+        }
+    }
+
+    private static function gen_functions(): array {
+        $a = self::r(2, 5);
+        $b = self::r(1, 9);
+        $c = self::r(1, 6);
+        switch (self::r(1, 5)) {
+            case 1:
+                return self::w("If f(x) = {$a}x + $b, what is f(f($c))?", $a * ($a * $c + $b) + $b);
+            case 2:
+                return self::w("If f(x) = x² + {$b}x, what is f($c) + f(" . ($c + 1) . ')?', $c * $c + $b * $c + ($c + 1) ** 2 + $b * ($c + 1));
+            case 3:
+                $k = self::r(2, 12);
+                return self::w("If f(x) = {$a}x + $b and f(k) = " . ($a * $k + $b) . ', what is k?', $k);
+            case 4:
+                $d = self::r(2, 4);
+                $e = self::r(1, 7);
+                return self::w("If f(x) = {$a}x + $b and g(x) = {$d}x + $e, what is f(g($c))?", $a * ($d * $c + $e) + $b);
+            default:
+                $p = self::r(1, 4);
+                $q = $p + self::r(1, 3);
+                $n = $q + self::r(2, 8);
+                return self::w("f is a function of the form f(x) = mx + b. f($p) = " . ($a * $p + $b) . " and f($q) = " . ($a * $q + $b) . ". What is f($n)?", $a * $n + $b);
+        }
+    }
+
+    private static function gen_three_unknowns(): array {
+        $x = self::r(1, 12);
+        $y = self::r(1, 12);
+        $z = self::r(1, 12);
+        switch (self::r(1, 4)) {
+            case 1:
+                return self::w('x + 2y + 3z = ' . ($x + 2 * $y + 3 * $z) . ' and 3x + 2y + z = ' . (3 * $x + 2 * $y + $z) . '. What is x + y + z?', $x + $y + $z);
+            case 2:
+                return self::w('x + y = ' . ($x + $y) . ', y + z = ' . ($y + $z) . ' and z + x = ' . ($z + $x) . '. What is the product xyz?', $x * $y * $z);
+            case 3:
+                [$p, $q, $r] = self::pick([[1, 2, 3], [2, 3, 5], [1, 3, 4], [2, 3, 4], [3, 4, 5], [1, 2, 4], [2, 5, 6]]);
+                $k = self::r(2, 12);
+                return self::w("x : y : z = $p : $q : $r and x + y + z = " . (($p + $q + $r) * $k) . '. What is z − x?', ($r - $p) * $k);
+            default:
+                $m = self::r(2, 4);
+                $n = self::r(2, 4);
+                $k = self::r(1, 8);
+                return self::w("x is $m times y, y is $n times z, and x + y + z = " . (($m * $n + $n + 1) * $k) . '. What is x?', $m * $n * $k);
+        }
+    }
+
+    private static function gen_factorizations(): array {
+        switch (self::r(1, 5)) {
+            case 1:
+                $b = self::r(11, 99);
+                $a = $b + self::pick([1, 2, 3, 4]);
+                return self::w("{$a}² − {$b}² = ?", $a * $a - $b * $b);
+            case 2:
+                $s = self::r(5, 40);
+                $d = self::r(1, 12);
+                return self::w("If x + y = $s and x − y = $d, what is x² − y²?", $s * $d);
+            case 3:
+                $x = self::r(1, 12);
+                $y = self::r(1, 12);
+                return self::w('If x + y = ' . ($x + $y) . ' and x² + y² = ' . ($x * $x + $y * $y) . ', what is xy?', $x * $y);
+            case 4:
+                $k = self::r(3, 15);
+                return self::w("If x + 1/x = $k, what is x² + 1/x²?", $k * $k - 2);
+            default:
+                $n = self::r(10, 500);
+                return self::w('(n + 1)² − n² = ' . (2 * $n + 1) . '. What is n?', $n);
+        }
+    }
+
+    private static function gen_circle_parts(): array {
+        switch (self::r(1, 4)) {
+            case 1:
+                [$angle, $div] = self::pick([[30, 12], [45, 8], [60, 6], [90, 4], [120, 3], [40, 9], [72, 5], [36, 10]]);
+                $r = intdiv($div, self::gcd($div, 2)) * self::r(1, 4);       // so that 2r ÷ div is whole
+                return self::w("A circle has radius $r. The arc cut off by a central angle of {$angle}° has length kπ. What is k?", intdiv(2 * $r, $div));
+            case 2:
+                [$angle, $div] = self::pick([[30, 12], [45, 8], [60, 6], [90, 4], [120, 3], [40, 9], [72, 5], [36, 10]]);
+                $r = self::pick([6, 12, 30, 60]);
+                if (($r * $r) % $div !== 0) {
+                    $r = 60;
+                }
+                return self::w("A circle has radius $r. The sector with a central angle of {$angle}° has area kπ. What is k?", intdiv($r * $r, $div));
+            case 3:
+                $half = self::r(10, 85);
+                return self::r(1, 2) === 1
+                    ? self::w('An angle with its corner on a circle cuts off an arc of ' . (2 * $half) . '°. How many degrees is the angle?', $half)
+                    : self::w("An angle with its corner on a circle measures {$half}°. How many degrees is the central angle that cuts off the same arc?", 2 * $half);
+            default:
+                [$p, $q, $h] = self::pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15]]);
+                return self::w("A triangle is drawn inside a circle with one side along a diameter of length $h and its third corner on the circle. One of its other sides is $p. How long is the last side?", $q);
+        }
+    }
+
+    private static function gen_lines(): array {
+        $m = self::r(2, 6);
+        $b = self::r(1, 12);
+        switch (self::r(1, 4)) {
+            case 1:
+                $x = self::r(2, 9);
+                return self::w("A line has slope $m and crosses the y-axis at $b. What is y on this line when x = $x?", $m * $x + $b);
+            case 2:
+                $x = self::r(2, 12);
+                return self::w("Where does the line y = −{$m}x + " . ($m * $x) . ' cross the x-axis? Give the x-coordinate.', $x);
+            case 3:
+                $p = self::r(2, 12);
+                $q = 2 * self::r(1, 8);
+                return self::w("The line {$q}x + {$p}y = " . ($p * $q) . ' and the two axes form a triangle. What is its area?', intdiv($p * $q, 2));
+            default:
+                $x = self::r(1, 9);
+                $y = self::r(1, 20);
+                $m2 = self::r(1, 5);
+                // y = m x + (y − m x)  and  y = −m2 x + (y + m2 x) cross at (x, y)
+                $c1 = $y - $m * $x;
+                return self::w("The lines y = {$m}x " . ($c1 < 0 ? '− ' . abs($c1) : '+ ' . $c1) . ' and y = −' . ($m2 === 1 ? '' : $m2) . 'x + ' . ($y + $m2 * $x) . ' cross at a point. What is the sum of its two coordinates?', $x + $y);
+        }
+    }
+
+    /** Triangles with whole-number sides and whole-number area: [a, b, c, area]. */
+    private const HERON = [[13, 14, 15, 84], [5, 5, 6, 12], [5, 5, 8, 12], [10, 10, 12, 48], [13, 13, 10, 60], [7, 15, 20, 42], [9, 10, 17, 36], [4, 13, 15, 24],
+                           [13, 20, 21, 126], [17, 25, 26, 204], [11, 13, 20, 66], [6, 25, 29, 60], [12, 17, 25, 90], [10, 17, 21, 84], [15, 15, 18, 108]];
+
+    private static function gen_triangle_area(): array {
+        switch (self::r(1, 4)) {
+            case 1:
+                [$a, $b, $c, $area] = self::pick(self::HERON);
+                return self::w("What is the area of a triangle with sides of length $a, $b and $c?", $area);
+            case 2:
+                [$p, $q, $h] = self::pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15], [20, 21, 29], [9, 40, 41], [12, 16, 20]]);
+                return self::w("A right triangle has sides of length $p, $q and $h. What is the radius of the circle inscribed in it?", intdiv($p + $q - $h, 2));
+            case 3:
+                [$p, $q, $h] = self::pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15], [20, 21, 29]]);
+                return self::f("A right triangle has legs of length $p and $q. How long is the altitude drawn to its hypotenuse? (Give a fraction.)", $p * $q, $h);
+            default:
+                [$a, $b, $c, $area] = self::pick(self::HERON);
+                return self::f("A triangle has sides of length $a, $b and $c, and its area is $area. What is the radius of the circle inscribed in it? (Give a fraction if it is not a whole number.)", 2 * $area, $a + $b + $c);
+        }
+    }
+
+    private static function gen_hexagons(): array {
+        $s = 2 * self::r(1, 12);
+        switch (self::r(1, 5)) {
+            case 1:
+                return self::w("A regular hexagon is drawn inside a circle of radius $s, with all six corners on the circle. What is the perimeter of the hexagon?", 6 * $s);
+            case 2:
+                return self::w('A regular hexagon has a perimeter of ' . (6 * $s) . '. Its area is k√3. What is k?', intdiv(3 * $s * $s, 2));
+            case 3:
+                return self::w("A regular hexagon has sides of length $s. Three of its corners, every other one, are joined to make an equilateral triangle. The triangle's area is k√3. What is k?", intdiv(3 * $s * $s, 4));
+            case 4:
+                return self::w("A regular hexagon has sides of length $s. How long is its longest diagonal?", 2 * $s);
+            default:
+                return self::w("A regular hexagon has sides of length $s. The distance between two opposite sides is k√3. What is k?", $s);
+        }
+    }
+
+    private static function gen_solids(): array {
+        switch (self::r(1, 5)) {
+            case 1:
+                $r = self::r(2, 9);
+                $h = 3 * self::r(1, 6);
+                return self::w("A cone has a base of radius $r and a height of $h. Its volume is kπ. What is k?", intdiv($r * $r * $h, 3));
+            case 2:
+                $r = 3 * self::r(1, 5);
+                return self::r(1, 2) === 1
+                    ? self::w("A sphere has radius $r. Its volume is kπ. What is k?", intdiv(4 * $r ** 3, 3))
+                    : self::w("A sphere has radius $r. Its surface area is kπ. What is k?", 4 * $r * $r);
+            case 3:
+                $s = self::r(2, 12);
+                $h = 3 * self::r(1, 6);
+                return self::w("A pyramid has a square base with sides of length $s and a height of $h. What is its volume?", intdiv($s * $s * $h, 3));
+            case 4:
+                $r = self::r(2, 9);
+                $h = self::r(2, 12);
+                return self::w("A closed cylinder has radius $r and height $h. Its total surface area (top, bottom and side) is kπ. What is k?", 2 * $r * ($r + $h));
+            default:
+                $v = 3 * self::r(4, 60);
+                return self::w("A cone and a cylinder have the same base and the same height. The cylinder holds $v cubic inches. How many cubic inches does the cone hold?", intdiv($v, 3));
+        }
+    }
+
+    private static function gen_bases(): array {
+        $base = self::pick([2, 2, 3, 4, 5, 6, 7]);
+        $names = [2 => 'two', 3 => 'three', 4 => 'four', 5 => 'five', 6 => 'six', 7 => 'seven'];
+        $n = self::r($base ** 2, min(500, $base ** 5 - 1));
+        $inBase = base_convert((string)$n, 10, $base);
+        switch (self::r(1, 4)) {
+            case 1:
+                return self::w("The number written $inBase in base {$names[$base]} is what number in ordinary base ten?", $n);
+            case 2:
+                return self::w("Write the base-ten number $n in base {$names[$base]}.", (int)$inBase);
+            case 3:
+                $m = self::r($base, $base ** 3);
+                return self::w("In base {$names[$base]}, what is $inBase + " . base_convert((string)$m, 10, $base) . '? (Give the answer in base ' . $names[$base] . '.)', (int)base_convert((string)($n + $m), 10, $base));
+            default:
+                $big = self::r(20, 5000);
+                return self::w("How many digits does the base-ten number " . number_format($big) . " have when it is written in base {$names[$base]}?", strlen(base_convert((string)$big, 10, $base)));
+        }
+    }
+
+    private static function gen_divisor_sums(): array {
+        [$n, $factors] = self::composite(1500);
+        $sum = static function (array $f): int {
+            $total = 1;
+            foreach ($f as $p => $e) {
+                $total *= intdiv($p ** ($e + 1) - 1, $p - 1);
+            }
+            return $total;
+        };
+        switch (self::r(1, 4)) {
+            case 1:
+                return self::w('What is the sum of all the positive divisors of ' . number_format($n) . '?', $sum($factors));
+            case 2:
+                $odd = $factors;
+                unset($odd[2]);
+                return self::w('What is the sum of all the odd positive divisors of ' . number_format($n) . '?', $sum($odd));
+            case 3:
+                return self::w('How many positive divisors does the square of ' . number_format($n) . ' have?', (int)array_product(array_map(static fn(int $e): int => 2 * $e + 1, $factors)));
+            default:
+                $count = (int)array_product(array_map(static fn(int $e): int => $e + 1, $factors));
+                return self::f('When all the positive divisors of ' . number_format($n) . ' are multiplied together, the result is ' . number_format($n) . ' raised to the power k. What is k? (Give a fraction if it is not a whole number.)', $count, 2);
+        }
+    }
+
+    /** How many times the prime $p divides $n!. */
+    private static function powerInFactorial(int $n, int $p): int {
+        $count = 0;
+        for ($q = $p; $q <= $n; $q *= $p) {
+            $count += intdiv($n, $q);
+        }
+        return $count;
+    }
+
+    private static function gen_factorials(): array {
+        switch (self::r(1, 4)) {
+            case 1:
+                $n = self::r(20, 300);
+                return self::w("How many zeros are at the end of $n! (the product of the whole numbers from 1 to $n)?", self::powerInFactorial($n, 5));
+            case 2:
+                $n = self::r(10, 100);
+                $p = self::pick([2, 3, 7]);
+                return self::w("What is the largest whole number k for which $p" . 'ᵏ' . " divides $n! evenly? ($n! is the product of the whole numbers from 1 to $n.)", self::powerInFactorial($n, $p));
+            case 3:
+                $n = self::r(6, 60);
+                return self::w('n! ÷ (n − 2)! = ' . number_format($n * ($n - 1)) . '. What is n?', $n);
+            default:
+                $n = self::r(5, 30);
+                // n! + (n + 1)! = n! × (n + 2): the largest prime factor is that of n + 2 or the largest prime up to n
+                $largest = 2;
+                for ($p = 2; $p <= $n + 2; $p++) {
+                    if (PuzzleGameSkills::isPrime($p) && ($p <= $n || ($n + 2) % $p === 0)) {
+                        $largest = $p;
+                    }
+                }
+                return self::w("What is the largest prime factor of $n! + " . ($n + 1) . '!?', $largest);
+        }
+    }
+
+    private static function gen_pascal(): array {
+        $n = self::r(5, 12);
+        $k = self::r(2, intdiv($n, 2));
+        switch (self::r(1, 4)) {
+            case 1:
+                return self::w("Row $n of Pascal's triangle begins 1, $n, … (The top row, which is just 1, is row 0.) What is the next number in row $n after $n?", self::choose($n, 2));
+            case 2:
+                return self::w("What is the sum of all the numbers in row $n of Pascal's triangle? (The top row, which is just 1, is row 0.)", 2 ** $n);
+            case 3:
+                return self::r(1, 2) === 1
+                    ? self::w("How many subsets of a set of $n things have exactly $k things in them?", self::choose($n, $k))
+                    : self::w("How many subsets of a set of $n things have an even number of things in them? (The empty set counts.)", 2 ** ($n - 1));
+            default:
+                return self::w("When (x + 1)" . self::sup($n) . " is multiplied out, what number is in front of x" . self::sup($k) . '?', self::choose($n, $k));
+        }
+    }
+
+    private static function gen_dependent_events(): array {
+        switch (self::r(1, 4)) {
+            case 1:
+                $a = self::r(1, 5);
+                $b = self::r(1, 5);
+                $c = self::r(1, 5);
+                $d = self::r(1, 5);
+                return self::f("Box A holds $a red and $b blue marbles. Box B holds $c red and $d blue. A fair coin is flipped to choose a box, and one marble is drawn from it. What is the probability that the marble is red? (Give a fraction.)",
+                    $a * ($c + $d) + $c * ($a + $b), 2 * ($a + $b) * ($c + $d));
+            case 2:
+                $sum = self::r(6, 10);
+                $face = self::r(max(1, $sum - 6), min(6, $sum - 1));
+                $all = self::diceWays(static fn(int $i, int $j): bool => $i + $j === $sum);
+                return self::f("Two fair dice are rolled, and the numbers add up to $sum. Given that, what is the probability that at least one die shows a $face? (Give a fraction.)",
+                    self::diceWays(static fn(int $i, int $j): bool => $i + $j === $sum && ($i === $face || $j === $face)), $all);
+            case 3:
+                $r = self::r(2, 8);
+                $b = self::r(2, 8);
+                return self::f("A bag holds $r red and $b blue marbles. Two are drawn without replacement. Given that the first one is red, what is the probability that the second is red too? (Give a fraction.)", $r - 1, $r + $b - 1);
+            default:
+                $top = self::pick([20, 30, 40, 50, 60, 100]);
+                $k = self::pick([3, 5, 7]);
+                $even = intdiv($top, 2);
+                return self::f("A whole number from 1 to $top is chosen at random. Given that it is even, what is the probability that it is a multiple of $k? (Give a fraction.)", intdiv($top, 2 * $k), $even);
+        }
+    }
+
+    private static function gen_expected_value(): array {
+        switch (self::r(1, 4)) {
+            case 1:
+                $min = self::r(2, 5);
+                $total = array_sum(range($min, 6));
+                return self::f("A fair die is rolled. If it shows $min or more you win that many dollars; otherwise you win nothing. What is the expected value of your winnings, in dollars? (Give a fraction if it is not a whole number.)", $total, 6);
+            case 2:
+                $n = self::pick([4, 5, 8]);
+                $values = [];
+                for ($i = 0; $i < $n; $i++) {
+                    $values[] = self::r(0, 12);
+                }
+                return self::f("A spinner has $n equal sections marked " . implode(', ', $values) . '. What is the expected value of one spin? (Give a fraction if it is not a whole number.)', array_sum($values), $n);
+            case 3:
+                [$what, $value] = self::pick([
+                    ['the sum of the two numbers', static fn(int $i, int $j): int => $i + $j], ['the larger of the two numbers (or the number itself, if they match)', static fn(int $i, int $j): int => max($i, $j)],
+                    ['the smaller of the two numbers (or the number itself, if they match)', static fn(int $i, int $j): int => min($i, $j)], ['the product of the two numbers', static fn(int $i, int $j): int => $i * $j],
+                    ['the difference between the two numbers (larger minus smaller)', static fn(int $i, int $j): int => abs($i - $j)],
+                ]);
+                $total = 0;
+                for ($i = 1; $i <= 6; $i++) {
+                    for ($j = 1; $j <= 6; $j++) {
+                        $total += $value($i, $j);
+                    }
+                }
+                return self::f("Two fair dice are rolled. What is the expected value of $what? (Give a fraction if it is not a whole number.)", $total, 36);
+            default:
+                $r = self::r(1, 6);
+                $b = self::r(1, 6);
+                $pr = self::r(2, 10);
+                $pb = self::r(0, 5);
+                return self::f("A bag holds $r red and $b blue marbles. Drawing a red one scores $pr points and a blue one scores $pb. What is the expected score of one draw? (Give a fraction if it is not a whole number.)", $r * $pr + $b * $pb, $r + $b);
         }
     }
 }
