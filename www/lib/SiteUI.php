@@ -88,7 +88,6 @@ final class SiteUI {
         echo '<nav class="site-nav">'
            . self::gamesNavHtml($basePath, SiteResolver::homeUrl($basePath))
            . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Leaderboard</a>'
-           . self::viewerChipHtml($site)
            . '</nav>' . $headerExtraHtml;      // e.g. trophyStripHtml(), a row of its own above the header's line
         echo '</header>';
         echo '<main class="site-main">';
