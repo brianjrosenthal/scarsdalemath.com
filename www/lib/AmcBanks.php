@@ -1,0 +1,172 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * The hand-written question banks of the AMC 8–10 curriculum (AmcSkills):
+ * the levels a pattern cannot make, in the style of the hardest contest
+ * questions. Every question is our own.
+ *
+ * level key => [[the question, its answer], ...]. An answer is a whole number
+ * or a fraction in lowest terms, as PuzzleGameSkills keeps answers
+ * ("34", "15/2").
+ *
+ * TO ADD A QUESTION: add a line to its level's list. Work the answer out
+ * twice, by two different routes, before adding it: nothing else checks a
+ * bank question's answer. (The ones here were each confirmed by a separate
+ * brute-force computation when they were written.) Keep the answer a whole
+ * number or a fraction, so the mixed set can offer it among five choices.
+ */
+final class AmcBanks {
+
+    public const BANKS = [
+        'amc_numbers_bank' => [
+            ['How many positive whole numbers less than 1,000 are divisible by 7 but not by 11?', '130'],
+            ['What is the smallest positive whole number that leaves a remainder of 1 when divided by each of 2, 3, 4, 5 and 6, and is divisible by 7?', '301'],
+            ['How many zeros are at the end of 50! (the product 50 × 49 × 48 × … × 2 × 1)?', '12'],
+            ['What is the largest three-digit number that leaves a remainder of 5 when divided by 9 and a remainder of 3 when divided by 5?', '968'],
+            ['The product of the digits of a three-digit number is 36. How many such numbers are there?', '21'],
+            ['How many positive whole numbers up to 100 have exactly 3 positive divisors?', '4'],
+            ['What is the sum of all the positive divisors of 96?', '252'],
+            ['What is the remainder when 1 + 2 + 3 + … + 100 is divided by 7?', '3'],
+            ['How many whole numbers from 1 to 200 are divisible by neither 2 nor 5?', '80'],
+            ['What is the greatest common divisor of 2¹⁰ − 1 and 2¹⁵ − 1?', '31'],
+            ['n is a positive whole number, and both n and n + 20 are perfect squares. What is n?', '16'],
+            ['What is the smallest positive whole number n for which 12 × n is a perfect cube?', '18'],
+            ['How many of the whole numbers from 1 to 100 have an odd number of positive divisors?', '10'],
+            ['What is the units digit of 1! + 2! + 3! + … + 20!? (n! is the product of the whole numbers from 1 to n.)', '3'],
+        ],
+        'amc_algebra_bank' => [
+            ['Two numbers have a sum of 30 and a difference of 8. What is their product?', '209'],
+            ['If x + y = 10 and xy = 21, what is x² + y²?', '58'],
+            ['Three numbers add up to 60. The first is twice the second, and the third is 12 more than the second. What is the third number?', '24'],
+            ['If 3x + 2y = 31 and 2x + 3y = 29, what is x + y?', '12'],
+            ['For how many whole numbers x (positive, negative or zero) is x² less than 50?', '15'],
+            ['If a/b = 3/4 and b/c = 2/5, what is a/c? (Give a fraction.)', '3/10'],
+            ['The average of x, y and z is 12, and the average of x and y is 9. What is z?', '18'],
+            ['If x − 1/x = 3, what is x² + 1/x²?', '11'],
+            ['The sum of the first n odd positive whole numbers is 400. What is n?', '20'],
+            ['With the money she has, Ann can buy 8 pens and have $2 left, or 6 pens and have $8 left. How many dollars does she have?', '26'],
+            ['What is (1 − 1/2) × (1 − 1/3) × (1 − 1/4) × … × (1 − 1/20)? (Give a fraction.)', '1/20'],
+            ['If 2ˣ = 5, what is 2 raised to the power 2x + 1?', '50'],
+            ['The sum of two numbers is 12 and the sum of their squares is 80. What is their product?', '32'],
+            ['How many pairs of positive whole numbers (x, y) satisfy 3x + 5y = 100?', '6'],
+        ],
+        'amc_geometry_bank' => [
+            ['A right triangle has legs of length 9 and 12. How long is the altitude drawn to its hypotenuse? (Give a fraction.)', '36/5'],
+            ['A circle is inscribed in a square, and a smaller square is inscribed in that circle. The larger square has an area of 50. What is the area of the smaller square?', '25'],
+            ['The interior angles of a polygon add up to 1,440°. How many diagonals does it have?', '35'],
+            ['A cube has a volume of 64. A second cube has edges twice as long. What is the surface area of the second cube?', '384'],
+            ['A triangle has sides of length 13, 14 and 15. What is its area?', '84'],
+            ['An equilateral triangle and a regular hexagon have the same perimeter. The triangle\'s area is 12. What is the hexagon\'s area?', '18'],
+            ['A rectangle is inscribed in a circle of radius 5. One side of the rectangle is 6. What is the rectangle\'s area?', '48'],
+            ['A trapezoid has parallel sides of length 8 and 20, and its other two sides are both 10. What is its area?', '112'],
+            ['A circle is inscribed in a right triangle with sides 6, 8 and 10. What is the radius of the circle?', '2'],
+            ['A chord of a circle of radius 13 is 5 units from the center. How long is the chord?', '24'],
+            ['A box is 3 by 4 by 12. How long is the diagonal from one corner to the opposite corner, through the inside of the box?', '13'],
+            ['Two similar triangles have areas 18 and 50. A side of the smaller one is 6. How long is the matching side of the larger one?', '10'],
+            ['The angles of a triangle are in the ratio 1 : 2 : 3, and its longest side is 10. How long is its shortest side?', '5'],
+            ['The midpoints of the four sides of a square of area 72 are joined to make a smaller square. What is its area?', '36'],
+        ],
+        'amc_counting_bank' => [
+            ['How many rectangles of any size (squares count) can be found in a 3-by-3 grid of unit squares?', '36'],
+            ['A palindrome reads the same forwards and backwards, like 4,774. How many four-digit palindromes are there?', '90'],
+            ['How many different triangles with whole-number side lengths have a perimeter of 12?', '3'],
+            ['How many three-digit numbers have their digits in strictly increasing order, like 258?', '84'],
+            ['In how many ways can 6 people sit around a round table, if two seatings that are rotations of each other count as the same?', '120'],
+            ['In how many ways can 10 identical candies be shared among 3 children so that each child gets at least one?', '36'],
+            ['How many subsets of {1, 2, 3, 4, 5, 6} contain at least one even number?', '56'],
+            ['How many positive whole numbers less than 1,000 have digits that add up to 9?', '55'],
+            ['In how many different orders can the letters of BANANA be written?', '60'],
+            ['How many squares of any size can be found in a 5-by-5 grid of unit squares?', '55'],
+            ['In how many ways can 4 different books be given to 2 children if each child must get at least one book?', '14'],
+            ['How many even three-digit numbers have three different digits?', '328'],
+            ['A staircase has 8 steps. Going up, you take either 1 or 2 steps at a time. In how many different ways can you climb it?', '34'],
+        ],
+        'amc_logic_bank' => [
+            ['Five people stand in a line. Cal is last. Ann is not first. Bob is directly behind Ann. Dee is somewhere ahead of Ann. Eve is directly ahead of Cal. In which position (1 to 5 from the front) is Bob?', '3'],
+            ['Three people each make one statement. A: "B is lying." B: "C is lying." C: "A and B are both lying." How many of the three are telling the truth?', '1'],
+            ['In a tournament, each of 6 teams plays every other team exactly once. A win is worth 2 points, a loss 0, and a tie gives 1 point to each team. How many points are awarded in the whole tournament?', '30'],
+            ['100 lockers are closed. Student 1 opens every locker. Student 2 changes every 2nd locker (closing it). Student 3 changes every 3rd locker, and so on up to student 100. How many lockers are open at the end?', '10'],
+            ['What is the smallest number of people that must be in a room to be certain that at least two of them were born in the same month?', '13'],
+            ['A drawer holds 6 black socks, 8 white socks and 4 gray socks. Without looking, what is the smallest number of socks you must take out to be certain of having 3 socks of the same color?', '7'],
+            ['Four cards lie on a table showing A, K, 4 and 7. Each card has a letter on one side and a number on the other. To test the rule "if a card has a vowel on one side, it has an even number on the other," what is the smallest number of cards you must turn over?', '2'],
+            ['Ann, Ben and Cy have 1, 2 and 3 pets, in some order. Ann does not have 2. Ben has more than Ann. Cy has fewer than Ben. How many pets does Cy have?', '2'],
+            ['A frog is at the bottom of a 30-foot well. Each day it climbs 5 feet, and each night it slips back 3 feet. On which day does it first reach the top?', '14'],
+            ['The ages of three children are whole numbers that multiply to 36 and add to 13, and there is one oldest child (no tie for oldest). How old is the oldest?', '9'],
+            ['On an island each person either always lies or always tells the truth. Three islanders speak. A: "Exactly one of us is a liar." B: "Exactly two of us are liars." C: "All three of us are liars." How many of them are liars?', '2'],
+            ['If you write every whole number from 1 to 100, how many times do you write the digit 1?', '21'],
+            ['Five teams play each other once, with no ties. What is the largest number of teams that could finish with exactly the same number of wins?', '5'],
+            ['You have 12 coins that look alike, but one is heavier than the rest. With a balance scale, what is the smallest number of weighings that is certain to find it?', '3'],
+        ],
+        'amc_percent_geometry' => [
+            ['A rectangle\'s length is increased by 20% and its width is decreased by 20%. By what percent does its area decrease?', '4'],
+            ['Each side of a square is increased by 50%. By what percent does its area increase?', '125'],
+            ['The radius of a circle is increased by 10%. By what percent does its area increase?', '21'],
+            ['Each edge of a cube is doubled. By what percent does its volume increase?', '700'],
+            ['From a 20 by 30 rectangle, a 10 by 15 rectangle is cut away. What percent of the original area is left?', '75'],
+            ['Each edge of a cube is decreased by 10%. By what percent does its surface area decrease?', '19'],
+            ['The diagonal of a square is increased by 20%. By what percent does the square\'s area increase?', '44'],
+            ['A triangle\'s base is increased by 25% and its height is decreased by 20%. By what percent does its area change?', '0'],
+            ['A circle is drawn inside a square, touching all four sides. The square\'s sides are increased by 30%, and a new circle is drawn the same way. By what percent is the new circle\'s area greater than the old one\'s?', '69'],
+            ['A rectangle\'s length is increased by 25%. By what percent must its width be decreased so that the area stays the same?', '20'],
+            ['Each side of an equilateral triangle is made 3 times as long. The new area is what percent of the old area?', '900'],
+            ['A 1 by 1 square is cut from each corner of a 10 by 10 square. What percent of the original area is left?', '96'],
+        ],
+        'amc_numbers_counting' => [
+            ['The digits 1, 2, 3 and 4 are each used once to make a four-digit number. How many of these numbers are divisible by 4?', '6'],
+            ['How many three-digit numbers are divisible by both 6 and 8?', '37'],
+            ['How many positive whole numbers less than 100 are divisible by 2 or by 3, but not by 6?', '50'],
+            ['How many four-digit numbers have digits that multiply to 12?', '36'],
+            ['How many two-digit prime numbers have two digits that are both prime as well?', '4'],
+            ['How many of the positive divisors of 720 are multiples of 6?', '16'],
+            ['How many ordered pairs of positive whole numbers (a, b) satisfy a × b = 144? (The pairs (2, 72) and (72, 2) are different.)', '15'],
+            ['How many three-digit multiples of 5 have three different digits?', '136'],
+            ['How many whole numbers from 1 to 100 share no common factor greater than 1 with 100?', '40'],
+            ['The digits 1, 2, 3, 4 and 5 are each used once to make a five-digit number. How many of these numbers are even?', '48'],
+            ['How many whole numbers from 1 to 1,000 are perfect squares or perfect cubes (or both)?', '38'],
+            ['How many three-digit numbers have digits that add up to 25?', '6'],
+        ],
+        'amc_algebra_geometry' => [
+            ['A square has the same perimeter as a rectangle that is 12 by 4. How much greater is the area of the square than the area of the rectangle?', '16'],
+            ['A rectangle\'s length is 3 more than twice its width, and its area is 90. What is its perimeter?', '42'],
+            ['The perimeter of an isosceles triangle is 36, and each of its two equal sides is 3 longer than the third side. How long is the third side?', '10'],
+            ['The angles of a quadrilateral are x°, 2x°, 3x° and 4x°. How many degrees is the largest angle?', '144'],
+            ['A right triangle has legs of length x and x + 7 and a hypotenuse of length 13. What is its area?', '30'],
+            ['Two circles have radii that differ by 2 and areas that differ by 20π. What is the radius of the larger circle?', '6'],
+            ['A rectangle has a perimeter of 34 and a diagonal of length 13. What is its area?', '60'],
+            ['The number of square units in a cube\'s surface area equals the number of cubic units in its volume. How long is an edge of the cube?', '6'],
+            ['A rectangle is 4 times as long as it is wide, and the number for its area equals the number for its perimeter. How wide is it? (Give a fraction.)', '5/2'],
+            ['In a right triangle, one acute angle is 4 times the other. How many degrees is the larger acute angle?', '72'],
+            ['Each interior angle of a regular polygon is 8 times as large as each exterior angle. How many sides does the polygon have?', '18'],
+            ['A box has edges of length x, x + 1 and x + 2 and a volume of 60. What is its surface area?', '94'],
+        ],
+        'amc_rates_ratios' => [
+            ['Ali drives the first half of a 120-mile trip at 40 miles per hour. How fast, in miles per hour, must he drive the second half to average 48 miles per hour for the whole trip?', '60'],
+            ['A train 200 meters long takes 30 seconds to pass completely through a tunnel 400 meters long. What is its speed in meters per second?', '20'],
+            ['Working together, A and B finish a job in 6 days. A alone would take 10 days. They work together for 3 days, and then A leaves. How many more days does B need to finish? (Give a fraction.)', '15/2'],
+            ['Gear A has 20 teeth and meshes with gear B, which has 30 teeth. When gear A makes 45 turns, how many turns does gear B make?', '30'],
+            ['Two runners\' speeds are in the ratio 5 : 4. They race 400 meters. When the faster one finishes, how many meters does the slower one still have to run?', '80'],
+            ['A boat takes 4 hours to go 24 km upstream and 3 hours to come back downstream. What is the speed of the current, in km per hour?', '1'],
+            ['Pump A can fill a tank in 4 hours and pump B in 6 hours. Pump A runs alone for 1 hour, and then both run until the tank is full. How many hours does it take in all? (Give a fraction.)', '14/5'],
+            ['On a map, 1 cm stands for 5 km. A lake covers 12 square centimeters on the map. How many square kilometers does the real lake cover?', '300'],
+            ['Ten liters of paint are mixed from blue and yellow in the ratio 2 : 3. How many liters of blue must be added to make the ratio 1 : 1?', '2'],
+            ['Walking to school at 4 km per hour, Ali arrives 5 minutes late. Walking at 5 km per hour, he arrives 5 minutes early. How many kilometers is it to school? (Give a fraction.)', '10/3'],
+            ['6 machines make 600 parts in 4 hours. At the same rate, how many parts do 9 machines make in 6 hours?', '1350'],
+            ['A runner is 25% faster than a jogger. The jogger takes 50 minutes to finish a course. How many minutes does the runner take?', '40'],
+        ],
+        'amc_stats_algebra' => [
+            ['The mean of four different positive whole numbers is 10. What is the largest that any one of them can be?', '34'],
+            ['Five numbers have a mean of 8. Four of them are 5, 7, 9 and 10. What is the fifth?', '9'],
+            ['The mean of five consecutive even whole numbers is 24. What is the product of the smallest and the largest?', '560'],
+            ['Five positive whole numbers have a mean of 6, a median of 7, and 8 is the only mode. What is the largest possible value of the smallest number?', '3'],
+            ['The numbers 3, 8, 12, 15 and x have a mean of 10. What is x?', '12'],
+            ['Nine numbers have a mean of 20. A tenth number, 30, is added. What is the new mean?', '21'],
+            ['Ten numbers have a mean of 15. Two of them, whose mean is 11, are removed. What is the mean of the numbers that are left?', '16'],
+            ['Four students scored 70, 80, 90 and x on a test, and the mean of the four scores equals their median. What is the largest possible value of x?', '100'],
+            ['The mean of a and b is 10, the mean of b and c is 14, and the mean of a and c is 12. What is b?', '12'],
+            ['A class of 20 students has a mean score of 75. The 12 girls have a mean of 80. What is the mean score of the boys? (Give a fraction.)', '135/2'],
+            ['The numbers 2, 5, 5, 8 and x have a mean that equals their only mode. What is x?', '5'],
+            ['The mean of the first n positive whole numbers is 25. What is n?', '49'],
+        ],
+    ];
+}

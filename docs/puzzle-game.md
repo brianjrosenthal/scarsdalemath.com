@@ -93,8 +93,15 @@ Every problem is our own, in the style of the contests; none is copied.
 
 - **Stages.** The levels are in stages, each pitched like a stretch of the
   tests (`AmcSkills::STAGES`: Foundations = AMC 8 questions 1 to 10, Core =
-  11 to 20; Challenge, Advanced and Expert are still to be written). Within a
-  stage the levels open in order.
+  11 to 20, Challenge = AMC 8 questions 21 to 25 and AMC 10 questions 1 to
+  10; Advanced and Expert are still to be written). Within a stage the levels
+  open in order.
+- **Banks.** A level marked `'bank' => true` has no `gen_...()`: its
+  questions are written out in `AmcBanks::BANKS` (`www/lib/AmcBanks.php`),
+  for the kinds of hard question a pattern cannot make, including the "two
+  topics at once" levels. To add a question, add a line there, having worked
+  the answer out by two different routes: nothing checks a bank answer. A
+  student replaying a bank level meets the same questions again.
 - **Mixed sets and skipping ahead.** A stage ends with a mixed set
   (`'mixed' => true`): problems drawn from all the stage's levels, with five
   answers to choose from as on the real test (`AmcSkills::choicesFor()`) and
@@ -110,3 +117,5 @@ Every problem is our own, in the style of the contests; none is copied.
   `gen_{key without amc_}()`; add an `AmcLessons` entry in the same place.
   It needs at least 25 different problems (the tests check), and its answer
   should be a whole number or a fraction so the mixed set can offer choices.
+  For a bank level, mark it `'bank' => true` and give it at least 12
+  questions in `AmcBanks::BANKS` instead of a `gen_...()`.

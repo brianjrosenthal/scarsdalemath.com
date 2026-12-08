@@ -97,6 +97,7 @@ final class TrophyManagement {
         'amc_first'   => ['title' => 'Contest Rookie',   'how' => 'Finish a level of AMC 8–10',                 'counts' => 'amc_levels',  'needs' => 1, 'icon' => 'star'],
         'amc_stage_1' => ['title' => 'Solid Foundations', 'how' => 'Finish every Foundations level of AMC 8–10', 'counts' => 'amc_stage_1', 'needs' => 0, 'icon' => 'medal'],
         'amc_stage_2' => ['title' => 'Core Strength',    'how' => 'Finish every Core level of AMC 8–10',        'counts' => 'amc_stage_2', 'needs' => 0, 'icon' => 'cup'],
+        'amc_stage_3' => ['title' => 'Challenger',       'how' => 'Finish every Challenge level of AMC 8–10',   'counts' => 'amc_stage_3', 'needs' => 0, 'icon' => 'cup'],
         'amc_all'     => ['title' => 'Contest Ready',    'how' => 'Finish every level of AMC 8–10',             'counts' => 'amc_levels',  'needs' => 0, 'icon' => 'crown'],
     ];
 

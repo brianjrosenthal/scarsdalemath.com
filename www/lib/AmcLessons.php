@@ -164,6 +164,111 @@ final class AmcLessons {
             ['Today is Tuesday. What day is it 100 days from now?', ['100 ÷ 7 = 14 weeks and 2 days left over.', 'Whole weeks change nothing. Two days after Tuesday.'], 'Thursday'],
             ['What is the angle between the hands of a clock at 4:30?', ['The minute hand is at the 6: 180° round from the 12.', 'The hour hand is halfway between the 4 and the 5: 4.5 × 30 = 135°.'], '180 − 135 = 45°'],
         ],
+
+        // ---- Stage 3: Challenge ----
+        'amc_multi_step' => [
+            ['A store buys a lamp for $40, marks it up 50%, then sells it at 20% off the marked price. What is the profit?', ['Marked price: 40 × 1.5 = $60.', 'Sale price: 60 × 0.8 = $48.', 'Profit is the sale price minus the cost.'], '$8'],
+            ['60% of students are girls. 50% of the girls and 25% of the boys play a sport. What percent of all students play?', ['Imagine 100 students: 60 girls and 40 boys.', '50% of 60 is 30 girls. 25% of 40 is 10 boys.'], '40 of 100, so 40%'],
+        ],
+        'amc_power_remainders' => [
+            ['What is the remainder when 2¹⁰⁰ is divided by 7?', ['The powers of 2 leave remainders 2, 4, 1, and then 2, 4, 1 again: a cycle of 3.', '100 ÷ 3 leaves remainder 1, so 2¹⁰⁰ is at the 1st place in the cycle.'], '2'],
+        ],
+        'amc_modular' => [
+            ['What is the remainder when 123 × 456 + 789 is divided by 7?', ['Replace each number by its remainder: 123 leaves 4, 456 leaves 1, 789 leaves 5.', '4 × 1 + 5 = 9, which leaves 2.'], '2'],
+            ['What are the last two digits of 7¹⁰²?', ['The last two digits of the powers of 7 are 07, 49, 43, 01, and then they repeat: a cycle of 4.', '102 ÷ 4 leaves remainder 2: the 2nd in the cycle.'], '49'],
+        ],
+        'amc_numbers_bank' => [
+            ['How many zeros are at the end of 25!?', ['A zero at the end comes from a factor of 10 = 2 × 5, and there are plenty of 2s, so count the 5s.', 'The multiples of 5 up to 25 are 5, 10, 15, 20, 25: five of them, and 25 gives a second 5.'], '6 zeros'],
+            ['How many numbers up to 50 have exactly 3 divisors?', ['Divisors come in pairs, so an odd count means a perfect square; exactly 3 means the square of a prime.', '4, 9, 25, 49.'], '4'],
+        ],
+        'amc_systems' => [
+            ['x + y = 9, y + z = 13 and x + z = 10. What is x?', ['Add all three: 2x + 2y + 2z = 32, so x + y + z = 16.', 'Subtract the equation that does not have x: 16 − (y + z) = 16 − 13.'], 'x = 3'],
+            ['3x + 2y = 31 and 2x + 3y = 29. What is x + y?', ['Add them: 5x + 5y = 60.', 'Divide by 5. There was no need to find x and y.'], 'x + y = 12'],
+        ],
+        'amc_radicals' => [
+            ['√50 + √18 = n√2', ['√50 = √25 × √2 = 5√2.', '√18 = √9 × √2 = 3√2.', 'Add them like 5 apples and 3 apples.'], 'n = 8'],
+            ['If 4ˣ = 8⁶, what is x?', ['Write both as powers of 2: 4ˣ = 2²ˣ and 8⁶ = 2¹⁸.', '2x = 18.'], 'x = 9'],
+        ],
+        'amc_extremes' => [
+            ['Two positive whole numbers add to 20. What is their largest product?', ['Try a few: 1 × 19 = 19, 5 × 15 = 75, 9 × 11 = 99, 10 × 10 = 100.', 'The product grows as the numbers get closer together.'], '100'],
+            ['What is the smallest n for which 12 × n is a perfect square?', ['12 = 2² × 3. In a square every prime appears an even number of times.', 'The 3 is alone, so it needs one more 3.'], 'n = 3'],
+        ],
+        'amc_algebra_bank' => [
+            ['If x + y = 7 and xy = 10, what is x² + y²?', ['(x + y)² = x² + 2xy + y², so x² + y² = (x + y)² − 2xy.', '49 − 20.'], '29'],
+            ['What is (1 − 1/2)(1 − 1/3)(1 − 1/4)(1 − 1/5)?', ['Write each bracket as a fraction: 1/2 × 2/3 × 3/4 × 4/5.', 'Each top cancels the bottom before it.'], '1/5'],
+        ],
+        'amc_angle_chasing' => [
+            ['In triangle ABC, AB = AC and angle A is 40°. The bisector of angle B meets AC at D. Find angle BDC.', ['The base angles are equal: B = C = (180 − 40) ÷ 2 = 70°.', 'The bisector cuts B into two angles of 35°.', 'In triangle ABD, the exterior angle at D is the sum of the two far angles: 40 + 35.'], '75°'],
+            ['In triangle ABC, angle A is 50°. The bisectors of B and C meet at I. Find angle BIC.', ['B + C = 130°, so half of B plus half of C is 65°.', 'In triangle BIC the angles add to 180: angle BIC = 180 − 65.'], '115°'],
+        ],
+        'amc_special_triangles' => [
+            ['A square has a diagonal of 10. What is its area?', ['The diagonal of a square is side × √2, so side = 10/√2.', 'Area = side² = 100 ÷ 2. (Shortcut: half the diagonal squared.)'], '50'],
+            ['An equilateral triangle has side 6. Its area is k√3. Find k.', ['Drop a height: it splits the triangle into two 30-60-90 triangles with short leg 3.', 'The height is 3√3.', 'Area = ½ × 6 × 3√3.'], 'k = 9'],
+        ],
+        'amc_similar' => [
+            ['Two similar triangles have sides in the ratio 2 : 3. The smaller has area 20. Find the larger area.', ['Lengths are multiplied by 3/2, so areas are multiplied by (3/2)² = 9/4.', '20 × 9/4.'], '45'],
+            ['A 4-foot post casts a 6-foot shadow. A tree casts a 30-foot shadow. How tall is the tree?', ['The sun makes the same angle for both, so the triangles are similar.', 'The tree\'s shadow is 5 times as long, so the tree is 5 times as tall.'], '20 feet'],
+        ],
+        'amc_painted_cubes' => [
+            ['A 4 × 4 × 4 cube is painted and cut into 64 unit cubes. How many have exactly two painted faces?', ['Two painted faces means on an edge but not at a corner.', 'Each edge has 4 cubes, and the 2 at its ends are corners, leaving 2.', 'A cube has 12 edges.'], '12 × 2 = 24'],
+            ['How many have no paint?', ['Peel off the outside layer: what is left is a 2 × 2 × 2 cube.'], '8'],
+        ],
+        'amc_geometry_bank' => [
+            ['A right triangle has legs 6 and 8. How long is the altitude to the hypotenuse?', ['The hypotenuse is 10.', 'Work out the area two ways: ½ × 6 × 8 = 24, and ½ × 10 × altitude.', '5 × altitude = 24.'], '24/5'],
+            ['A chord of a circle of radius 10 is 6 from the center. How long is the chord?', ['Draw a radius to one end of the chord: it is the hypotenuse of a right triangle with one leg 6.', 'The other leg is 8, and that is half the chord.'], '16'],
+        ],
+        'amc_casework' => [
+            ['How many three-digit numbers have digits that add to 4?', ['Sort by the first digit. First digit 1: the other two add to 3 (03, 12, 21, 30), 4 ways.', 'First digit 2: 3 ways. First digit 3: 2 ways. First digit 4: 1 way.'], '4 + 3 + 2 + 1 = 10'],
+            ['How many numbers from 1 to 100 are divisible by 4 or by 6?', ['By 4: 25. By 6: 16.', 'Numbers divisible by both (by 12) were counted twice: there are 8.'], '25 + 16 − 8 = 33'],
+        ],
+        'amc_complementary' => [
+            ['How many three-digit numbers have at least one repeated digit?', ['Count the opposite: all digits different. 9 choices for the first, 9 for the second, 8 for the third: 648.', 'There are 900 three-digit numbers.'], '900 − 648 = 252'],
+            ['A committee of 3 is chosen from 4 girls and 5 boys. How many have at least one girl and one boy?', ['All committees: 84. All girls: 4. All boys: 10.'], '84 − 4 − 10 = 70'],
+        ],
+        'amc_arrangements' => [
+            ['In how many orders can the letters of LETTER be written?', ['If all six were different there would be 6! = 720 orders.', 'The two Es can be swapped without changing the word, and so can the two Ts: divide by 2 and by 2.'], '180'],
+            ['3 math books and 2 history books go on a shelf with the math books together. How many ways?', ['Glue the math books into one block: now there are 3 things to arrange, 3! = 6 ways.', 'Inside the block the math books can be in 3! = 6 orders.'], '6 × 6 = 36'],
+        ],
+        'amc_grid_paths' => [
+            ['The library is 3 blocks east and 2 blocks north. How many shortest routes are there?', ['Every shortest route is 5 steps: 3 east and 2 north, in some order.', 'Choose which 2 of the 5 steps go north.'], '10'],
+            ['How many of them pass through the corner 1 east and 1 north of home?', ['Home to that corner: 2 routes. From there to the library is 2 east and 1 north: 3 routes.', 'Multiply.'], '6'],
+        ],
+        'amc_counting_bank' => [
+            ['How many rectangles are in a 2-by-3 grid of unit squares?', ['A rectangle is fixed by choosing 2 of the 3 horizontal lines and 2 of the 4 vertical lines.', '3 × 6.'], '18'],
+            ['How many ways can 6 identical candies go to 3 children, each getting at least one?', ['Lay the candies in a row. There are 5 gaps between them.', 'Putting 2 dividers in 2 different gaps splits them into three shares.'], '10'],
+        ],
+        'amc_without_replacement' => [
+            ['A bag has 3 red and 5 blue marbles. Two are drawn. What is the probability both are red?', ['First is red: 3/8.', 'Then 2 red are left among 7: 2/7.', 'Multiply.'], '6/56 = 3/28'],
+            ['What is the probability they are different colors?', ['Red then blue: 3/8 × 5/7 = 15/56. Blue then red: 5/8 × 3/7 = 15/56.'], '30/56 = 15/28'],
+        ],
+        'amc_probability_counting' => [
+            ['Six people line up at random. What is the probability that Ann and Ben are next to each other?', ['All line-ups: 6! = 720.', 'Together: glue them into a block (5! = 120), times 2 for who is first: 240.'], '240/720 = 1/3'],
+            ['Three dice are rolled. What is the probability all three are different?', ['All outcomes: 6 × 6 × 6 = 216.', 'All different: 6 × 5 × 4 = 120.'], '120/216 = 5/9'],
+        ],
+        'amc_logic_bank' => [
+            ['A drawer has 10 red and 10 blue socks. How many must you take to be sure of 3 of one color?', ['Imagine the worst luck: 2 red and 2 blue, and still no three alike.', 'The next sock must make three of something.'], '5'],
+            ['A says "B is lying." B says "A is lying." Can both be telling the truth?', ['If A tells the truth, B is lying. Then B\'s statement is false, so A is not lying. That fits.', 'So exactly one of them tells the truth, and you cannot tell which.'], 'No: exactly one is'],
+        ],
+        'amc_percent_geometry' => [
+            ['Each side of a square is increased by 20%. By what percent does the area increase?', ['Each side is multiplied by 1.2.', 'The area is multiplied by 1.2 × 1.2 = 1.44.'], '44%'],
+            ['A rectangle\'s length is doubled. By what percent must the width be cut to keep the area?', ['The width must be multiplied by 1/2 to undo the doubling.'], '50%'],
+        ],
+        'amc_numbers_counting' => [
+            ['The digits 1, 2, 3 are each used once. How many of the numbers made are even?', ['An even number ends in an even digit: here only 2.', 'The other two digits can go in 2 orders.'], '2'],
+            ['How many divisors of 72 are multiples of 4?', ['72 = 2³ × 3². A multiple of 4 needs at least two 2s: 2² or 2³ (2 ways), with 3⁰, 3¹ or 3² (3 ways).'], '6'],
+        ],
+        'amc_algebra_geometry' => [
+            ['A rectangle is 4 longer than it is wide and has area 60. What is its perimeter?', ['Width w, length w + 4: w(w + 4) = 60.', 'Try values: 6 × 10 = 60. So it is 6 by 10.'], '32'],
+            ['The angles of a triangle are x, 2x and 3x. Find the largest.', ['6x = 180, so x = 30.'], '90°'],
+        ],
+        'amc_rates_ratios' => [
+            ['A drives the first 60 miles at 30 mph. How fast must the next 60 miles go to average 40 mph overall?', ['Averaging 40 mph over 120 miles means 3 hours in all.', 'The first part took 2 hours, so 1 hour is left for 60 miles.'], '60 mph'],
+            ['A and B together do a job in 4 days; A alone takes 6. How long would B take alone?', ['Together they do 1/4 a day, and A does 1/6.', 'B does 1/4 − 1/6 = 1/12 a day.'], '12 days'],
+        ],
+        'amc_stats_algebra' => [
+            ['Three different positive whole numbers have a mean of 8. How large can one of them be?', ['Their total is 24.', 'Make the other two as small as possible: 1 and 2.'], '21'],
+            ['The mean of a and b is 6 and the mean of b and c is 9. What is c − a?', ['a + b = 12 and b + c = 18.', 'Subtract: c − a = 6.'], '6'],
+        ],
     ];
 
     public static function hasLesson(string $skill): bool {

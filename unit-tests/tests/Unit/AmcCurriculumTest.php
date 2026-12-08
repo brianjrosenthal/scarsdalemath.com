@@ -104,7 +104,13 @@ final class AmcCurriculumTest extends TestCase
                 $this->assertFalse(PuzzleGameSkills::isRight($puzzle, '987654321'), $puzzle['prompt']);
                 $this->assertStringNotContainsString('-', $puzzle['answer'], $puzzle['prompt']);
             }
-            $this->assertGreaterThanOrEqual(25, count($prompts), "$key has enough different problems for a round");
+            // A level made by a pattern has plenty of different problems; a bank has its questions, at least 12.
+            if (!empty($skill['bank'])) {
+                $this->assertGreaterThanOrEqual(12, count(AmcBanks::BANKS[$key]), "$key");
+                $this->assertSame(count(AmcBanks::BANKS[$key]), count(array_unique(array_column(AmcBanks::BANKS[$key], 0))), "$key has a question twice");
+            } else {
+                $this->assertGreaterThanOrEqual(25, count($prompts), "$key has enough different problems for a round");
+            }
         }
     }
 
@@ -325,6 +331,116 @@ final class AmcCurriculumTest extends TestCase
             }
         }
         $check('clocks_calendars', '/the hands of a clock at exactly (\d+):00\?$/', fn($h) => min(30 * $h, 360 - 30 * $h));
+
+        // Stage 3.
+        $powmod = static function (int $base, int $exp, int $mod): int {
+            $r = 1;
+            for ($i = 0; $i < $exp; $i++) {
+                $r = ($r * $base) % $mod;
+            }
+            return $r;
+        };
+        foreach ($this->many('power_remainders') as $puzzle) {
+            $this->assertSame(1, preg_match('/^What is the remainder when (\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)(?: \+ (\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+))? is divided by (\d+)\?$/u', $puzzle['prompt'], $m), $puzzle['prompt']);
+            $mod = (int)$m[5];
+            $value = $powmod((int)$m[1], $power($m[2]), $mod) + ($m[3] !== '' ? $powmod((int)$m[3], $power($m[4]), $mod) : 0);
+            $this->assertSame((string)($value % $mod), $puzzle['answer'], $puzzle['prompt']);
+        }
+        $check('modular', '/^What is the remainder when (\d+) × (\d+) \+ (\d+) is divided by (\d+)\?$/u', fn($a, $b, $c, $m) => ($a * $b + $c) % $m);
+        $check('modular', '/for which (\d+) × n leaves a remainder of (\d+) when divided by (\d+)\?$/u', function ($k, $rem, $m) {
+            for ($n = 1; ($k * $n) % $m !== $rem; $n++);
+            return $n;
+        });
+        $check('systems', '/^x \+ y = (\d+), y \+ z = (\d+) and x \+ z = (\d+)\. What is x\?$/', fn($a, $b, $c) => intdiv($a + $b + $c, 2) - $b);
+        $check('systems', '/^(\d+) apples and (\d+) pears cost (\d+) cents\. (\d+) apples and (\d+) pears cost (\d+) cents/', function ($a, $b, $p, $c, $d, $q) {
+            $found = [];
+            for ($x = 1; $x <= 40; $x++) {
+                for ($y = 1; $y <= 40; $y++) {
+                    if ($a * $x + $b * $y === $p && $c * $x + $d * $y === $q) {
+                        $found[] = $x;
+                    }
+                }
+            }
+            $this->assertCount(1, $found);
+            return $found[0];
+        });
+        $check('radicals', '/^√(\d+) \+ √(\d+) = n√(\d+)\./u', function ($a, $b, $m) {
+            $n = (int)round((sqrt($a) + sqrt($b)) / sqrt($m));
+            $this->assertEqualsWithDelta(sqrt($a) + sqrt($b), $n * sqrt($m), 1e-9);
+            return $n;
+        });
+        $check('radicals', '/^√(\d+) × √(\d+) = \?$/u', fn($a, $b) => (int)round(sqrt($a * $b)));
+        $check('extremes', '/^Two positive whole numbers add up to (\d+)\./', fn($s) => max(array_map(fn($a) => $a * ($s - $a), range(1, $s - 1))));
+        $check('extremes', '/area of (\d+)\. What is the smallest its perimeter can be/', fn($area) => min(array_map(fn($w) => 2 * ($w + intdiv($area, $w)), array_filter(range(1, $area), fn($w) => $area % $w === 0))));
+        $check('extremes', '/for which (\d+) × n is a perfect square\?$/u', function ($k) {
+            for ($n = 1; (int)round(sqrt($k * $n)) ** 2 !== $k * $n; $n++);
+            return $n;
+        });
+        $check('extremes', '/^Three different positive whole numbers multiply to (\d+)\./', function ($p) {
+            $best = 0;
+            for ($a = 1; $a <= $p; $a++) {
+                for ($b = $a + 1; $a * $b <= $p; $b++) {
+                    if ($p % ($a * $b) === 0 && intdiv($p, $a * $b) > $b) {
+                        $best = max($best, $a + $b + intdiv($p, $a * $b));
+                    }
+                }
+            }
+            return $best;
+        });
+        $check('painted_cubes', '/^A (\d+) by \d+ by \d+ cube .+ exactly two faces\?$/', function ($n) {
+            // count the unit cubes by where they sit
+            $count = 0;
+            for ($x = 1; $x <= $n; $x++) {
+                for ($y = 1; $y <= $n; $y++) {
+                    for ($z = 1; $z <= $n; $z++) {
+                        $count += (int)((int)in_array($x, [1, $n], true) + (int)in_array($y, [1, $n], true) + (int)in_array($z, [1, $n], true) === 2);
+                    }
+                }
+            }
+            return $count;
+        });
+        $check('painted_cubes', '/^A (\d+) by \d+ by \d+ cube .+ no paint at all\?$/', fn($n) => ($n - 2) ** 3);
+        $check('casework', '/^How many three-digit numbers have digits that add up to (\d+)\?$/', fn($s) => count(array_filter(range(100, 999), fn($n) => array_sum(str_split((string)$n)) === $s)));
+        $check('casework', '/^How many whole numbers from 1 to ([\d,]+) are divisible by (\d+) or by (\d+)/', fn($top, $a, $b) => count(array_filter(range(1, $top), fn($n) => $n % $a === 0 || $n % $b === 0)));
+        $check('complementary', '/^How many whole numbers from 1 to ([\d,]+) are divisible by neither (\d+) nor (\d+)\?$/', fn($top, $a, $b) => count(array_filter(range(1, $top), fn($n) => $n % $a !== 0 && $n % $b !== 0)));
+        $check('grid_paths', '/library is (\d+) blocks east and (\d+) blocks north of home\. .+ how many different shortest routes/', fn($m, $n) => $choose($m + $n, $m));
+        foreach ($this->many('arrangements') as $puzzle) {
+            if (preg_match('/letters of ([A-Z]+) be written/', $puzzle['prompt'], $m) === 1) {
+                $ways = array_product(range(1, strlen($m[1])));
+                foreach (array_count_values(str_split($m[1])) as $copies) {
+                    $ways = intdiv((int)$ways, (int)array_product(range(1, $copies)));
+                }
+                $this->assertSame((string)$ways, $puzzle['answer'], $puzzle['prompt']);
+            }
+        }
+        foreach ($this->many('without_replacement') as $puzzle) {
+            if (preg_match('/holds (\d+) red marbles and (\d+) blue marbles\. .+ that (both are red|they are different colors|at least one is red)\?/', $puzzle['prompt'], $m) === 1) {
+                [$r, $b] = [(int)$m[1], (int)$m[2]];
+                $n = $r + $b;
+                $top = ['both are red' => $r * ($r - 1), 'they are different colors' => 2 * $r * $b, 'at least one is red' => $n * ($n - 1) - $b * ($b - 1)][$m[3]];
+                $this->assertSame($fraction($top, $n * ($n - 1)), $puzzle['answer'], $puzzle['prompt']);
+            }
+        }
+        $dice = [];
+        foreach (range(1, 6) as $i) {
+            foreach (range(1, 6) as $j) {
+                foreach (range(1, 6) as $k) {
+                    $dice[] = [$i, $j, $k];
+                }
+            }
+        }
+        $tests = [
+            'all three show different numbers' => fn(array $d): bool => count(array_unique($d)) === 3, 'all three show the same number' => fn(array $d): bool => count(array_unique($d)) === 1,
+            'exactly two of them show the same number' => fn(array $d): bool => count(array_unique($d)) === 2, 'the three numbers add up to 5' => fn(array $d): bool => array_sum($d) === 5,
+            'all three numbers are odd' => fn(array $d): bool => $d[0] % 2 + $d[1] % 2 + $d[2] % 2 === 3, 'the three numbers add up to 17 or more' => fn(array $d): bool => array_sum($d) >= 17,
+            'none of them shows a 6' => fn(array $d): bool => !in_array(6, $d, true),
+        ];
+        foreach ($this->many('probability_counting') as $puzzle) {
+            if (preg_match('/^Three fair dice are rolled\. What is the probability that (.+)\? \(Give/', $puzzle['prompt'], $m) === 1) {
+                $this->assertArrayHasKey($m[1], $tests);
+                $this->assertSame($fraction(count(array_filter($dice, $tests[$m[1]])), 216), $puzzle['answer'], $puzzle['prompt']);
+            }
+        }
         $check('clocks_calendars', '/the hands of a clock at exactly (\d+):30\?$/', function ($h) {
             $angle = abs(($h % 12) * 30 + 15 - 180);
             return min($angle, 360 - $angle);
@@ -367,7 +483,7 @@ final class AmcCurriculumTest extends TestCase
         $stage2First = array_search('amc_percent_change', $levels, true);
         $progress = LightningManagement::puzzleGameProgress($this->eve->id, 'amc');
         $open = array_column(array_filter($progress['levels'], static fn(array $l): bool => $l['open']), 'skill');
-        $this->assertSame(['amc_compute', 'amc_mixed_1', 'amc_mixed_2'], $open, 'the first level, and every mixed set');
+        $this->assertSame(['amc_compute', 'amc_mixed_1', 'amc_mixed_2', 'amc_mixed_3'], $open, 'the first level, and every mixed set');
         $this->assertSame(1, $progress['current']);
 
         // Inside a stage the levels open one after another.
@@ -456,7 +572,7 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringContainsString('Mixed set: Foundations', $map);
         $this->assertStringNotContainsString('Venn diagrams', $map);
         $this->assertStringNotContainsString('pg-sets', $map);
-        $this->assertSame(count(AmcSkills::SKILLS) - 3, substr_count($map, 'Not open yet'));
+        $this->assertSame(count(AmcSkills::SKILLS) - 1 - count(AmcSkills::STAGES), substr_count($map, 'Not open yet'));
         $this->assertStringContainsString('<b>AMC 8–10.</b>', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 0, 'g4'), 'asking for another grade\'s changes nothing');
         $this->assertStringContainsString('<b>Grade 4 puzzles.</b>', PuzzleGameUI::gameHtml('/dean', $this->dean->id, 0, 'amc'));
 

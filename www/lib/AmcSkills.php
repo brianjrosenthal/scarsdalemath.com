@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/PuzzleGameSkills.php';
+require_once __DIR__ . '/AmcBanks.php';
 
 /**
  * The Puzzle Game's "AMC 8–10" curriculum: levels in the style of the AMC 8
@@ -34,13 +35,16 @@ final class AmcSkills {
     public const STAGES = [
         1 => ['Foundations', 'like AMC 8 questions 1 to 10'],
         2 => ['Core', 'like AMC 8 questions 11 to 20'],
+        3 => ['Challenge', 'like AMC 8 questions 21 to 25 and AMC 10 questions 1 to 10'],
     ];
 
     /**
      * key => what it is, in the order the levels are played. 'cat' is the
      * heading it is listed under (CATEGORIES); 'mixed' marks a stage's mixed
-     * set, which comes last in its stage; 'trick' is the one thing to know.
-     * @var array<string,array{stage:int,cat:string,title:string,trick:string,mixed?:bool}>
+     * set, which comes last in its stage; 'bank' marks a level whose
+     * questions are written out in AmcBanks, not made by a gen_...();
+     * 'trick' is the one thing to know.
+     * @var array<string,array{stage:int,cat:string,title:string,trick:string,mixed?:bool,bank?:bool}>
      */
     public const SKILLS = [
         // ---- Stage 1: Foundations ----
@@ -134,12 +138,68 @@ final class AmcSkills {
             'trick' => 'Days of the week repeat every 7, so only the remainder matters. On a clock the hour hand moves 30° an hour and the minute hand 6° a minute.'],
         'amc_mixed_2' => ['stage' => 2, 'cat' => 'mixed', 'title' => 'Mixed set: Core', 'mixed' => true,
             'trick' => 'Five answers to choose from, as on the real test, and one try at each. Estimating can rule out most of the wrong answers.'],
+
+        // ---- Stage 3: Challenge ----
+        'amc_multi_step' => ['stage' => 3, 'cat' => 'arithmetic', 'title' => 'Multi-step percents and rates',
+            'trick' => 'Do one step at a time and write down what each number means. A percent is always a percent OF something: check of what.'],
+        'amc_power_remainders' => ['stage' => 3, 'cat' => 'numbers', 'title' => 'Remainders of large powers',
+            'trick' => 'The remainders of the powers of a number repeat in a cycle. Find the cycle, then see where the exponent lands in it.'],
+        'amc_modular' => ['stage' => 3, 'cat' => 'numbers', 'title' => 'Modular arithmetic',
+            'trick' => 'To find a remainder, you may replace every number by its own remainder first, then add or multiply those.'],
+        'amc_numbers_bank' => ['stage' => 3, 'cat' => 'numbers', 'title' => 'Number theory challenge', 'bank' => true,
+            'trick' => 'Try small cases, look for a pattern, and ask what the prime factorization tells you.'],
+        'amc_systems' => ['stage' => 3, 'cat' => 'algebra', 'title' => 'Systems of equations',
+            'trick' => 'Before solving for each letter, try adding or subtracting the equations: often that gives what is asked for directly.'],
+        'amc_radicals' => ['stage' => 3, 'cat' => 'algebra', 'title' => 'Exponents and radicals',
+            'trick' => 'Pull square factors out of a root: √50 = √25 × √2 = 5√2. Roots of the same number add like x\'s.'],
+        'amc_extremes' => ['stage' => 3, 'cat' => 'algebra', 'title' => 'Largest and smallest possible',
+            'trick' => 'To make one thing as large as possible, make the others as small as the rules allow. For a fixed sum, a product is largest when the numbers are closest together.'],
+        'amc_algebra_bank' => ['stage' => 3, 'cat' => 'algebra', 'title' => 'Algebra challenge', 'bank' => true,
+            'trick' => 'Look for the expression that is asked for; you often do not need each unknown by itself. (x + y)² = x² + 2xy + y² is worth knowing.'],
+        'amc_angle_chasing' => ['stage' => 3, 'cat' => 'geometry', 'title' => 'Angle chasing',
+            'trick' => 'Mark every angle you can find: equal base angles in an isosceles triangle, 180° in a triangle and on a line, equal angles where a line crosses parallels.'],
+        'amc_special_triangles' => ['stage' => 3, 'cat' => 'geometry', 'title' => 'Special right triangles',
+            'trick' => 'Half a square: sides 1, 1, √2. Half an equilateral triangle: sides 1, √3, 2, with the 1 opposite the 30° angle.'],
+        'amc_similar' => ['stage' => 3, 'cat' => 'geometry', 'title' => 'Similar figures',
+            'trick' => 'If lengths are multiplied by k, areas are multiplied by k² and volumes by k³.'],
+        'amc_painted_cubes' => ['stage' => 3, 'cat' => 'geometry', 'title' => 'Painted cubes',
+            'trick' => 'Corners have 3 painted faces (always 8 of them), edge cubes 2, face centers 1, and the hidden inside is a cube 2 smaller each way.'],
+        'amc_geometry_bank' => ['stage' => 3, 'cat' => 'geometry', 'title' => 'Geometry challenge', 'bank' => true,
+            'trick' => 'Draw the figure large. Add a helpful line: a radius to a point on the circle, an altitude, a diagonal.'],
+        'amc_casework' => ['stage' => 3, 'cat' => 'counting', 'title' => 'Careful casework',
+            'trick' => 'Split into cases that do not overlap and together cover everything. Count each and add.'],
+        'amc_complementary' => ['stage' => 3, 'cat' => 'counting', 'title' => 'Complementary counting',
+            'trick' => 'When "at least one" or "not" appears, count everything and subtract the ones you do not want.'],
+        'amc_arrangements' => ['stage' => 3, 'cat' => 'counting', 'title' => 'Arrangements with conditions',
+            'trick' => 'Things that must stay together act as one block. Repeated letters: divide by the number of ways to shuffle the copies.'],
+        'amc_grid_paths' => ['stage' => 3, 'cat' => 'counting', 'title' => 'Grid paths',
+            'trick' => 'A shortest path is a string of rights and ups: choose which of the steps are the rights.'],
+        'amc_counting_bank' => ['stage' => 3, 'cat' => 'counting', 'title' => 'Counting challenge', 'bank' => true,
+            'trick' => 'Decide what you are really choosing. A hard count is often an easy count of something else.'],
+        'amc_without_replacement' => ['stage' => 3, 'cat' => 'probability', 'title' => 'Without replacement',
+            'trick' => 'After the first draw there is one fewer in the bag. Multiply the chance of the first by the chance of the second given the first.'],
+        'amc_probability_counting' => ['stage' => 3, 'cat' => 'probability', 'title' => 'Probability by counting',
+            'trick' => 'Count all the equally likely outcomes, count the ones you want, and divide.'],
+        'amc_logic_bank' => ['stage' => 3, 'cat' => 'logic', 'title' => 'Logic challenge', 'bank' => true,
+            'trick' => 'Start with the statement that pins something down for certain. For "be sure" questions, think about the worst luck possible.'],
+        'amc_percent_geometry' => ['stage' => 3, 'cat' => 'two', 'title' => 'Percents meet geometry', 'bank' => true,
+            'trick' => 'A length changed by a factor k changes an area by k² and a volume by k³. Turn each percent into its multiplier first.'],
+        'amc_numbers_counting' => ['stage' => 3, 'cat' => 'two', 'title' => 'Numbers meet counting', 'bank' => true,
+            'trick' => 'Use a divisibility rule to say which digits are allowed where, then count the ways.'],
+        'amc_algebra_geometry' => ['stage' => 3, 'cat' => 'two', 'title' => 'Algebra meets geometry', 'bank' => true,
+            'trick' => 'Name the unknown length x, write the geometry fact as an equation, and solve.'],
+        'amc_rates_ratios' => ['stage' => 3, 'cat' => 'two', 'title' => 'Rates meet ratios', 'bank' => true,
+            'trick' => 'Find how much is done in one unit of time. When part of a job is done, work out what fraction is left.'],
+        'amc_stats_algebra' => ['stage' => 3, 'cat' => 'two', 'title' => 'Statistics meet algebra', 'bank' => true,
+            'trick' => 'Turn the mean into a total. For a median, put the numbers in order and ask what is allowed on each side of the middle.'],
+        'amc_mixed_3' => ['stage' => 3, 'cat' => 'mixed', 'title' => 'Mixed set: Challenge', 'mixed' => true,
+            'trick' => 'Five answers to choose from, as on the real test, and one try at each. These take longer: read each one twice before you start.'],
     ];
 
     /** The headings a stage's levels are listed under. */
     public const CATEGORIES = [
         'arithmetic' => 'Arithmetic and number sense', 'numbers' => 'Number theory', 'algebra' => 'Algebra', 'geometry' => 'Geometry',
-        'counting' => 'Counting', 'probability' => 'Probability', 'logic' => 'Logic', 'mixed' => 'Mixed set',
+        'counting' => 'Counting', 'probability' => 'Probability', 'logic' => 'Logic', 'two' => 'Two topics at once', 'mixed' => 'Mixed set',
     ];
 
     // ---- dice and helpers (PuzzleGameSkills's) ------------------------------------
@@ -267,11 +327,18 @@ final class AmcSkills {
         if (!self::isSkill($skill)) {
             throw new InvalidArgumentException('There is no level called ' . $skill . '.');
         }
-        $puzzle = !empty(self::SKILLS[$skill]['mixed'])
-            ? self::mixedPuzzle(self::SKILLS[$skill]['stage'])
-            : self::{'gen_' . substr($skill, strlen(self::PREFIX))}();
+        $puzzle = !empty(self::SKILLS[$skill]['mixed']) ? self::mixedPuzzle(self::SKILLS[$skill]['stage']) : self::make($skill);
         $puzzle['skill'] = $skill;
         return $puzzle;
+    }
+
+    /** A problem of a level that is not a mixed set: one of its bank's questions, or one from its gen_...(). */
+    private static function make(string $skill): array {
+        if (!empty(self::SKILLS[$skill]['bank'])) {
+            [$prompt, $answer] = self::pick(AmcBanks::BANKS[$skill]);
+            return ['prompt' => $prompt, 'answer' => $answer, 'show' => $answer];
+        }
+        return self::{'gen_' . substr($skill, strlen(self::PREFIX))}();
     }
 
     /**
@@ -283,7 +350,7 @@ final class AmcSkills {
         $from = array_keys(array_filter(self::SKILLS, static fn(array $s): bool => $s['stage'] === $stage && empty($s['mixed'])));
         for ($try = 0; ; $try++) {
             $key = self::pick($from);
-            $puzzle = self::{'gen_' . substr($key, strlen(self::PREFIX))}();
+            $puzzle = self::make($key);
             $choices = self::choicesFor((string)$puzzle['answer']);
             if ($choices !== null || $try > 50) {
                 break;
@@ -1350,6 +1417,428 @@ final class AmcSkills {
                 $start = self::r(0, 6);
                 $n = self::r(40, 400);
                 return self::w("Today is {$days[$start]}. Counting Monday as day 1 of the week and Sunday as day 7, which day of the week (1 to 7) will it be $n days from today?", ($start + $n) % 7 + 1);
+        }
+    }
+
+    // ==== Stage 3: Challenge =======================================================
+
+    private static function powmod(int $base, int $exp, int $mod): int {
+        $result = 1;
+        for ($base %= $mod; $exp > 0; $exp >>= 1, $base = ($base * $base) % $mod) {
+            if ($exp & 1) {
+                $result = ($result * $base) % $mod;
+            }
+        }
+        return $result;
+    }
+
+    private static function gen_multi_step(): array {
+        switch (self::r(1, 4)) {
+            case 1:
+                [$up, $off, $gain] = self::pick([[50, 20, 20], [60, 25, 20], [100, 25, 50], [100, 40, 20], [50, 10, 35], [40, 25, 5], [80, 25, 35], [25, 4, 20]]);
+                $cost = 20 * self::r(1, 12);
+                return self::w("A store buys a lamp for \$$cost, marks the price up by $up%, and then sells it at $off% off the marked price. How many dollars of profit does the store make?", intdiv($cost * $gain, 100));
+            case 2:
+                $girls = self::pick([40, 50, 60, 70]);
+                $g = 10 * self::r(2, 8);
+                $b = 10 * self::r(2, 8);
+                return self::w("$girls% of the students in a school are girls. $g% of the girls and $b% of the boys play a sport. What percent of all the students play a sport?", intdiv($girls * $g + (100 - $girls) * $b, 100));
+            case 3:
+                $in = self::r(6, 15);
+                $out = self::r(2, $in - 2);
+                $minutes = 3 * self::r(2, 12);
+                $capacity = intdiv(4 * ($in - $out) * $minutes, 3);
+                return self::w("A tank holds $capacity liters and is one-quarter full. Water flows in at $in liters a minute while it drains at $out liters a minute. How many minutes until the tank is full?", $minutes);
+            default:
+                do {
+                    $p = self::pick([10, 20, 25, 50]);
+                    $q = self::pick([10, 20, 40, 50, 60]);
+                } while (((100 + $p) * (100 + $q)) % 100 !== 0);
+                return self::w("A town's population grew by $p% one year and by $q% the next. By what percent did it grow over the two years?", intdiv((100 + $p) * (100 + $q), 100) - 100);
+        }
+    }
+
+    private static function gen_power_remainders(): array {
+        $m = self::pick([3, 4, 5, 6, 7, 9, 11, 13]);
+        do {
+            $a = self::r(2, 15);
+        } while ($a % $m <= 1);
+        $n = self::r(20, 2026);
+        if (self::r(1, 3) === 1) {
+            do {
+                $b = self::r(2, 15);
+            } while ($b % $m <= 1 || $b === $a);
+            return self::w("What is the remainder when $a" . self::sup($n) . " + $b" . self::sup($n) . " is divided by $m?", (self::powmod($a, $n, $m) + self::powmod($b, $n, $m)) % $m);
+        }
+        return self::w("What is the remainder when $a" . self::sup($n) . " is divided by $m?", self::powmod($a, $n, $m));
+    }
+
+    private static function gen_modular(): array {
+        $m = self::pick([7, 9, 11, 13]);
+        switch (self::r(1, 4)) {
+            case 1:
+                $a = self::r(101, 999);
+                $b = self::r(101, 999);
+                $c = self::r(101, 999);
+                return self::w("What is the remainder when $a × $b + $c is divided by $m?", ($a * $b + $c) % $m);
+            case 2:
+                do {
+                    $k = self::r(2, $m - 1);
+                } while (self::gcd($k, $m) !== 1);
+                $rem = self::r(1, $m - 1);
+                for ($n = 1; ($k * $n) % $m !== $rem; $n++);
+                return self::w("What is the smallest positive whole number n for which $k × n leaves a remainder of $rem when divided by $m?", $n);
+            case 3:
+                $a = self::pick([3, 7, 9, 11, 13, 49, 51, 99]);
+                $n = self::r(10, 400);
+                return self::w("What is the remainder when $a" . self::sup($n) . ' is divided by 100? (That is its last two digits.)', self::powmod($a, $n, 100));
+            default:
+                $top = self::pick([100, 200, 300, 500, 1000]);
+                $rem = self::r(0, $m - 1);
+                $count = 0;
+                for ($n = 1; $n <= $top; $n++) {
+                    $count += (int)($n % $m === $rem);
+                }
+                return self::w('How many whole numbers from 1 to ' . number_format($top) . " leave a remainder of $rem when divided by $m?", $count);
+        }
+    }
+
+    private static function gen_systems(): array {
+        $x = self::r(2, 15);
+        $y = self::r(2, 15);
+        $z = self::r(2, 15);
+        switch (self::r(1, 4)) {
+            case 1:
+                [$ask, $answer] = self::pick([['x', $x], ['y', $y], ['z', $z]]);
+                return self::w('x + y = ' . ($x + $y) . ', y + z = ' . ($y + $z) . ' and x + z = ' . ($x + $z) . ". What is $ask?", $answer);
+            case 2:
+                $a = self::r(2, 5);
+                $b = $a + self::r(1, 3);
+                return self::r(1, 2) === 1
+                    ? self::w("{$a}x + {$b}y = " . ($a * $x + $b * $y) . " and {$b}x + {$a}y = " . ($b * $x + $a * $y) . '. What is x + y?', $x + $y)
+                    : self::w("{$b}x + {$a}y = " . ($b * $x + $a * $y) . " and {$a}x + {$b}y = " . ($a * $x + $b * $y) . '. What is ' . ($x >= $y ? 'x − y' : 'y − x') . '?', abs($x - $y));
+            case 3:
+                do {
+                    $a = self::r(2, 6);
+                    $b = self::r(2, 6);
+                    $c = self::r(2, 6);
+                    $d = self::r(2, 6);
+                } while ($a * $d === $b * $c);
+                return self::w("$a apples and $b pears cost " . ($a * $x + $b * $y) . " cents. $c apples and $d pears cost " . ($c * $x + $d * $y) . ' cents. How many cents does one apple cost?', $x);
+            default:
+                return self::w('x + y + z = ' . ($x + $y + $z) . ', x − y = ' . ($x - $y < 0 ? '−' . abs($x - $y) : $x - $y) . ' and y − z = ' . ($y - $z < 0 ? '−' . abs($y - $z) : $y - $z) . '. What is y?', $y);
+        }
+    }
+
+    private static function gen_radicals(): array {
+        $m = self::pick([2, 3, 5, 6, 7]);
+        switch (self::r(1, 4)) {
+            case 1:
+                $k = self::r(2, 7);
+                do {
+                    $j = self::r(1, 7);
+                } while ($j === $k);
+                return self::w('√' . ($k * $k * $m) . ' + √' . ($j * $j * $m) . " = n√$m. What is n?", $k + $j);
+            case 2:
+                $p = self::r(1, 6);
+                do {
+                    $q = self::r(2, 6);
+                } while ($q === $p);
+                return self::w('√' . ($m * $p * $p) . ' × √' . ($m * $q * $q) . ' = ?', $m * $p * $q);
+            case 3:
+                $k = 2 * self::r(1, 8);
+                return self::r(1, 2) === 1
+                    ? self::w("If 4ˣ = 8" . self::sup($k) . ', what is x?', intdiv(3 * $k, 2))
+                    : self::w("If 9ˣ = 27" . self::sup($k) . ', what is x?', intdiv(3 * $k, 2));
+            default:
+                do {
+                    $n = self::r(20, 600);
+                    $root = (int)round(sqrt($n));
+                } while ($root * $root === $n);
+                return self::w("Which whole number is closest to √$n?", $root);
+        }
+    }
+
+    private static function gen_extremes(): array {
+        switch (self::r(1, 5)) {
+            case 1:
+                $s = self::r(11, 60);
+                return self::w("Two positive whole numbers add up to $s. What is the largest their product can be?", intdiv($s, 2) * ($s - intdiv($s, 2)));
+            case 2:
+                $half = self::r(9, 40);
+                return self::w('A rectangle with whole-number sides has a perimeter of ' . (2 * $half) . '. What is the largest its area can be?', intdiv($half, 2) * ($half - intdiv($half, 2)));
+            case 3:
+                $area = self::pick([24, 30, 36, 40, 48, 60, 72, 84, 90, 96, 100, 120, 144, 150, 180, 200]);
+                $best = PHP_INT_MAX;
+                for ($w = 1; $w * $w <= $area; $w++) {
+                    if ($area % $w === 0) {
+                        $best = min($best, 2 * ($w + intdiv($area, $w)));
+                    }
+                }
+                return self::w("A rectangle with whole-number sides has an area of $area. What is the smallest its perimeter can be?", $best);
+            case 4:
+                do {
+                    $k = self::r(12, 500);
+                    $free = $k;
+                    for ($d = 2; $d * $d <= $free; $d++) {
+                        while ($free % ($d * $d) === 0) {
+                            $free = intdiv($free, $d * $d);
+                        }
+                    }
+                } while ($free === 1 || $free === $k || $free > 40);
+                return self::w("What is the smallest positive whole number n for which $k × n is a perfect square?", $free);
+            default:
+                $p = self::pick([24, 30, 36, 40, 48, 60, 72, 84, 90, 96, 120]);
+                $best = 0;
+                for ($a = 1; $a < $p; $a++) {
+                    for ($b = $a + 1; $a * $b < $p; $b++) {
+                        if ($p % ($a * $b) === 0 && intdiv($p, $a * $b) > $b) {
+                            $best = max($best, $a + $b + intdiv($p, $a * $b));
+                        }
+                    }
+                }
+                return self::w("Three different positive whole numbers multiply to $p. What is the largest their sum can be?", $best);
+        }
+    }
+
+    private static function gen_angle_chasing(): array {
+        switch (self::r(1, 4)) {
+            case 1:
+                $a = 4 * self::r(5, 30);
+                return self::w("In triangle ABC, AB = AC and angle A is {$a}°. The bisector of angle B meets side AC at D. How many degrees is angle BDC?", $a + intdiv(180 - $a, 4));
+            case 2:
+                $a = 2 * self::r(10, 70);
+                return self::w("In triangle ABC, angle A is {$a}°. The bisectors of angles B and C meet at point I. How many degrees is angle BIC?", 90 + intdiv($a, 2));
+            case 3:
+                $a = self::r(20, 70);
+                $b = self::r(20, 70);
+                return self::w("Two parallel lines are drawn, with a point P between them. From P, one segment goes to the upper line and makes an angle of {$a}° with it; another goes to the lower line and makes an angle of {$b}° with it, both leaning the same way. How many degrees is the angle at P between the two segments?", $a + $b);
+            default:
+                [$n, $name] = self::pick([[5, 'pentagon'], [6, 'hexagon'], [9, 'nonagon (9 sides)'], [10, 'decagon (10 sides)'], [12, 'dodecagon (12 sides)'], [15, '15-sided polygon'], [18, '18-sided polygon'], [20, '20-sided polygon']]);
+                return self::w("A, B and C are three corners in a row of a regular $name. How many degrees is angle ACB (between the side CB and the diagonal CA)?", intdiv(180, $n));
+        }
+    }
+
+    private static function gen_special_triangles(): array {
+        $s = 2 * self::r(1, 12);
+        switch (self::r(1, 6)) {
+            case 1:
+                return self::w("A square has a diagonal of length $s. What is its area?", intdiv($s * $s, 2));
+            case 2:
+                return self::w("An equilateral triangle has sides of length $s. Its area is k√3. What is k?", intdiv($s * $s, 4));
+            case 3:
+                return self::w("A right triangle has angles of 30°, 60° and 90°, and its hypotenuse is $s. The longer leg is k√3. What is k?", intdiv($s, 2));
+            case 4:
+                return self::w("A right triangle has two 45° angles and a hypotenuse of length $s. What is its area?", intdiv($s * $s, 4));
+            case 5:
+                return self::w("A regular hexagon has sides of length $s. Its area is k√3. What is k?", intdiv(3 * $s * $s, 2));
+            default:
+                return self::w("An equilateral triangle has sides of length $s. Its height is k√3. What is k?", intdiv($s, 2));
+        }
+    }
+
+    private static function gen_similar(): array {
+        do {
+            $a = self::r(1, 5);
+            $b = self::r(2, 7);
+        } while ($a >= $b || self::gcd($a, $b) !== 1);
+        $k = self::r(1, 6);
+        switch (self::r(1, 5)) {
+            case 1:
+                return self::w("Two similar triangles have matching sides in the ratio $a : $b. The smaller triangle has an area of " . ($a * $a * $k) . '. What is the area of the larger one?', $b * $b * $k);
+            case 2:
+                $post = self::r(3, 8);
+                $shadow = self::r(2, 9);
+                $times = self::r(2, 7);
+                return self::w("A $post-foot post casts a $shadow-foot shadow. At the same moment a tree casts a " . ($shadow * $times) . '-foot shadow. How many feet tall is the tree?', $post * $times);
+            case 3:
+                return self::w("Two jars have the same shape, and their heights are in the ratio $a : $b. The smaller jar holds " . ($a ** 3 * $k) . ' mL. How many mL does the larger jar hold?', $b ** 3 * $k);
+            case 4:
+                $p = self::r(2, 6);
+                $q = self::r(1, 6);
+                $de = $p * self::r(1, 5);
+                return self::w("In triangle ABC, D is on side AB and E is on side AC, with DE parallel to BC. AD = $p, DB = $q and DE = $de. How long is BC?", intdiv($de * ($p + $q), $p));
+            default:
+                return self::w("A model of a statue is built to a scale of $a : $b (model to statue). The model's base has an area of " . ($a * $a * $k) . ' square inches. How many square inches is the base of the statue?', $b * $b * $k);
+        }
+    }
+
+    private static function gen_painted_cubes(): array {
+        $n = self::r(3, 9);
+        $start = "A $n by $n by $n cube is painted on all six faces and then cut into " . ($n ** 3) . ' unit cubes. How many of the unit cubes have ';
+        switch (self::r(1, 5)) {
+            case 1:
+                return self::w($start . 'paint on exactly two faces?', 12 * ($n - 2));
+            case 2:
+                return self::w($start . 'paint on exactly one face?', 6 * ($n - 2) ** 2);
+            case 3:
+                return self::w($start . 'no paint at all?', ($n - 2) ** 3);
+            case 4:
+                return self::w($start . 'paint on at least one face?', $n ** 3 - ($n - 2) ** 3);
+            default:
+                return self::w($start . 'paint on at least two faces?', 12 * ($n - 2) + 8);
+        }
+    }
+
+    private static function gen_casework(): array {
+        switch (self::r(1, 4)) {
+            case 1:
+                $sum = self::r(3, 25);
+                $count = 0;
+                for ($n = 100; $n <= 999; $n++) {
+                    $count += (int)(intdiv($n, 100) + intdiv($n, 10) % 10 + $n % 10 === $sum);
+                }
+                return self::w("How many three-digit numbers have digits that add up to $sum?", $count);
+            case 2:
+                $top = self::pick([100, 200, 300, 500, 1000]);
+                do {
+                    $a = self::r(2, 9);
+                    $b = self::r(3, 12);
+                } while ($a >= $b || $b % $a === 0);
+                return self::w('How many whole numbers from 1 to ' . number_format($top) . " are divisible by $a or by $b (or both)?", intdiv($top, $a) + intdiv($top, $b) - intdiv($top, self::lcm($a, $b)));
+            case 3:
+                [$what, $count] = self::pick([
+                    ['three-digit numbers have exactly two digits the same (like 337 or 808)', 243], ['three-digit numbers have three different digits', 648],
+                    ['four-digit numbers have their digits in strictly decreasing order (like 8,530)', 210], ['four-digit numbers have their digits in strictly increasing order (like 2,579)', 126],
+                    ['three-digit numbers have their digits in strictly decreasing order (like 741)', 120], ['two-digit numbers have a tens digit greater than the ones digit', 45],
+                    ['three-digit numbers have a middle digit that is the sum of the other two', 45], ['three-digit numbers read the same forwards and backwards', 90],
+                ]);
+                return self::w("How many $what?", $count);
+            default:
+                $n = 2 * self::r(5, 50);
+                $count = 0;
+                for ($p = 2; 2 * $p <= $n; $p++) {
+                    $count += (int)(PuzzleGameSkills::isPrime($p) && PuzzleGameSkills::isPrime($n - $p));
+                }
+                if ($count === 0) {
+                    return self::gen_casework();
+                }
+                return self::w("In how many ways can $n be written as the sum of two primes? (The order does not matter: 3 + 7 and 7 + 3 are the same.)", $count);
+        }
+    }
+
+    private static function gen_complementary(): array {
+        switch (self::r(1, 5)) {
+            case 1:
+                $n = self::r(3, 7);
+                $k = self::r(2, min(4, $n));
+                return self::w("How many $k-letter codes can be made from $n different letters, with repeats allowed, in which at least one letter is used more than once?", $n ** $k - (int)array_product(range($n - $k + 1, $n)));
+            case 2:
+                $n = self::r(4, 9);
+                return self::r(1, 2) === 1
+                    ? self::w("A coin is flipped $n times and the results are written down in order. How many of the possible lists have at least two heads?", 2 ** $n - 1 - $n)
+                    : self::w("A coin is flipped $n times and the results are written down in order. How many of the possible lists have at least one head and at least one tail?", 2 ** $n - 2);
+            case 3:
+                $g = self::r(3, 6);
+                $b = self::r(3, 6);
+                $k = self::r(3, 4);
+                return self::w("A committee of $k is chosen from $g girls and $b boys. How many committees have at least one girl and at least one boy?", self::choose($g + $b, $k) - self::choose($g, $k) - self::choose($b, $k));
+            case 4:
+                $top = self::pick([100, 200, 300, 500, 1000]);
+                do {
+                    $a = self::r(2, 7);
+                    $b = self::r(3, 11);
+                } while ($a >= $b || self::gcd($a, $b) !== 1);
+                return self::w('How many whole numbers from 1 to ' . number_format($top) . " are divisible by neither $a nor $b?", $top - intdiv($top, $a) - intdiv($top, $b) + intdiv($top, $a * $b));
+            default:
+                $n = self::r(4, 7);
+                $who = self::name();
+                return self::w("$n friends stand in a line. $who will not stand at either end. How many line-ups are possible?", self::fact($n) - 2 * self::fact($n - 1));
+        }
+    }
+
+    private static function gen_arrangements(): array {
+        switch (self::r(1, 5)) {
+            case 1:
+                [$word, $ways] = self::pick([['LETTER', 180], ['PEPPER', 60], ['COFFEE', 180], ['BALLOON', 1260], ['SUCCESS', 420], ['BANANA', 60], ['COOKBOOK', 840], ['LEVEL', 30],
+                                             ['POTATO', 180], ['PUZZLE', 360], ['TOMATO', 180], ['PEOPLE', 180], ['MAMMAL', 60], ['ELEVEN', 120]]);
+                return self::w("In how many different orders can the letters of $word be written?", $ways);
+            case 2:
+                $n = self::r(4, 7);
+                return self::w("In how many ways can $n people sit around a round table, if two seatings that are rotations of each other count as the same?", self::fact($n - 1));
+            case 3:
+                $n = self::r(2, 4);
+                return self::r(1, 2) === 1
+                    ? self::w("$n boys and $n girls stand in a row so that boys and girls alternate. How many line-ups are possible?", 2 * self::fact($n) ** 2)
+                    : self::w(($n + 1) . " boys and $n girls stand in a row so that no two boys are next to each other. How many line-ups are possible?", self::fact($n + 1) * self::fact($n));
+            case 4:
+                $a = self::r(2, 4);
+                $b = self::r(2, 4);
+                return self::w("$a different math books and $b different history books are placed in a row on a shelf, with all the math books next to one another. In how many ways can it be done?", self::fact($b + 1) * self::fact($a));
+            default:
+                $n = self::r(4, 7);
+                return self::w("$n children stand in a row for a photo. The two tallest must stand at the two ends. How many line-ups are possible?", 2 * self::fact($n - 2));
+        }
+    }
+
+    private static function gen_grid_paths(): array {
+        $m = self::r(2, 6);
+        $n = self::r(2, 5);
+        $start = "On a grid of streets, the library is $m blocks east and $n blocks north of home. Walking only east or north, ";
+        switch (self::r(1, 3)) {
+            case 1:
+                return self::w($start . 'how many different shortest routes are there from home to the library?', self::choose($m + $n, $m));
+            case 2:
+                $a = self::r(1, $m - 1);
+                $b = self::r(1, $n - 1);
+                return self::w($start . "how many shortest routes from home to the library pass through the bakery, which is $a " . ($a === 1 ? 'block' : 'blocks') . " east and $b " . ($b === 1 ? 'block' : 'blocks') . ' north of home?',
+                    self::choose($a + $b, $a) * self::choose($m - $a + $n - $b, $m - $a));
+            default:
+                $a = self::r(1, $m - 1);
+                $b = self::r(1, $n - 1);
+                return self::w($start . "how many shortest routes from home to the library avoid the corner that is $a " . ($a === 1 ? 'block' : 'blocks') . " east and $b " . ($b === 1 ? 'block' : 'blocks') . ' north of home?',
+                    self::choose($m + $n, $m) - self::choose($a + $b, $a) * self::choose($m - $a + $n - $b, $m - $a));
+        }
+    }
+
+    private static function gen_without_replacement(): array {
+        $r = self::r(2, 7);
+        $b = self::r(2, 7);
+        $n = $r + $b;
+        $start = "A bag holds $r red marbles and $b blue marbles. Two are drawn without putting the first one back. What is the probability that ";
+        switch (self::r(1, 4)) {
+            case 1:
+                return self::f($start . 'both are red? (Give a fraction.)', $r * ($r - 1), $n * ($n - 1));
+            case 2:
+                return self::f($start . 'they are different colors? (Give a fraction.)', 2 * $r * $b, $n * ($n - 1));
+            case 3:
+                return self::f($start . 'at least one is red? (Give a fraction.)', $n * ($n - 1) - $b * ($b - 1), $n * ($n - 1));
+            default:
+                $cards = self::r(5, 12);
+                $odd = intdiv($cards + 1, 2);
+                $even = intdiv($cards, 2);
+                return self::f("Cards numbered 1 to $cards are shuffled and two are drawn. What is the probability that the two numbers add up to an even number? (Give a fraction.)",
+                    $odd * ($odd - 1) + $even * ($even - 1), $cards * ($cards - 1));
+        }
+    }
+
+    private static function gen_probability_counting(): array {
+        switch (self::r(1, 5)) {
+            case 1:
+                $n = self::r(4, 12);
+                [$x, $y] = PuzzleGameSkills::names(2);
+                return self::f("$n people, $x and $y among them, line up in a random order. What is the probability that $x and $y are next to each other? (Give a fraction.)", 2, $n);
+            case 2:
+                [$what, $ways] = self::pick([['all three show different numbers', 120], ['all three show the same number', 6], ['exactly two of them show the same number', 90],
+                                             ['the three numbers add up to 5', 6], ['all three numbers are odd', 27], ['the three numbers add up to 17 or more', 4], ['none of them shows a 6', 125]]);
+                return self::f("Three fair dice are rolled. What is the probability that $what? (Give a fraction.)", $ways, 216);
+            case 3:
+                $g = self::r(2, 8);
+                $b = self::r(2, 8);
+                return self::f("Two students are picked at random from a group of $g girls and $b boys. What is the probability that one is a girl and one is a boy? (Give a fraction.)", 2 * $g * $b, ($g + $b) * ($g + $b - 1));
+            case 4:
+                $top = self::pick([50, 100, 200, 500, 1000]);
+                $count = 0;
+                for ($n = 1; $n <= $top; $n++) {
+                    $sq = (int)round(sqrt($n));
+                    $cb = (int)round($n ** (1 / 3));
+                    $count += (int)($sq * $sq === $n || $cb ** 3 === $n);
+                }
+                return self::f('A whole number from 1 to ' . number_format($top) . ' is chosen at random. What is the probability that it is a perfect square or a perfect cube? (Give a fraction.)', $count, $top);
+            default:
+                $n = self::r(5, 12);
+                $odd = intdiv($n + 1, 2);
+                return self::f("Two different numbers are chosen at random from 1 to $n. What is the probability that their product is even? (Give a fraction.)", $n * ($n - 1) - $odd * ($odd - 1), $n * ($n - 1));
         }
     }
 }
