@@ -308,7 +308,7 @@ final class SiteUI {
 
     /**
      * The top right of the header for someone signed in: on their own site the things they can do to
-     * this page ($actions: "Site settings", "Publish"...), then "Admin" for an administrator, then
+     * this page: their first name, ($actions: "Site settings", "Publish"...), then "Admin" for an administrator, then
      * "Log out". '' for a visitor who is not signed in. ("Manage" is in the footer.)
      * @param array $actions [['label' => ..., 'url' => ..., 'method' => 'get'|'post', 'fields' => [...], 'confirm' => ?, 'danger' => bool], ...]
      */
@@ -318,6 +318,10 @@ final class SiteUI {
             return '';
         }
         $html = '<div class="site-account">';
+        $name = trim((string)($user['first_name'] ?? ''));
+        if ($name !== '') {
+            $html .= '<span class="site-account-name">' . self::h($name) . '</span>';
+        }
         foreach ($actions as $a) {
             $label = self::h($a['label']);
             $cls = 'site-account-link' . (!empty($a['danger']) ? ' danger' : '');

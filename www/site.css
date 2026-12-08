@@ -107,6 +107,7 @@ summary::marker { color: var(--accent); }
 .site-account { margin-left: auto; max-width: 100%; display: flex; align-items: center; justify-content: flex-end; gap: .4rem; flex-wrap: wrap; }
 .site-account ~ .site-nav { flex-basis: 100%; }
 .site-account-form { display: inline; margin: 0; }
+.site-account-name { font-size: .9rem; font-weight: 700; color: var(--muted); margin-right: .2rem; white-space: nowrap; }
 .site-account-link {
   color: var(--ink);
   text-decoration: none;
