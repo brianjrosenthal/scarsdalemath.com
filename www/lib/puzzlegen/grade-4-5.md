@@ -14,6 +14,8 @@ The briefing names one topic from this list. Stay inside it, and pick a differen
 - **Decimals**: adding, subtracting, multiplying and dividing them.
 - **Distance, speed and time**: distance = rate × time.
 - **Rates**: so many per hour, per minute, per person; unit prices.
+- **Ratios**: two amounts in a ratio like 3 : 2; sharing a total in a ratio, finding one amount from the other, and writing a ratio in simplest form.
+- **Percents**: a percent of a number, sale prices and discounts, what percent one number is of another, and finding the whole from a part. Keep to percents that come out to whole numbers or whole cents.
 - **Work problems** (medium and hard only): two people or machines doing a job together.
 - **Venn diagrams**: how many are in both groups, in only one, or in neither.
 - **Equations**: two-step equations with one unknown ("I think of a number, double it and add 3, and get 17"). A box or a letter may stand for the unknown.

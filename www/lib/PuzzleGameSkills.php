@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/LightningSkills.php';
 require_once __DIR__ . '/FirstGradePuzzles.php';
+require_once __DIR__ . '/SixthGradePuzzles.php';
 
 /**
  * The Puzzle Game: its levels, and the puzzles made for them.
@@ -49,7 +50,9 @@ final class PuzzleGameSkills {
         'pz_decimals' => ['title' => 'Decimals', 'trick' => 'Line up the decimal points. With money, it can help to work in cents and put the point back at the end.'],
         'pz_fractions' => ['title' => 'Fractions', 'trick' => 'To find a fraction of a number, divide by the bottom and multiply by the top. To add fractions, give them the same bottom number first.'],
         'pz_conversion' => ['title' => 'Fractions to decimals', 'trick' => 'A fraction is a division: 3/8 is 3 ÷ 8. Know the common ones by heart: 1/4 = 0.25, 1/5 = 0.2, 1/8 = 0.125.'],
+        'pz_percents' => ['title' => 'Percents', 'trick' => 'Percent means out of 100. 10% is one tenth, 25% is one quarter, 50% is one half: find one of those and build the rest from it.'],
         'pz_rates' => ['title' => 'Rates', 'trick' => 'Find how much for ONE (one minute, one apple, one hour) and then multiply.'],
+        'pz_ratios' => ['title' => 'Ratios', 'trick' => 'A ratio of 3 : 2 means 3 parts of one for every 2 parts of the other, 5 parts in all. Find how much one part is.'],
         'pz_distance' => ['title' => 'Distance, speed and time', 'trick' => 'Distance = speed × time. Two people moving toward each other close the gap at their speeds added together.'],
         'pz_area' => ['title' => 'Area', 'trick' => 'Rectangle: length × width. Triangle: half of base × height. For an odd shape, cut it into rectangles or take a piece away from a bigger one.'],
         'pz_averages' => ['title' => 'Mean, median and mode', 'trick' => 'Mean: add them all and divide by how many. Median: the middle one when they are in order. Mode: the one that turns up most.'],
@@ -194,13 +197,31 @@ final class PuzzleGameSkills {
      * a button that reads the puzzle aloud).
      */
     public const CURRICULA = [
-        'g4' => ['title' => 'Grade 4 puzzles', 'grades' => [0, 2, 3, 4, 5], 'about' => 'A different kind of puzzle on every level.'],
-        'amc' => ['title' => 'AMC 8–10', 'grades' => [6, 7, 8, 9, 10], 'about' => 'Problems in the style of the AMC 8 and AMC 10 contests, from the first questions to the last.'],
+        'g4' => ['title' => '4th–6th Grade Puzzles', 'grades' => [0, 2, 3, 4, 5, 6], 'about' => 'A different kind of puzzle on every level.'],
+        'g6' => ['title' => '6th Grade Puzzles', 'grades' => [], 'about' => 'A bridge to the contest problems: probability, angles, solid shapes, careful counting and reading charts.', 'all_open' => true],
+        'amc' => ['title' => 'AMC 8–10', 'grades' => [7, 8, 9, 10], 'about' => 'Problems in the style of the AMC 8 and AMC 10 contests, from the first questions to the last.'],
         // Last, so that a guest, who may open them all, starts on the first of the others.
         'g1' => ['title' => 'First grade puzzles', 'grades' => [1], 'about' => 'Picture puzzles: look, count and think.',
                  'goal' => 3, 'penalty_ms' => 0, 'tries' => FirstGradePuzzles::TRIES, 'young' => true],
     ];
     public const DEFAULT_CURRICULUM = 'g4';
+
+    /**
+     * What a student of a grade may open besides the curriculum that is their grade's own ('grades' above), in the
+     * order it is offered: a sixth grader plays the 4th–6th Grade Puzzles, then the 6th Grade Puzzles (the bridge),
+     * then AMC 8–10; from seventh grade the bridge is there to go back to.
+     */
+    public const ALSO_FOR_GRADE = [6 => ['g6', 'amc'], 7 => ['g6'], 8 => ['g6'], 9 => ['g6'], 10 => ['g6']];
+
+    /** Every curriculum a student of a grade may open, their grade's own first. @return string[] */
+    public static function curriculaForGrade(int $grade): array {
+        return array_merge([self::curriculumForGrade($grade)], self::ALSO_FOR_GRADE[$grade] ?? []);
+    }
+
+    /** Whether every level of a curriculum is open from the start (else a level opens when the one before is finished). */
+    public static function isAllOpen(string $curriculum): bool {
+        return $curriculum === 'amc' || !empty(self::CURRICULA[$curriculum]['all_open']);
+    }
 
     public static function isCurriculum(string $id): bool {
         return isset(self::CURRICULA[$id]);
@@ -219,7 +240,7 @@ final class PuzzleGameSkills {
     /** The curriculum a level belongs to, or null if it is not a level. */
     public static function curriculumOf(string $skill): ?string {
         require_once __DIR__ . '/AmcSkills.php';
-        return isset(self::SKILLS[$skill]) ? 'g4' : (AmcSkills::isSkill($skill) ? 'amc' : (FirstGradePuzzles::isSkill($skill) ? 'g1' : null));
+        return isset(self::SKILLS[$skill]) ? 'g4' : (AmcSkills::isSkill($skill) ? 'amc' : (FirstGradePuzzles::isSkill($skill) ? 'g1' : (SixthGradePuzzles::isSkill($skill) ? 'g6' : null)));
     }
 
     /** True for a level of any curriculum. */
@@ -229,7 +250,7 @@ final class PuzzleGameSkills {
 
     /** How many puzzles must be solved to finish a level: ROUND_GOAL, or HARD_ROUND_GOAL on the hardest stages. */
     public static function goalFor(string $skill): int {
-        $ofCurriculum = self::CURRICULA[(string)self::curriculumOf($skill)]['goal'] ?? null;
+        $ofCurriculum = self::info($skill)['goal'] ?? self::CURRICULA[(string)self::curriculumOf($skill)]['goal'] ?? null;
         if ($ofCurriculum !== null) {
             return $ofCurriculum;
         }
@@ -249,13 +270,13 @@ final class PuzzleGameSkills {
     /** What a level is: ['title', 'trick', and for 'amc' also 'stage', 'cat', 'mixed'?]. Null if it is not a level. */
     public static function info(string $skill): ?array {
         require_once __DIR__ . '/AmcSkills.php';
-        return self::SKILLS[$skill] ?? (AmcSkills::SKILLS[$skill] ?? (FirstGradePuzzles::SKILLS[$skill] ?? null));
+        return self::SKILLS[$skill] ?? (AmcSkills::SKILLS[$skill] ?? (FirstGradePuzzles::SKILLS[$skill] ?? (SixthGradePuzzles::SKILLS[$skill] ?? null)));
     }
 
     /** A curriculum's levels in order: level 1 is $levels[0]. @return string[] skill keys */
     public static function levels(string $curriculum = self::DEFAULT_CURRICULUM): array {
         require_once __DIR__ . '/AmcSkills.php';
-        return $curriculum === 'amc' ? AmcSkills::levels() : ($curriculum === 'g1' ? FirstGradePuzzles::levels() : array_keys(self::SKILLS));
+        return $curriculum === 'amc' ? AmcSkills::levels() : ($curriculum === 'g1' ? FirstGradePuzzles::levels() : ($curriculum === 'g6' ? SixthGradePuzzles::levels() : array_keys(self::SKILLS)));
     }
 
     /** Which level of its curriculum a skill is, from 1; 0 if it is not one. */
@@ -302,6 +323,9 @@ final class PuzzleGameSkills {
         }
         if (self::curriculumOf($skill) === 'g1') {
             return FirstGradePuzzles::puzzle($skill);
+        }
+        if (self::curriculumOf($skill) === 'g6') {
+            return SixthGradePuzzles::puzzle($skill);
         }
         $puzzle = self::{'gen_' . substr($skill, strlen(self::PREFIX))}();
         $puzzle['skill'] = $skill;
@@ -507,6 +531,53 @@ final class PuzzleGameSkills {
                 $drops = 5 * self::r(2, 9);
                 $hours = self::r(1, 3);
                 return self::whole("A tap drips $drops times a minute. How many times does it drip in $hours " . ($hours === 1 ? 'hour' : 'hours') . '?', $drops * 60 * $hours);
+        }
+    }
+
+    private static function gen_percents(): array {
+        [$a] = self::names(1);
+        // A percent, and what a number must be a multiple of for that percent of it to be whole.
+        [$p, $unit] = self::pick([[10, 10], [20, 5], [25, 4], [50, 2], [75, 4], [5, 20], [30, 10], [40, 5], [60, 5]]);
+        switch (self::r(1, 5)) {
+            case 1:
+                $n = $unit * self::r(2, 20);
+                return self::whole("What is $p% of $n?", intdiv($p * $n, 100));
+            case 2:
+                $price = $unit * self::r(2, 16);
+                return self::whole("A jacket that costs \$$price is on sale for $p% off. How many dollars is the sale price?", $price - intdiv($p * $price, 100));
+            case 3:
+                $bottom = self::pick([4, 5, 10, 20, 25]);
+                $top = self::r(1, $bottom - 1);
+                $times = self::r(1, intdiv(60, $bottom));
+                return self::whole("$a got " . $top * $times . ' of the ' . $bottom * $times . ' questions on a quiz right. What percent is that?', intdiv(100 * $top, $bottom));
+            case 4:
+                $whole = $unit * self::r(2, 12);
+                return self::whole("$p% of a number is " . intdiv($p * $whole, 100) . '. What is the number?', $whole);
+            default:
+                $before = $unit * self::r(2, 15);
+                return self::whole("A club had $before members. This year it has $p% more. How many members does it have now?", $before + intdiv($p * $before, 100));
+        }
+    }
+
+    private static function gen_ratios(): array {
+        do {
+            $a = self::r(1, 7);
+            $b = self::r(1, 7);
+        } while ($a === $b || self::gcd($a, $b) !== 1);
+        $k = self::r(2, 9);
+        switch (self::r(1, 5)) {
+            case 1:
+                $red = self::r(1, 2) === 1;
+                return self::whole("A bag holds red and blue marbles in the ratio $a : $b. There are " . ($a + $b) * $k . ' marbles in all. How many are ' . ($red ? 'red' : 'blue') . '?', ($red ? $a : $b) * $k);
+            case 2:
+                return self::whole("At a shelter there are $a cats for every $b dogs. There are " . $a * $k . ' cats. How many dogs are there?', $b * $k);
+            case 3:
+                return self::whole('The ratio ' . $a * $k . ' : ' . $b * $k . " in simplest form is $a : what number?", $b);
+            case 4:
+                [$more, $fewer] = [max($a, $b), min($a, $b)];
+                return self::whole("The ratio of boys to girls in a club is $more : $fewer. There are " . ($more - $fewer) * $k . ' more boys than girls. How many children are in the club?', ($more + $fewer) * $k);
+            default:
+                return self::whole("Green paint is made from $a cups of blue for every $b cups of yellow. How many cups of blue are needed to make " . ($a + $b) * $k . ' cups of green paint?', $a * $k);
         }
     }
 

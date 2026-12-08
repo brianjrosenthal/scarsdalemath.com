@@ -8,6 +8,8 @@ require_once __DIR__ . '/PuzzleGameSkills.php';
 require_once __DIR__ . '/AmcSkills.php';
 require_once __DIR__ . '/AmcLessons.php';
 require_once __DIR__ . '/PuzzleGameManagement.php';
+require_once __DIR__ . '/UserManagement.php';
+require_once __DIR__ . '/ClassManagement.php';
 require_once __DIR__ . '/LightningManagement.php';
 require_once __DIR__ . '/LightningUI.php';
 
@@ -75,7 +77,9 @@ final class PuzzleGameUI {
     /** For someone who may open more than one curriculum: which one this is, and links to the others. '' for a student. */
     private static function curriculumTabsHtml(string $basePath, int $userId, string $set, bool $board = false): string {
         $allowed = self::allowed($userId);
-        if (count($allowed) < 2 || ($userId > 0 && !self::CURRICULUM_BUTTONS)) {
+        // A student who has more than one (a sixth grader: their grade's, the bridge, AMC) always gets the buttons.
+        $staff = $userId > 0 && (!empty(UserManagement::findById($userId)['is_admin']) || ClassManagement::isTeacher($userId));
+        if (count($allowed) < 2 || ($staff && !self::CURRICULUM_BUTTONS)) {
             return '';
         }
         $html = '<p class="pg-sets">';
@@ -144,6 +148,7 @@ final class PuzzleGameUI {
         $set = self::setFor($userId, $asked);
         $curriculum = PuzzleGameSkills::CURRICULA[$set];
         $staged = $set === 'amc';
+        $allOpen = PuzzleGameSkills::isAllOpen($set);
         $progress = self::progress($userId, $set);
         $levels = $progress['levels'];
         $total = count($levels);
@@ -163,13 +168,13 @@ final class PuzzleGameUI {
               . '<p><b>' . self::h($curriculum['title']) . '.</b> ' . self::h($curriculum['about']) . ' ' . $total . ' levels. ' . self::rulesHtml(false, PuzzleGameSkills::ROUND_GOAL, $set) . '</p>'
               . ($staged
                     ? '<p>The levels come in stages, from the easiest questions on the tests to the hardest. Every level is open: work through them in order, or go straight to what you want to practice. Each stage ends with a mixed set, with five answers to choose from like the real test.</p>'
-                    : '<p>' . ($guest ? 'Start at the beginning, or play any level you like.' : 'Finish a level to open the next one.') . '</p>');
+                    : '<p>' . ($guest || $allOpen ? 'Start at the beginning, or play any level you like.' : 'Finish a level to open the next one.') . '</p>');
         if ($progress['current'] > $total) {
             $html .= '<div class="lt-level-card"><p class="lt-level-number">All ' . $total . ' levels done!</p>'
                    . '<h2>You finished ' . self::h($curriculum['title']) . '.</h2><p>Go back to any level below to beat your time.</p></div>';
         } else {
             $now = $levels[$progress['current'] - 1];
-            if (!$staged && $progress['done'] >= $progress['current']) {      // levels done beyond this one: it was added after they passed here
+            if (!$allOpen && $progress['done'] >= $progress['current']) {      // levels done beyond this one: it was added after they passed here
                 $html .= '<p class="notice">New levels have been added. Level ' . $now['level'] . ' is the first one you have not done; the levels you already finished are still open below.</p>';
             }
             $html .= '<div class="lt-level-card"><p class="lt-level-number">Level ' . $now['level'] . ' of ' . $total
@@ -226,7 +231,7 @@ final class PuzzleGameUI {
              . ($level['best_ms'] !== null ? ' · Your best: <b>' . LightningUI::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
              . '<div class="lt-trick"><h2>What to know</h2><p>' . self::h($skill['trick']) . '</p></div>'
              . '<p>' . self::rulesHtml($mixed, PuzzleGameSkills::goalFor($key), $set)
-             . ($level['done'] || $guest || isset($skill['stage']) ? '' : ' Finish the level to open the next one.') . '</p>'
+             . ($level['done'] || $guest || PuzzleGameSkills::isAllOpen($set) ? '' : ' Finish the level to open the next one.') . '</p>'
              . ($young ? '' : '<p>Have a pencil and paper ready.</p>')
              . '<p class="lt-start-row"><button type="button" class="big-button" data-pg-start>Start</button>'
              . ($learn !== '' ? '<a class="big-button plain" href="' . self::h($learn) . '">Learn this skill first</a>' : '')
@@ -238,7 +243,7 @@ final class PuzzleGameUI {
              . '<p class="pg-prompt" data-pg-prompt></p>'
              // read the puzzle aloud, for a child who cannot read it yet: puzzlegame.js shows the button where the browser can speak
              . ($young ? '<p class="pg-speak"><button type="button" data-pg-speak hidden aria-label="Read the puzzle to me">🔊 Read it to me</button></p>' : '')
-             . '<figure class="pg-figure" data-pg-figure hidden><div data-pg-figure-drawing></div>' . ($young ? '' : '<figcaption>A sketch: not drawn to scale.</figcaption>') . '</figure>'
+             . '<figure class="pg-figure" data-pg-figure hidden><div data-pg-figure-drawing></div>' . ($young ? '' : '<figcaption data-pg-figure-note>A sketch: not drawn to scale.</figcaption>') . '</figure>'
              . '<p class="lt-answer-row" data-pg-answer-row><input type="text" data-pg-input inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">'
              . '<button type="submit">Answer</button></p>'
              // five answers to choose from, on a mixed set: puzzlegame.js fills this in

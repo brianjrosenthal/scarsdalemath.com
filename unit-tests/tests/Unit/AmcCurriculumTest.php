@@ -896,7 +896,7 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringNotContainsString('Not open yet', $map);
         $this->assertStringContainsString('Stage 4: Advanced', $map);
         $this->assertStringContainsString('<b>AMC 8–10.</b>', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 0, 'g4'), 'asking for another grade\'s changes nothing');
-        $this->assertStringContainsString('<b>Grade 4 puzzles.</b>', PuzzleGameUI::gameHtml('/dean', $this->dean->id, 0, 'amc'));
+        $this->assertStringContainsString('<b>4th–6th Grade Puzzles.</b>', PuzzleGameUI::gameHtml('/dean', $this->dean->id, 0, 'amc'));
 
         $level = PuzzleGameUI::gameHtml('/eve', $this->eve->id, 1);
         $this->assertStringContainsString('<h1>Level 1: Clever computation</h1>', $level);
@@ -929,7 +929,7 @@ final class AmcCurriculumTest extends TestCase
         // An admin (grade 4 by default) sees their own, with no buttons to switch (PuzzleGameUI::CURRICULUM_BUTTONS is off),
         // but can open the other by its address, and links then carry the curriculum.
         $own = PuzzleGameUI::gameHtml('', $this->admin->id);
-        $this->assertStringContainsString('<b>Grade 4 puzzles.</b>', $own);
+        $this->assertStringContainsString('<b>4th–6th Grade Puzzles.</b>', $own);
         $this->assertStringNotContainsString('pg-sets', $own);
         $other = PuzzleGameUI::gameHtml('', $this->admin->id, 0, 'amc');
         $this->assertStringContainsString('<b>AMC 8–10.</b>', $other);
@@ -939,7 +939,7 @@ final class AmcCurriculumTest extends TestCase
         // A guest chooses, and every level is open.
         $guest = PuzzleGameUI::gameHtml('', 0, 0, 'amc');
         $this->assertStringContainsString('without signing in', $guest);
-        $this->assertStringContainsString('href="/puzzle-game/">Grade 4 puzzles</a>', $guest);
+        $this->assertStringContainsString('href="/puzzle-game/">4th–6th Grade Puzzles</a>', $guest);
         $this->assertSame(count(AmcSkills::SKILLS), substr_count($guest, '>Play</a>'));
         $this->assertStringContainsString('<h1>Level 30: ', PuzzleGameUI::gameHtml('', 0, 30, 'amc'));
         $this->assertStringContainsString('Play this level', PuzzleGameUI::learnHtml('', 'amc_divisors', 0));

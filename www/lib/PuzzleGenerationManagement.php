@@ -109,6 +109,8 @@ final class PuzzleGenerationManagement {
         'decimals'      => ['label' => 'Decimals',                  'tag' => 'decimals'],
         'distance'      => ['label' => 'Distance, speed and time',  'tag' => 'distance'],
         'rates'         => ['label' => 'Rates',                     'tag' => 'rates'],
+        'ratios'        => ['label' => 'Ratios',                    'tag' => 'ratios'],
+        'percents'      => ['label' => 'Percents',                  'tag' => 'percents'],
         'work'          => ['label' => 'Work problems',             'tag' => 'work', 'from' => 'medium'],
         'venn'          => ['label' => 'Venn diagrams',             'tag' => 'venn diagrams'],
         'equations'     => ['label' => 'Equations',                 'tag' => 'equations'],

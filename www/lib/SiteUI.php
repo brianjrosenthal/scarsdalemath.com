@@ -37,7 +37,9 @@ final class SiteUI {
     public const HIDDEN_LINKS = ['practice', 'lightning', 'everyone', 'teams'];
 
     /** The grades whose students are shown the way to Algebra; everyone above them is shown the way to Algebra II (see algebraCourseFor()). */
-    public const ALGEBRA_GRADES = [0, 1, 2, 3, 4, 5, 6, 7];
+    public const ALGEBRA_GRADES = [4, 5, 6, 7];
+    /** From this grade up, Algebra II. Below ALGEBRA_GRADES (kindergarten to third grade), neither course is offered. */
+    public const ALGEBRA_2_FROM_GRADE = 8;
 
     private static function h($s): string {
         return htmlspecialchars((string)($s ?? ''), ENT_QUOTES, 'UTF-8');
@@ -631,13 +633,14 @@ final class SiteUI {
      */
     /**
      * Which algebra course (AlgebraCourses) a person is shown the way to, in the header and among the
-     * leaderboards: 'algebra' or 'algebra2'. A guest ($user null) gets Algebra. Someone signed in gets
-     * Algebra when the grade on their account is one of ALGEBRA_GRADES (below 8th), whether they are a
-     * student, a teacher or an admin, and Algebra II above that; and Algebra II whatever their grade when
+     * leaderboards: 'algebra', 'algebra2', or null for neither. A guest ($user null) gets Algebra. Someone signed in gets
+     * Algebra when the grade on their account is one of ALGEBRA_GRADES (4th to 7th), whether they are a
+     * student, a teacher or an admin, Algebra II above that, and nothing below it (kindergarten to 3rd grade,
+     * who are not ready for either); and Algebra II whatever their grade when
      * the class they are looking at has been given the AMC curriculum (which says "eighth grade and up").
      * Both courses stay open to everyone, and each links to the other: this only chooses the link.
      */
-    public static function algebraCourseFor(?array $user): string {
+    public static function algebraCourseFor(?array $user): ?string {
         if (!$user) {
             return 'algebra';
         }
@@ -647,7 +650,8 @@ final class SiteUI {
         if (ClassManagement::curriculumOf($classId) === 'amc') {
             return 'algebra2';
         }
-        return in_array(UserManagement::gradeOf($user), self::ALGEBRA_GRADES, true) ? 'algebra' : 'algebra2';
+        $grade = UserManagement::gradeOf($user);
+        return in_array($grade, self::ALGEBRA_GRADES, true) ? 'algebra' : ($grade >= self::ALGEBRA_2_FROM_GRADE ? 'algebra2' : null);
     }
 
     /**
@@ -673,8 +677,8 @@ final class SiteUI {
         $lightning = self::lightningCourseFor(current_user());
         return '<a href="' . self::h($lightning !== null ? SiteResolver::algebraUrl($basePath, 0, $lightning) : SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills</a>'
              . '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzles</a>'
-             . '<a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, self::algebraCourseFor(current_user()))) . '">'
-             . AlgebraCourses::name(self::algebraCourseFor(current_user())) . '</a>'
+             . (self::algebraCourseFor(current_user()) === null ? ''
+                : '<a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, self::algebraCourseFor(current_user()))) . '">' . AlgebraCourses::name(self::algebraCourseFor(current_user())) . '</a>')
              . (in_array('practice', self::HIDDEN_LINKS, true) ? ''
                 : '<details class="nav-menu"><summary>Practice</summary><div class="nav-menu-list">'
                 . '<a href="' . self::h($puzzlesUrl) . '">Puzzle Practice</a>'
@@ -748,7 +752,7 @@ final class SiteUI {
         $puzzleSet = PuzzleGameManagement::curriculaFor($user)[0];
         $puzzles = LightningManagement::puzzleGameProgress($userId, $puzzleSet);
         $algebraCourse = self::algebraCourseFor($user);
-        $algebra = LightningManagement::algebraProgress($userId, $algebraCourse);
+        $algebra = $algebraCourse !== null ? LightningManagement::algebraProgress($userId, $algebraCourse) : null;      // none below 4th grade
         $rounds = LightningManagement::roundsFinished($userId, $lightningCourse);
         $trophies = count(array_filter(TrophyManagement::shelfFor($userId), static fn(array $t): bool => !empty($t['won'])));
 
@@ -765,16 +769,16 @@ final class SiteUI {
              . '<i></i><i></i><i></i><i></i><i></i><i></i></div>'
              . '<h1>Welcome, ' . self::h($user['first_name'] ?? '') . '!</h1>'
              . '<p class="front-tagline">What will you play today?</p></div>'
-             . '<nav class="front-buttons" aria-label="Your games">'
+             . '<nav class="front-buttons' . ($algebra === null ? ' front-buttons-two' : '') . '" aria-label="Your games">'
              . $button('front-game', $lightningCourse !== null ? SiteResolver::algebraUrl($basePath, 0, $lightningCourse) : SiteResolver::lightningGameUrl($basePath), '⚡', 'Lightning Math', $lightning)
              . $button('front-puzzle-game', SiteResolver::puzzleGameUrl($basePath), '🧩', 'Puzzle Math', $puzzles)
-             . $button('front-algebra', SiteResolver::algebraUrl($basePath, 0, $algebraCourse), '🧮', AlgebraCourses::name($algebraCourse), $algebra)
+             . ($algebra !== null ? $button('front-algebra', SiteResolver::algebraUrl($basePath, 0, $algebraCourse), '🧮', AlgebraCourses::name($algebraCourse), $algebra) : '')
              . '</nav>'
              . '<section class="welcome-stats" aria-label="What you have done so far"><h2>So far</h2><ul>'
              . $stat($rounds, 'lightning round finished', 'lightning rounds finished')
              . $stat($lightning['done'], 'lightning level done', 'lightning levels done')
              . $stat($puzzles['done'], 'puzzle level done', 'puzzle levels done')
-             . $stat($algebra['done'], 'algebra level done', 'algebra levels done')
+             . ($algebra !== null ? $stat($algebra['done'], 'algebra level done', 'algebra levels done') : '')
              . $stat($trophies, 'trophy won', 'trophies won')
              . '</ul></section>'
              . '<p class="welcome-more"><a href="' . self::h(SiteResolver::myPuzzlesUrl($basePath)) . '">My puzzles</a></p></div>';

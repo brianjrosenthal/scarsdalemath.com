@@ -446,7 +446,7 @@ final class FirstGradePuzzlesTest extends TestCase
 
         // A guest may try them: they are one of the sets offered, after the others.
         $guest = PuzzleGameUI::gameHtml('', 0);
-        $this->assertStringContainsString('<b>Grade 4 puzzles.</b>', $guest);
+        $this->assertStringContainsString('<b>4th–6th Grade Puzzles.</b>', $guest);
         $this->assertStringContainsString('>First grade puzzles</a>', $guest);
         $this->assertStringContainsString('<h1>Level 16: Tell the time</h1>', PuzzleGameUI::gameHtml('', 0, 16, 'g1'));
     }

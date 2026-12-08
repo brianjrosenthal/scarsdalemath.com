@@ -86,6 +86,8 @@ function setupPuzzleGame(root) {
       // the drawing is SVG built on the server from the problem's numbers (AmcFigures), nothing a person typed
       figureEl.hidden = !puzzle.figure;
       figureEl.querySelector('[data-pg-figure-drawing]').innerHTML = puzzle.figure || '';
+      var note = figureEl.querySelector('[data-pg-figure-note]');     // "A sketch: not drawn to scale": not said of a chart, which is exact
+      if (note) note.hidden = !!puzzle.exact;
     }
     if (!keepFeedback) say('', '');
     nextRow.hidden = true;

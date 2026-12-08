@@ -45,7 +45,7 @@ final class PuzzleGameTest extends TestCase
         $sortedLevels = $levels;
         sort($sortedLevels);
         $this->assertSame(array_values(array_diff($topics, ['shortcuts'])), $sortedLevels);
-        $this->assertCount(20, $levels);
+        $this->assertCount(22, $levels);
         $this->assertSame(['puzzles', 'cryptarithms'], array_slice($levels, -2), 'the two bank levels come last');
 
         foreach (PuzzleGameSkills::SKILLS as $key => $skill) {
@@ -367,7 +367,7 @@ final class PuzzleGameTest extends TestCase
         $this->assertSame(['pzgame_clean', 'pzgame_first'], $won);
 
         $progress = LightningManagement::puzzleGameProgress($this->eve->id);
-        $this->assertSame([2, 1, 20], [$progress['current'], $progress['done'], count($progress['levels'])]);
+        $this->assertSame([2, 1, 22], [$progress['current'], $progress['done'], count($progress['levels'])]);
         $this->assertSame([true, true, false], [$progress['levels'][0]['open'], $progress['levels'][1]['open'], $progress['levels'][2]['open']]);
 
         // Neither lightning nor algebra counts these rounds.
@@ -398,7 +398,7 @@ final class PuzzleGameTest extends TestCase
     {
         $map = PuzzleGameUI::gameHtml('/eve', $this->eve->id);
         $this->assertStringContainsString('<h1>Puzzle Game</h1>', $map);
-        $this->assertStringContainsString('Level 1 of 20', $map);
+        $this->assertStringContainsString('Level 1 of 22', $map);
         $this->assertStringContainsString('href="/eve/puzzle-game/?level=1">Start</a>', $map);
         $this->assertStringContainsString('every wrong answer adds 1 minute', $map);
         $this->assertSame(19, substr_count($map, 'Not open yet'));
@@ -432,7 +432,7 @@ final class PuzzleGameTest extends TestCase
         $guestMap = PuzzleGameUI::gameHtml('', 0);
         $this->assertStringContainsString('without signing in', $guestMap);
         $this->assertSame(20, substr_count($guestMap, '>Play</a>'));
-        $this->assertStringContainsString('<h1>Level 20: Cryptarithms</h1>', PuzzleGameUI::gameHtml('', 0, 20));
+        $this->assertStringContainsString('<h1>Level 22: Cryptarithms</h1>', PuzzleGameUI::gameHtml('', 0, 22));
 
         $this->assertSame(['page' => 'puzzle_game'], SiteResolver::parseSitePath('puzzle-game/'));
         $this->assertSame(['page' => 'puzzle_game_levels'], SiteResolver::parseSitePath('puzzle-game/levels'));

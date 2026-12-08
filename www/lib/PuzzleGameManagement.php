@@ -46,8 +46,9 @@ final class PuzzleGameManagement {
     private const STORE_KEY = 'puzzle_game_round';
 
     /**
-     * The curricula a person may open, their own first: a student only that
-     * one; a teacher, an admin and a guest ($user null) all of them. "Their
+     * The curricula a person may open, their own first: a student their grade's
+     * (PuzzleGameSkills::curriculaForGrade(): one, or for sixth grade and up
+     * also the 6th Grade Puzzles), or only their class's when it has been given one; a teacher, an admin and a guest ($user null) all of them. "Their
      * own" is the curriculum their class has been given
      * (ClassManagement::curriculumOf, set on the class's edit page), and
      * failing that the one for the grade on their account.
@@ -66,7 +67,7 @@ final class PuzzleGameManagement {
         if (empty($user['is_admin']) && !ClassManagement::isTeacher($userId)) {
             // A student: the one their class has been given, else the one for the grade on their account.
             $ofClass = ClassManagement::curriculumOf(ClassManagement::classIdOf($userId));
-            return [PuzzleGameSkills::isCurriculum($ofClass) ? $ofClass : $byGrade];
+            return PuzzleGameSkills::isCurriculum($ofClass) ? [$ofClass] : PuzzleGameSkills::curriculaForGrade(UserManagement::gradeOf($user));
         }
         // A teacher or an admin: any of them, starting with the one of the class they are looking at
         // (the class whose address they are on), when that class has been given one.
@@ -88,7 +89,8 @@ final class PuzzleGameManagement {
         return ['prompt' => $puzzle['prompt'], 'tries' => (int)($puzzle['tries'] ?? PuzzleGameSkills::TRIES)]
              + (isset($puzzle['choices']) ? ['choices' => array_values($puzzle['choices'])] : [])
              + (isset($puzzle['choice_figures']) ? ['choice_figures' => array_values($puzzle['choice_figures'])] : [])   // SVGs made by FirstGradeFigures
-             + (isset($puzzle['figure']) ? ['figure' => (string)$puzzle['figure']] : []);          // an SVG made by AmcFigures
+             + (isset($puzzle['figure']) ? ['figure' => (string)$puzzle['figure']] : [])
+             + (!empty($puzzle['exact']) ? ['exact' => true] : []);          // a chart, read off exactly: not "a sketch"          // an SVG made by AmcFigures
     }
 
     /**

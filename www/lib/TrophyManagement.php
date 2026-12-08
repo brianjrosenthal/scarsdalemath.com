@@ -102,6 +102,9 @@ final class TrophyManagement {
         // The first grade picture puzzles (LightningManagement::puzzleGameTrophyCounts()).
         'pzgame1_first' => ['title' => 'Picture Detective', 'how' => 'Finish a level of the first grade puzzles', 'counts' => 'pzgame1_levels', 'needs' => 1, 'icon' => 'star'],
         'pzgame1_all' => ['title' => 'Puzzle Whiz', 'how' => 'Finish every level of the first grade puzzles', 'counts' => 'pzgame1_levels', 'needs' => 0, 'icon' => 'cup'],
+        // The 6th Grade Puzzles, the bridge to AMC 8–10.
+        'pzgame6_first' => ['title' => 'Bridge Builder', 'how' => 'Finish a level of the 6th Grade Puzzles', 'counts' => 'pzgame6_levels', 'needs' => 1, 'icon' => 'star'],
+        'pzgame6_all' => ['title' => 'Across the Bridge', 'how' => 'Finish every level of the 6th Grade Puzzles', 'counts' => 'pzgame6_levels', 'needs' => 0, 'icon' => 'cup'],
         // The Puzzle Game (LightningManagement::puzzleGameTrophyCounts()).
         'pzgame_first' => ['title' => 'Puzzle Pioneer',  'how' => 'Finish a level of the Puzzle Game',                      'counts' => 'pzgame_levels',       'needs' => 1,  'icon' => 'star'],
         'pzgame_clean' => ['title' => 'Sharp Eyes',      'how' => 'Finish a Puzzle Game level with no wrong answers',       'counts' => 'pzgame_clean_levels', 'needs' => 1,  'icon' => 'rosette'],
