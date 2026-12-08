@@ -8,16 +8,19 @@ require_once __DIR__ . '/Algebra2Skills.php';
 require_once __DIR__ . '/Algebra2Lessons.php';
 require_once __DIR__ . '/FirstGradeSkills.php';
 require_once __DIR__ . '/FirstGradeLessons.php';
+require_once __DIR__ . '/SecondGradeSkills.php';
+require_once __DIR__ . '/SecondGradeLessons.php';
 
 /**
- * The courses: Algebra (AlgebraSkills), Algebra II (Algebra2Skills) and First
- * Grade Lightning (FirstGradeSkills, the Lightning Skills Game of a first
- * grader; it is not algebra, but it is the same kind of game).
+ * The courses: Algebra (AlgebraSkills), Algebra II (Algebra2Skills), and First
+ * and Second Grade Lightning (FirstGradeSkills, SecondGradeSkills: the
+ * Lightning Skills Game of a first and of a second grader; they are not
+ * algebra, but they are the same kind of game).
  *
  * All are games of levels played on the lightning engine and shown by the
  * same pages (AlgebraUI); this class is how the rest of the code finds a
  * level without caring which course it is in. A course's key ('algebra',
- * 'algebra2', 'lightning1') is also its address (/algebra/, /algebra2/, /lightning1/), the start of its
+ * 'algebra2', 'lightning1', 'lightning2') is also its address (/algebra/, /algebra2/, /lightning1/, /lightning2/), the start of its
  * page names in SiteResolver::parseSitePath() and the start of its trophy
  * counts (LightningManagement::algebraTrophyCounts()).
  *
@@ -40,6 +43,8 @@ final class AlgebraCourses {
             'about' => 'from functions and logarithms to trigonometry, matrices and conic sections'],
         'lightning1' => ['name' => 'First Grade Lightning', 'skills' => FirstGradeSkills::class, 'lessons' => FirstGradeLessons::class, 'all_open' => false,
             'about' => 'from counting to adding and taking away within 20', 'round_length' => FirstGradeSkills::ROUND, 'penalty_ms' => 0],
+        'lightning2' => ['name' => 'Second Grade Lightning', 'skills' => SecondGradeSkills::class, 'lessons' => SecondGradeLessons::class, 'all_open' => false,
+            'about' => 'from quick facts to adding and taking away two-digit numbers', 'round_length' => SecondGradeSkills::ROUND, 'penalty_ms' => 2000],
     ];
 
     /** What a wrong answer adds to the time where a course does not say (LightningManagement::WRONG_PENALTY_MS, which this file cannot name). */

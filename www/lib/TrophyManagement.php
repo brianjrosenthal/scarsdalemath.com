@@ -99,6 +99,10 @@ final class TrophyManagement {
         'lightning1_first' => ['title' => 'Counting Star', 'how' => 'Finish a level of First Grade Lightning', 'counts' => 'lightning1_levels', 'needs' => 1, 'icon' => 'star'],
         'lightning1_10' => ['title' => 'Ten Frame', 'how' => 'Finish 10 levels of First Grade Lightning', 'counts' => 'lightning1_levels', 'needs' => 10, 'icon' => 'medal'],
         'lightning1_all' => ['title' => 'First Grade Flash', 'how' => 'Finish every level of First Grade Lightning', 'counts' => 'lightning1_levels', 'needs' => 0, 'icon' => 'cup'],
+        // Second Grade Lightning (the same counts, under lightning2_).
+        'lightning2_first' => ['title' => 'Quick Thinker', 'how' => 'Finish a level of Second Grade Lightning', 'counts' => 'lightning2_levels', 'needs' => 1, 'icon' => 'star'],
+        'lightning2_10' => ['title' => 'Tens Machine', 'how' => 'Finish 10 levels of Second Grade Lightning', 'counts' => 'lightning2_levels', 'needs' => 10, 'icon' => 'medal'],
+        'lightning2_all' => ['title' => 'Second Grade Flash', 'how' => 'Finish every level of Second Grade Lightning', 'counts' => 'lightning2_levels', 'needs' => 0, 'icon' => 'cup'],
         // The first grade picture puzzles (LightningManagement::puzzleGameTrophyCounts()).
         'pzgame1_first' => ['title' => 'Picture Detective', 'how' => 'Finish a level of the first grade puzzles', 'counts' => 'pzgame1_levels', 'needs' => 1, 'icon' => 'star'],
         'pzgame1_all' => ['title' => 'Puzzle Whiz', 'how' => 'Finish every level of the first grade puzzles', 'counts' => 'pzgame1_levels', 'needs' => 0, 'icon' => 'cup'],

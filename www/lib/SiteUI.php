@@ -514,6 +514,7 @@ final class SiteUI {
         $tabs = [
             'levels' => ['Lightning Levels', SiteResolver::lightningLevelsUrl($basePath)],
             'lightning1' => ['Lightning Levels', SiteResolver::algebraLevelsUrl($basePath, 0, 'lightning1')],
+            'lightning2' => ['Lightning Levels', SiteResolver::algebraLevelsUrl($basePath, 0, 'lightning2')],
             'puzzle_game' => ['Puzzle Levels', SiteResolver::puzzleGameLevelsUrl($basePath)],
             'algebra' => ['Algebra Levels', SiteResolver::algebraLevelsUrl($basePath)],
             'algebra2' => ['Algebra II Levels', SiteResolver::algebraLevelsUrl($basePath, 0, 'algebra2')],
@@ -525,12 +526,15 @@ final class SiteUI {
                 unset($tabs[$course]);
             }
         }
-        // A first grader's lightning levels are First Grade Lightning's; everyone else's are the Lightning Skills Game's.
-        $firstGrade = self::lightningCourseFor(current_user()) !== null;
-        if ($current !== 'lightning1' && !$firstGrade) {
-            unset($tabs['lightning1']);
+        // A first or second grader's lightning levels are their grade's course's; everyone else's are the Lightning Skills Game's.
+        $own = self::lightningCourseFor(current_user());
+        $onACourse = in_array($current, ['lightning1', 'lightning2'], true);
+        foreach (['lightning1', 'lightning2'] as $course) {
+            if ($current !== $course && ($own !== $course || $onACourse)) {
+                unset($tabs[$course]);
+            }
         }
-        if ($current !== 'levels' && ($firstGrade || $current === 'lightning1')) {
+        if ($current !== 'levels' && ($own !== null || $onACourse)) {
             unset($tabs['levels']);
         }
         if (TeamManagement::hasTeams()) {
@@ -656,11 +660,11 @@ final class SiteUI {
 
     /**
      * The course that is a person's Lightning Skills Game, where the header's "Lightning Skills" and the
-     * "Lightning Levels" board lead: 'lightning1' (First Grade Lightning) for an account in first grade, and
-     * null for everyone else and for a guest, who get the Lightning Skills Game itself.
+     * "Lightning Levels" board lead: 'lightning1' (First Grade Lightning) for an account in first grade,
+     * 'lightning2' (Second Grade Lightning) for one in second, and null for everyone else and for a guest, who get the Lightning Skills Game itself.
      */
     public static function lightningCourseFor(?array $user): ?string {
-        return $user && UserManagement::gradeOf($user) === 1 ? 'lightning1' : null;
+        return $user ? ([1 => 'lightning1', 2 => 'lightning2'][UserManagement::gradeOf($user)] ?? null) : null;
     }
 
     /** Whether the person looking is shown the way to Algebra (and not to Algebra II). */

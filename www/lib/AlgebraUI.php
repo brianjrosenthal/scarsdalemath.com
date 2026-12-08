@@ -59,6 +59,9 @@ final class AlgebraUI {
     /** A line under a course's levels that leads to the other course. */
     private static function otherCourseHtml(string $basePath, string $course): string {
         if ($course === 'lightning1') {
+            return '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, 'lightning2')) . '">Go on to Second Grade Lightning</a>.</p>';
+        }
+        if ($course === 'lightning2') {
             return '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Go on to the Lightning Skills Game</a>.</p>';
         }
         return $course === 'algebra2'
