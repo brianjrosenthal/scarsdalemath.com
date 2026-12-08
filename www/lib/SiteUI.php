@@ -510,6 +510,7 @@ final class SiteUI {
     public static function leaderboardTabsHtml(string $basePath, string $current): string {
         $tabs = [
             'levels' => ['Lightning Levels', SiteResolver::lightningLevelsUrl($basePath)],
+            'lightning1' => ['Lightning Levels', SiteResolver::algebraLevelsUrl($basePath, 0, 'lightning1')],
             'puzzle_game' => ['Puzzle Levels', SiteResolver::puzzleGameLevelsUrl($basePath)],
             'algebra' => ['Algebra Levels', SiteResolver::algebraLevelsUrl($basePath)],
             'algebra2' => ['Algebra II Levels', SiteResolver::algebraLevelsUrl($basePath, 0, 'algebra2')],
@@ -520,6 +521,14 @@ final class SiteUI {
             if ($current !== $course && self::algebraCourseFor(current_user()) !== $course) {
                 unset($tabs[$course]);
             }
+        }
+        // A first grader's lightning levels are First Grade Lightning's; everyone else's are the Lightning Skills Game's.
+        $firstGrade = self::lightningCourseFor(current_user()) !== null;
+        if ($current !== 'lightning1' && !$firstGrade) {
+            unset($tabs['lightning1']);
+        }
+        if ($current !== 'levels' && ($firstGrade || $current === 'lightning1')) {
+            unset($tabs['levels']);
         }
         if (TeamManagement::hasTeams()) {
             $tabs['teams'] = ['Team Leaderboard', SiteResolver::teamLeaderboardUrl($basePath)];
@@ -640,6 +649,15 @@ final class SiteUI {
         return in_array(UserManagement::gradeOf($user), self::ALGEBRA_GRADES, true) ? 'algebra' : 'algebra2';
     }
 
+    /**
+     * The course that is a person's Lightning Skills Game, where the header's "Lightning Skills" and the
+     * "Lightning Levels" board lead: 'lightning1' (First Grade Lightning) for an account in first grade, and
+     * null for everyone else and for a guest, who get the Lightning Skills Game itself.
+     */
+    public static function lightningCourseFor(?array $user): ?string {
+        return $user && UserManagement::gradeOf($user) === 1 ? 'lightning1' : null;
+    }
+
     /** Whether the person looking is shown the way to Algebra (and not to Algebra II). */
     public static function algebraOffered(): bool {
         return self::algebraOfferedTo(current_user());
@@ -651,7 +669,8 @@ final class SiteUI {
     }
 
     private static function gamesNavHtml(string $basePath, string $puzzlesUrl): string {
-        return '<a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills</a>'
+        $lightning = self::lightningCourseFor(current_user());
+        return '<a href="' . self::h($lightning !== null ? SiteResolver::algebraUrl($basePath, 0, $lightning) : SiteResolver::lightningGameUrl($basePath)) . '">Lightning Skills</a>'
              . '<a href="' . self::h(SiteResolver::puzzleGameUrl($basePath)) . '">Puzzles</a>'
              . '<a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, self::algebraCourseFor(current_user()))) . '">'
              . AlgebraCourses::name(self::algebraCourseFor(current_user())) . '</a>'

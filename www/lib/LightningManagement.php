@@ -221,7 +221,8 @@ final class LightningManagement {
         unset($store[self::STORE_KEY][$token]);     // a round is finished once
 
         $skills = (string)$round['skills'];
-        $timeMs = $elapsedMs + $wrong * self::WRONG_PENALTY_MS;
+        // A course may set its own penalty (First Grade Lightning has none).
+        $timeMs = $elapsedMs + $wrong * AlgebraCourses::penaltyMsFor($skills, self::WRONG_PENALTY_MS);
         $result = [
             'skills' => $skills, 'time_ms' => $timeMs, 'elapsed_ms' => $elapsedMs, 'wrong' => $wrong,
             'saved' => false, 'round_id' => 0, 'is_best' => false, 'previous_best_ms' => null, 'place' => null, 'trophies' => [],
@@ -508,6 +509,8 @@ final class LightningManagement {
      */
     public static function trophyCounts(int $userId): array {
         $zero = ['lightning_rounds' => 0, 'lightning_clean' => 0, 'lightning_quick' => 0, 'lightning_very_quick' => 0, 'lightning_all_quick' => 0];
+        // Rounds of the courses and of the Puzzle Game are filed in the same table, and are not lightning rounds.
+        $notLightning = [...array_values(AlgebraCourses::prefixes()), PuzzleGameSkills::PREFIX, AmcSkills::PREFIX];
         try {
             $st = self::pdo()->prepare(
                 'SELECT COUNT(*) AS lightning_rounds,
@@ -515,9 +518,9 @@ final class LightningManagement {
                         COALESCE(SUM(time_ms < ' . self::QUICK_MS . '), 0) AS lightning_quick,
                         COALESCE(SUM(time_ms < ' . self::VERY_QUICK_MS . '), 0) AS lightning_very_quick,
                         COALESCE(SUM(is_all = 1 AND time_ms < ' . self::ALL_SKILLS_QUICK_MS . '), 0) AS lightning_all_quick
-                 FROM lightning_rounds WHERE user_id = ? AND skills NOT LIKE ? AND skills NOT LIKE ? AND skills NOT LIKE ? AND skills NOT LIKE ?'
+                 FROM lightning_rounds WHERE user_id = ?' . str_repeat(' AND skills NOT LIKE ?', count($notLightning))
             );
-            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%', addcslashes(Algebra2Skills::PREFIX, '_%') . '%', addcslashes(PuzzleGameSkills::PREFIX, '_%') . '%', addcslashes(AmcSkills::PREFIX, '_%') . '%']);
+            $st->execute([$userId, ...array_map(static fn(string $prefix): string => addcslashes($prefix, '_%') . '%', $notLightning)]);
             $row = $st->fetch();
         } catch (\Throwable $e) {
             return $zero;                   // the table is not there yet
@@ -654,7 +657,7 @@ final class LightningManagement {
      * The numbers the algebra courses' trophies watch for one person: for
      * Algebra, different levels finished (algebra_levels, of algebra_levels_of),
      * and the same for each unit (algebra_unit_{unit}, with its _of); for
-     * Algebra II the same under algebra2_. Every round ever counts.
+     * Algebra II the same under algebra2_, and for First Grade Lightning under lightning1_. Every round ever counts.
      * With the table missing, everything is 0 but the _of totals.
      * @return array<string,int>
      */
@@ -672,8 +675,9 @@ final class LightningManagement {
             }
         }
         try {
-            $st = self::pdo()->prepare('SELECT DISTINCT skills FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 AND (skills LIKE ? OR skills LIKE ?)');
-            $st->execute([$userId, addcslashes(AlgebraSkills::PREFIX, '_%') . '%', addcslashes(Algebra2Skills::PREFIX, '_%') . '%']);
+            $prefixes = array_values(AlgebraCourses::prefixes());
+            $st = self::pdo()->prepare('SELECT DISTINCT skills FROM lightning_rounds WHERE user_id = ? AND skill_count = 1 AND (' . implode(' OR ', array_fill(0, count($prefixes), 'skills LIKE ?')) . ')');
+            $st->execute([$userId, ...array_map(static fn(string $prefix): string => addcslashes($prefix, '_%') . '%', $prefixes)]);
             $done = $st->fetchAll(PDO::FETCH_COLUMN);
         } catch (\Throwable $e) {
             return $counts;                 // the table is not there yet

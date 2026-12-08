@@ -180,7 +180,8 @@ function setupLightning(root) {
   var feedback = root.querySelector('[data-lt-feedback]');
   var countEl = root.querySelector('[data-lt-count]');
   var clockEl = root.querySelector('[data-lt-clock]');
-  var penaltyMs = (parseInt(root.getAttribute('data-penalty'), 10) || 5) * 1000;
+  var penaltySeconds = parseInt(root.getAttribute('data-penalty'), 10);
+  var penaltyMs = (isNaN(penaltySeconds) ? 5 : penaltySeconds) * 1000;        // 0: a wrong answer costs nothing but the time it took
 
   var round = null;       // {token, salt, problems, index, attempts, wrong, startedAt, ticker}
   var lastSkills = [];    // what the last round was played with, for "Go again"
@@ -343,7 +344,7 @@ function setupLightning(root) {
       return;
     }
     round.wrong++;
-    feedback.textContent = 'Not that. +' + (penaltyMs / 1000) + ' seconds. Try again!';
+    feedback.textContent = penaltyMs > 0 ? 'Not that. +' + (penaltyMs / 1000) + ' seconds. Try again!' : 'Not that. Try again!';
     feedback.className = 'lt-feedback wrong';
     card.classList.remove('shake');
     void card.offsetWidth;

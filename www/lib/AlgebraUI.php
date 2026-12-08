@@ -58,6 +58,9 @@ final class AlgebraUI {
 
     /** A line under a course's levels that leads to the other course. */
     private static function otherCourseHtml(string $basePath, string $course): string {
+        if ($course === 'lightning1') {
+            return '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Go on to the Lightning Skills Game</a>.</p>';
+        }
         return $course === 'algebra2'
             ? '<p class="small">Want the basics first, from your first x to the quadratic formula? <a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Go to Algebra</a>.</p>'
             : '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, 'algebra2')) . '">Go on to Algebra II</a>.</p>';
@@ -96,7 +99,7 @@ final class AlgebraUI {
         }
 
         $html = '<h1>' . self::h($name) . '</h1>' . ($guest ? self::guestNoticeHtml($basePath, $course) : self::navHtml($basePath, 'levels', $course) . LightningUI::notSavedYetHtml()) . $notice
-              . '<p>' . $total . ' levels, ' . self::h(AlgebraCourses::COURSES[$course]['about']) . '. Each level is ' . LightningSkills::ROUND_LENGTH . ' problems against the clock.'
+              . '<p>' . $total . ' levels, ' . self::h(AlgebraCourses::COURSES[$course]['about']) . '. Each level is ' . AlgebraCourses::roundLength($course) . ' problems against the clock.'
               . ($allOpen ? ' Every level is open: start at the beginning, or play any level you like.'
                     : ($guest ? ' Start at the beginning, or play any level you like.' : ' Finish a level to open the next one.')) . '</p>'
               . self::otherCourseHtml($basePath, $course);
@@ -140,14 +143,14 @@ final class AlgebraUI {
         $key = $level['skill'];
         $skill = AlgebraCourses::info($key);
         $learn = SiteResolver::algebraLearnUrl($basePath, $key);
-        $penalty = intdiv(LightningManagement::WRONG_PENALTY_MS, 1000);
+        $penalty = intdiv(AlgebraCourses::penaltyMs($course), 1000);
         return '<h1>Level ' . $level['level'] . ': ' . self::h($skill['title']) . '</h1>' . ($guest ? '' : self::navHtml($basePath, '', $course))
-             . LightningUI::roundOpenHtml($basePath, 'algebra')
+             . LightningUI::roundOpenHtml($basePath, 'algebra', AlgebraCourses::penaltyMs($course))
              . '<form class="lt-pick" data-lt-pick>' . ($guest ? self::guestNoticeHtml($basePath, $course, $level['level']) : LightningUI::notSavedYetHtml())
              . '<p class="lt-level-number">Level ' . $level['level'] . ' of ' . $total . ' · ' . self::unitHeading($course, $skill['unit'])
              . ($level['best_ms'] !== null ? ' · Your best: <b>' . LightningUI::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
              . '<div class="lt-trick"><h2>What to know</h2><p>' . self::h($skill['trick']) . '</p></div>'
-             . '<p>' . LightningSkills::ROUND_LENGTH . ' problems, as fast as you can. Every wrong answer adds ' . $penalty . ' seconds.'
+             . '<p>' . AlgebraCourses::roundLength($course) . ' problems, as fast as you can.' . ($penalty > 0 ? ' Every wrong answer adds ' . $penalty . ' seconds.' : ' If you get one wrong, just try again.')
              . ($level['done'] || $guest || AlgebraCourses::allOpen($course) ? '' : ' Finish them all to open the next level.') . '</p>'
              // What lightning.js reads on the practice page, here fixed to this level's one skill.
              . '<div hidden><ul><li><input type="checkbox" name="skills[]" value="' . self::h($key) . '" checked>'
@@ -176,7 +179,9 @@ final class AlgebraUI {
               . '<p class="lt-result-time">' . LightningUI::timeLabel((int)$result['time_ms']) . '</p>'
               . '<p>' . ($wrong === 0
                     ? 'No wrong answers!'
-                    : 'That includes ' . ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ': +' . intdiv($wrong * LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds.') . '</p>';
+                    : (AlgebraCourses::penaltyMs($course) > 0
+                        ? 'That includes ' . ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ': +' . intdiv($wrong * AlgebraCourses::penaltyMs($course), 1000) . ' seconds.'
+                        : ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ' on the way.')) . '</p>';
         $guest = !empty($result['guest']);
         $nextOpen = false;
         if ($guest) {
@@ -301,7 +306,7 @@ final class AlgebraUI {
             }
             $html .= '</ul>';
         }
-        return $html . '<p class="small">A board shows each person\'s best time. Every wrong answer adds '
-             . intdiv(LightningManagement::WRONG_PENALTY_MS, 1000) . ' seconds.</p>';
+        return $html . '<p class="small">A board shows each person\'s best time.'
+             . (AlgebraCourses::penaltyMs($course) > 0 ? ' Every wrong answer adds ' . intdiv(AlgebraCourses::penaltyMs($course), 1000) . ' seconds.' : '') . '</p>';
     }
 }

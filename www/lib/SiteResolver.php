@@ -324,14 +324,21 @@ final class SiteResolver {
     // Algebra and Algebra II (AlgebraCourses): games of levels like the Lightning Skills Game, the same pages
     // inside every site. A course's key is its folder: /algebra/, /algebra2/.
 
-    /** The folder of the course a level's key belongs to: Algebra II's keys start "alg2_". */
+    /** The folders of the courses (AlgebraCourses::COURSES keys; this file does not load that class). */
+    public const COURSE_FOLDERS = ['algebra', 'algebra2', 'lightning1'];
+
+    /** The folder of the course a level's key belongs to: Algebra II's keys start "alg2_", First Grade Lightning's "g1_". */
     private static function algebraFolderOf(string $skill): string {
-        return strncmp($skill, 'alg2_', 5) === 0 ? 'algebra2' : 'algebra';
+        return strncmp($skill, 'alg2_', 5) === 0 ? 'algebra2' : (strncmp($skill, 'g1_', 3) === 0 ? 'lightning1' : 'algebra');
     }
 
-    /** An algebra course ($course: 'algebra' or 'algebra2'): its page of levels, or with $level that level, ready to play. */
+    private static function courseFolder(string $course): string {
+        return in_array($course, self::COURSE_FOLDERS, true) ? $course : 'algebra';
+    }
+
+    /** A course ($course: one of COURSE_FOLDERS): its page of levels, or with $level that level, ready to play. */
     public static function algebraUrl(string $basePath, int $level = 0, string $course = 'algebra'): string {
-        return $basePath . '/' . ($course === 'algebra2' ? 'algebra2' : 'algebra') . '/' . ($level > 0 ? '?level=' . $level : '');
+        return $basePath . '/' . self::courseFolder($course) . '/' . ($level > 0 ? '?level=' . $level : '');
     }
 
     /** The page that teaches one level of an algebra course. */
@@ -346,7 +353,7 @@ final class SiteResolver {
 
     /** The "Algebra Levels" (or "Algebra II Levels") leaderboard: the best times for each level, or with $level that level's whole board. */
     public static function algebraLevelsUrl(string $basePath, int $level = 0, string $course = 'algebra'): string {
-        return $basePath . '/' . ($course === 'algebra2' ? 'algebra2' : 'algebra') . '/levels/' . ($level > 0 ? '?level=' . $level : '');
+        return $basePath . '/' . self::courseFolder($course) . '/levels/' . ($level > 0 ? '?level=' . $level : '');
     }
 
     public static function feedUrl(string $basePath): string {
@@ -367,7 +374,7 @@ final class SiteResolver {
      *   'lightning/game' | 'lightning/levels' | 'lightning/leaderboard' | 'lightning/history' | 'lightning/learn' | 'lightning/worksheet'
      *                     -> ['page' => 'lightning_game' | 'lightning_levels' | 'lightning_leaderboard' | 'lightning_history' | 'lightning_learn' | 'lightning_worksheet' | 'lightning_trophies']
      *   'algebra' | 'algebra/learn' | 'algebra/levels' | 'algebra/worksheet' -> ['page' => 'algebra' | 'algebra_learn' | 'algebra_levels' | 'algebra_worksheet']  (Algebra, the same on every site)
-     *   'algebra2' | 'algebra2/learn' | 'algebra2/levels' | 'algebra2/worksheet' -> ['page' => 'algebra2' | 'algebra2_learn' | 'algebra2_levels' | 'algebra2_worksheet']  (Algebra II, likewise)
+     *   'algebra2' | 'algebra2/learn' | 'algebra2/levels' | 'algebra2/worksheet' -> ['page' => 'algebra2' | 'algebra2_learn' | 'algebra2_levels' | 'algebra2_worksheet']  (Algebra II, likewise; and First Grade Lightning under 'lightning1')
      *   'puzzle-game' | 'puzzle-game/levels' | 'puzzle-game/learn' -> ['page' => 'puzzle_game' | 'puzzle_game_levels' | 'puzzle_game_learn']  (the Puzzle Game, the same on every site)
      * Null for anything else, so the router can 404.
      *
@@ -379,7 +386,7 @@ final class SiteResolver {
             case 0:
                 return ['page' => 'home'];
             case 1:
-                $pages = ['puzzles' => 'archive', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'lightning' => 'lightning', 'algebra' => 'algebra', 'algebra2' => 'algebra2', 'puzzle-game' => 'puzzle_game'];
+                $pages = ['puzzles' => 'archive', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'lightning' => 'lightning', 'algebra' => 'algebra', 'algebra2' => 'algebra2', 'lightning1' => 'lightning1', 'puzzle-game' => 'puzzle_game'];
                 return isset($pages[$segments[0]]) ? ['page' => $pages[$segments[0]]] : null;
             case 2:
                 if ($segments[0] === 'puzzles' && Slugger::isValid($segments[1])) {
@@ -397,7 +404,7 @@ final class SiteResolver {
                 if ($segments[0] === 'puzzle-game' && in_array($segments[1], ['levels', 'learn'], true)) {
                     return ['page' => 'puzzle_game_' . $segments[1]];
                 }
-                if (in_array($segments[0], ['algebra', 'algebra2'], true) && in_array($segments[1], ['learn', 'levels', 'worksheet'], true)) {
+                if (in_array($segments[0], self::COURSE_FOLDERS, true) && in_array($segments[1], ['learn', 'levels', 'worksheet'], true)) {
                     return ['page' => $segments[0] . '_' . $segments[1]];
                 }
                 return null;

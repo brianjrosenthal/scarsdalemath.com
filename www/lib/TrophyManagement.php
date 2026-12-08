@@ -95,6 +95,10 @@ final class TrophyManagement {
         'algebra2_50' => ['title' => 'Imaginary Friend', 'how' => 'Finish 50 levels of Algebra II', 'counts' => 'algebra2_levels', 'needs' => 50, 'icon' => 'cup'],
         'algebra2_75' => ['title' => 'Conic Collector', 'how' => 'Finish 75 levels of Algebra II', 'counts' => 'algebra2_levels', 'needs' => 75, 'icon' => 'cup'],
         'algebra2_all' => ['title' => 'Algebra II Ace', 'how' => 'Finish every level of Algebra II', 'counts' => 'algebra2_levels', 'needs' => 0, 'icon' => 'crown'],
+        // First Grade Lightning (the same counts, under lightning1_).
+        'lightning1_first' => ['title' => 'Counting Star', 'how' => 'Finish a level of First Grade Lightning', 'counts' => 'lightning1_levels', 'needs' => 1, 'icon' => 'star'],
+        'lightning1_10' => ['title' => 'Ten Frame', 'how' => 'Finish 10 levels of First Grade Lightning', 'counts' => 'lightning1_levels', 'needs' => 10, 'icon' => 'medal'],
+        'lightning1_all' => ['title' => 'First Grade Flash', 'how' => 'Finish every level of First Grade Lightning', 'counts' => 'lightning1_levels', 'needs' => 0, 'icon' => 'cup'],
         // The Puzzle Game (LightningManagement::puzzleGameTrophyCounts()).
         'pzgame_first' => ['title' => 'Puzzle Pioneer',  'how' => 'Finish a level of the Puzzle Game',                      'counts' => 'pzgame_levels',       'needs' => 1,  'icon' => 'star'],
         'pzgame_clean' => ['title' => 'Sharp Eyes',      'how' => 'Finish a Puzzle Game level with no wrong answers',       'counts' => 'pzgame_clean_levels', 'needs' => 1,  'icon' => 'rosette'],

@@ -106,3 +106,24 @@ which course) and the same engine; what differs:
 - A question that ends in "?" must have a letter or a digit before it
   ("Radius?", not "(x, y)?"): the worksheet turns any other "?" into a blank.
 
+## First Grade Lightning
+
+Not algebra, but the same kind of game, so it is the third course
+(`AlgebraCourses::COURSES['lightning1']`, at `/lightning1/`): the Lightning
+Skills Game of a first grader. 24 levels in 5 units, from "one more" to adding
+and taking away tens (`FirstGradeSkills`, keys start `g1_`; lessons in
+`FirstGradeLessons`). What is its own:
+
+- A round is **6 problems** and a wrong answer **adds no time**; the child
+  just tries again (`'round_length'` and `'penalty_ms'` of the course, read
+  with `AlgebraCourses::roundLength()` / `penaltyMs()`; `lightning.js` reads
+  the penalty from `data-penalty`, where 0 is allowed).
+- Every answer is a whole number from 0 up, typed on the number pad (its
+  problems have no `'input'`), and nothing goes past 120.
+- Levels open in order. A guest may play any.
+- Only an account in **first grade** is led here: the header's "Lightning
+  Skills" and the "Lightning Levels" board are this course's for it
+  (`SiteUI::lightningCourseFor()`), and the Lightning Skills Game's for
+  everyone else. The page links on to the Lightning Skills Game.
+- `FirstGradeTest` works every problem out again from its words.
+

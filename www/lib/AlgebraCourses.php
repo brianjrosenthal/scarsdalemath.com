@@ -6,19 +6,28 @@ require_once __DIR__ . '/AlgebraSkills.php';
 require_once __DIR__ . '/AlgebraLessons.php';
 require_once __DIR__ . '/Algebra2Skills.php';
 require_once __DIR__ . '/Algebra2Lessons.php';
+require_once __DIR__ . '/FirstGradeSkills.php';
+require_once __DIR__ . '/FirstGradeLessons.php';
 
 /**
- * The algebra courses: Algebra (AlgebraSkills) and Algebra II (Algebra2Skills).
+ * The courses: Algebra (AlgebraSkills), Algebra II (Algebra2Skills) and First
+ * Grade Lightning (FirstGradeSkills, the Lightning Skills Game of a first
+ * grader; it is not algebra, but it is the same kind of game).
  *
- * Both are games of levels played on the lightning engine and shown by the
+ * All are games of levels played on the lightning engine and shown by the
  * same pages (AlgebraUI); this class is how the rest of the code finds a
  * level without caring which course it is in. A course's key ('algebra',
- * 'algebra2') is also its address (/algebra/, /algebra2/), the start of its
+ * 'algebra2', 'lightning1') is also its address (/algebra/, /algebra2/, /lightning1/), the start of its
  * page names in SiteResolver::parseSitePath() and the start of its trophy
  * counts (LightningManagement::algebraTrophyCounts()).
  *
  * 'all_open': every level may be played from the start (Algebra II); else
- * a level opens when the one before it is finished (Algebra).
+ * a level opens when the one before it is finished.
+ * 'round_length' and 'penalty_ms', where a course sets them: how many
+ * problems make a round (else LightningSkills::ROUND_LENGTH) and what a wrong
+ * answer adds to the time (else LightningManagement::WRONG_PENALTY_MS);
+ * read them with roundLength() and penaltyMs().
+ * 'play': what a line that leads to the course says ("Play ...").
  */
 final class AlgebraCourses {
 
@@ -29,7 +38,37 @@ final class AlgebraCourses {
             'about' => 'from your first x to the quadratic formula'],
         'algebra2' => ['name' => 'Algebra II', 'skills' => Algebra2Skills::class, 'lessons' => Algebra2Lessons::class, 'all_open' => true,
             'about' => 'from functions and logarithms to trigonometry, matrices and conic sections'],
+        'lightning1' => ['name' => 'First Grade Lightning', 'skills' => FirstGradeSkills::class, 'lessons' => FirstGradeLessons::class, 'all_open' => false,
+            'about' => 'from counting to adding and taking away within 20', 'round_length' => FirstGradeSkills::ROUND, 'penalty_ms' => 0],
     ];
+
+    /** What a wrong answer adds to the time where a course does not say (LightningManagement::WRONG_PENALTY_MS, which this file cannot name). */
+    private const USUAL_PENALTY_MS = 5000;
+
+    /** How many problems make a round of a course's level. */
+    public static function roundLength(string $course): int {
+        return self::COURSES[$course]['round_length'] ?? LightningSkills::ROUND_LENGTH;
+    }
+
+    /** What a wrong answer adds to the time of a round of a course's level, in ms. */
+    public static function penaltyMs(string $course): int {
+        return self::COURSES[$course]['penalty_ms'] ?? self::USUAL_PENALTY_MS;
+    }
+
+    /** The penalty for a round filed under $setKey if that is a level of a course; else $usual. */
+    public static function penaltyMsFor(string $setKey, int $usual): int {
+        $course = self::of($setKey);
+        return $course === null ? $usual : (self::COURSES[$course]['penalty_ms'] ?? $usual);
+    }
+
+    /** What every course's keys start with, for telling their rounds from lightning ones: course => prefix. */
+    public static function prefixes(): array {
+        $prefixes = [];
+        foreach (array_keys(self::COURSES) as $course) {
+            $prefixes[$course] = self::prefix($course);
+        }
+        return $prefixes;
+    }
 
     public static function isCourse(string $course): bool {
         return isset(self::COURSES[$course]);
@@ -132,9 +171,9 @@ final class AlgebraCourses {
         return self::COURSES[(string)self::of($skill)]['skills']::problems($skill, $count);
     }
 
-    /** The ten problems of a round of one level. */
+    /** The problems of a round of one level. */
     public static function dealRound(string $skill): array {
-        return self::problems($skill, LightningSkills::ROUND_LENGTH);
+        return self::problems($skill, self::roundLength((string)self::of($skill)));
     }
 
     /** The worked examples of a level's "Learn this skill" page. */

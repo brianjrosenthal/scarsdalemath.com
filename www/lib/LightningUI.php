@@ -155,10 +155,10 @@ final class LightningUI {
     }
 
     /** Opens the box lightning.js runs a round in. $mode is '' (practice) or 'game'. Then comes the form [data-lt-pick]. */
-    public static function roundOpenHtml(string $basePath, string $mode): string {
+    public static function roundOpenHtml(string $basePath, string $mode, int $penaltyMs = LightningManagement::WRONG_PENALTY_MS): string {
         return '<div class="lt" data-lightning data-start-url="/lightning_start_eval.php" data-finish-url="/lightning_finish_eval.php"'
              . ' data-csrf="' . self::h(csrf_token()) . '" data-base="' . self::h($basePath) . '" data-mode="' . self::h($mode) . '"'
-             . ' data-penalty="' . intdiv(LightningManagement::WRONG_PENALTY_MS, 1000) . '">'
+             . ' data-penalty="' . intdiv($penaltyMs, 1000) . '">'
              . '<noscript><p class="notice">Lightning arithmetic needs JavaScript to be turned on.</p></noscript>';
     }
 
