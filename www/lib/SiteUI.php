@@ -309,13 +309,16 @@ final class SiteUI {
     /**
      * The top right of the header for someone signed in: on their own site the things they can do to
      * this page: their first name, ($actions: "Site settings", "Publish"...), then "Admin" for an administrator, then
-     * "Log out". '' for a visitor who is not signed in. ("Manage" is in the footer.)
+     * "Log out". For a visitor who is not signed in, "Log in". ("Manage" is in the footer.)
      * @param array $actions [['label' => ..., 'url' => ..., 'method' => 'get'|'post', 'fields' => [...], 'confirm' => ?, 'danger' => bool], ...]
      */
     public static function accountLinksHtml(array $actions = []): string {
         $user = current_user();
         if (!$user) {
-            return '';
+            // A guest (the front page, a game a guest may play): a filled "Log in", which comes back to this page.
+            $here = validate_relative_next_path((string)($_SERVER['REQUEST_URI'] ?? ''));
+            return '<div class="site-account"><a class="site-account-link login" href="/login.php'
+                 . ($here !== '' && $here !== '/' ? '?next=' . self::h(urlencode($here)) : '') . '">Log in</a></div>';
         }
         $html = '<div class="site-account">';
         $name = trim((string)($user['first_name'] ?? ''));
@@ -722,7 +725,7 @@ final class SiteUI {
     public static function frontPage(): void {
         $appTitle = Settings::siteTitle();
         echo self::headHtml($appTitle);
-        echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a></header>';
+        echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>' . self::accountLinksHtml() . '</header>';
         echo '<main class="site-main front">' . self::newTrophiesHtml(TrophyManagement::takeFlash());
         // The storm: a dragon, a unicorn and a bolt of lightning behind the title, an ice cream in each bottom corner
         // (the stars are sprinkles). Decoration only.

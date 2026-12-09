@@ -123,6 +123,8 @@ summary::marker { color: var(--accent); }
   cursor: pointer;
 }
 .site-account-link:hover { border-color: var(--accent); color: var(--accent); }
+.site-account-link.login { background: var(--ink); border-color: var(--ink); color: var(--paper, #fff); font-size: 1rem; padding: .35rem 1.1rem; }
+.site-account-link.login:hover { background: var(--accent); border-color: var(--accent); color: var(--paper, #fff); }
 .site-account-link.danger { border-color: color-mix(in srgb, #d33 60%, var(--line)); }
 
 /* ===== Not found ===== */
