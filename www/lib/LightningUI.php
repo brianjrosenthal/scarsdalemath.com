@@ -54,7 +54,8 @@ final class LightningUI {
         $links = [
             'game' => ['Game', SiteResolver::lightningGameUrl($basePath)],
             'play' => $learnUrl === null ? ['Practice', SiteResolver::lightningUrl($basePath)] : ['Learn this skill', $learnUrl],
-            'leaderboard' => ['Leaderboard', SiteResolver::lightningLeaderboardUrl($basePath)],
+            // The Lightning Levels board; the Lightning Practice one (lightningLeaderboardUrl()) is hidden for now, SiteUI::HIDDEN_LINKS.
+            'leaderboard' => ['Leaderboard', in_array('lightning', SiteUI::HIDDEN_LINKS, true) ? SiteResolver::lightningLevelsUrl($basePath) : SiteResolver::lightningLeaderboardUrl($basePath)],
             'history' => ['My history', SiteResolver::lightningHistoryUrl($basePath)],
         ];
         if ($learnUrl === '') {
