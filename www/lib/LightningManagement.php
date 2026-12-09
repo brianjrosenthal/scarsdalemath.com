@@ -369,6 +369,25 @@ final class LightningManagement {
         return ['best_ms' => null, 'place' => null, 'of' => count($board)];
     }
 
+    /**
+     * Where a person stands on each of several boards among the students of their own class: set key => place,
+     * with only the boards they are on (none for a teacher, who is on no board).
+     * @param string[] $setKeys
+     * @return array<string,int>
+     */
+    public static function placesOf(int $userId, array $setKeys): array {
+        $places = [];
+        foreach (self::boards($setKeys, 0, $userId) as $key => $rows) {
+            foreach ($rows as $row) {
+                if ($row['user_id'] === $userId) {
+                    $places[$key] = $row['place'];
+                    break;
+                }
+            }
+        }
+        return $places;
+    }
+
     /** A person's best time for every set of skills they have played since the last reset: set key => ms. */
     public static function personalBests(int $userId): array {
         if (!self::isAvailable()) {

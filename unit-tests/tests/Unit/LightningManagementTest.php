@@ -390,7 +390,7 @@ final class LightningManagementTest extends TestCase
         $this->assertStringContainsString('Next level', $again);
         $map = LightningUI::gameHtml('/eve', $this->eve->id);
         $this->assertStringContainsString('My lightning times', $map);
-        $this->assertStringContainsString('<td>1</td><td>Addition facts to 12</td><td><b>30.0 s</b></td><td>2</td>', $map);
+        $this->assertStringContainsString('<td>1</td><td>Addition facts to 12</td><td><b>30.0 s</b> <span class="lt-place lt-place-1">🥇 1st place</span></td><td>2</td>', $map);
         $this->assertStringContainsString('href="/eve/lightning/game/?level=1">Play again', $map);
         $this->assertStringContainsString('Play level 2', $map);
 
@@ -676,6 +676,11 @@ final class LightningManagementTest extends TestCase
         $this->assertSame('', $says($this->dean, 40000));                // a slower round changes nothing
         $this->assertStringContainsString('That puts you in first place.', $says($this->dean, 18900));
         $this->assertSame('', $says($this->eve, 19500));                 // now second, but it did not move her up
+        // My lightning times: Dean is first, Eve second.
+        $this->assertSame([$key => 1], LightningManagement::placesOf($this->dean->id, [$key, LightningSkills::gameLevels()[1]]));
+        $this->assertStringContainsString('1st place', LightningUI::gameHtml('/dean', $this->dean->id));
+        $this->assertStringContainsString('2nd place', LightningUI::gameHtml('/eve', $this->eve->id));
+        $this->assertStringNotContainsString('1st place', LightningUI::gameHtml('/eve', $this->eve->id));
         $this->assertSame('', LightningUI::placeHtml(['place' => 4, 'previous_place' => null]));
         $this->assertSame('', LightningUI::placeHtml(['place' => null, 'previous_place' => null]));   // a teacher
         $this->assertStringContainsString('third place', LightningUI::placeHtml(['place' => 3, 'previous_place' => 5]));

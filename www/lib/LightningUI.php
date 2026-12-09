@@ -243,9 +243,14 @@ final class LightningUI {
             $html .= '<p class="empty">No levels finished yet. Your time for each level will be here, with a way to play it again.</p>';
         } else {
             $html .= '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Level</th><th>Skill</th><th>Best time</th><th>Rounds</th><th></th></tr></thead><tbody>';
+            // A first, second or third place in their class for a level goes beside its time.
+            $places = LightningManagement::placesOf($userId, array_column($done, 'skill'));
             foreach ($done as $l) {
+                $place = $places[$l['skill']] ?? 0;
                 $html .= '<tr><td>' . $l['level'] . '</td><td>' . self::h(LightningSkills::SKILLS[$l['skill']]['title']) . '</td>'
-                       . '<td>' . ($l['best_ms'] !== null ? '<b>' . self::timeLabel($l['best_ms']) . '</b>' : '<span class="small">none since the boards were emptied</span>') . '</td>'
+                       . '<td>' . ($l['best_ms'] !== null ? '<b>' . self::timeLabel($l['best_ms']) . '</b>' : '<span class="small">none since the boards were emptied</span>')
+                       . ($l['best_ms'] !== null && $place >= 1 && $place <= 3
+                            ? ' <span class="lt-place lt-place-' . $place . '">' . [1 => '🥇 1st place', 2 => '🥈 2nd place', 3 => '🥉 3rd place'][$place] . '</span>' : '') . '</td>'
                        . '<td>' . $l['rounds'] . '</td>'
                        . '<td><a href="' . self::h(SiteResolver::lightningGameUrl($basePath, $l['level'])) . '">Play again</a></td></tr>';
             }

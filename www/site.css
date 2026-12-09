@@ -515,3 +515,6 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) { .lt-card.shake { animation: none; } }
 @media print { .lt-start-row, .lb-tabs { display: none; } }
+
+/* A top-three place in the class, beside a level's best time (My lightning times). */
+.lt-place { margin-left: .4rem; font-size: .85rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
