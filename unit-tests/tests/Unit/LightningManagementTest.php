@@ -664,4 +664,20 @@ final class LightningManagementTest extends TestCase
             $this->assertSame($all, str_contains(LightningUI::gameHtml('/eve', $this->eve->id, 7), 'data-lt-pick'));
         }
     }
+
+    public function testAFinishedLevelSaysWhenItPutsYouInTheTopThreeOfYourClass(): void
+    {
+        $key = LightningSkills::gameLevels()[0];
+        $says = fn(UserContext $who, int $ms): string => LightningUI::placeHtml(LightningManagement::recordRound($who, $key, $ms, 0));
+        $this->assertStringContainsString('That puts you in first place.', $says($this->eve, 20000));
+        $this->assertSame('', $says($this->eve, 19000));                 // already first
+        $this->assertStringContainsString('That puts you in second place.', $says($this->dean, 30000));
+        $this->assertSame('', $says($this->dean, 25000));                // still second
+        $this->assertSame('', $says($this->dean, 40000));                // a slower round changes nothing
+        $this->assertStringContainsString('That puts you in first place.', $says($this->dean, 18900));
+        $this->assertSame('', $says($this->eve, 19500));                 // now second, but it did not move her up
+        $this->assertSame('', LightningUI::placeHtml(['place' => 4, 'previous_place' => null]));
+        $this->assertSame('', LightningUI::placeHtml(['place' => null, 'previous_place' => null]));   // a teacher
+        $this->assertStringContainsString('third place', LightningUI::placeHtml(['place' => 3, 'previous_place' => 5]));
+    }
 }

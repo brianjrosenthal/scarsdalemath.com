@@ -241,14 +241,17 @@ final class LightningManagement {
      * of lightning skills, an algebra level or a Puzzle Game level), with
      * $wrong wrong answers on the way. Gives out any trophies it wins.
      * With the table missing nothing is saved ('saved' => false).
-     * @return array{saved:bool,round_id:int,is_best:bool,previous_best_ms:?int,place:?int,trophies:array}
+     * 'place' is where they now stand among the students of their own class for $setKey, and 'previous_place'
+     * where they stood before this round (both null for a teacher, who is on no board).
+     * @return array{saved:bool,round_id:int,is_best:bool,previous_best_ms:?int,place:?int,previous_place:?int,trophies:array}
      */
     public static function recordRound(UserContext $ctx, string $setKey, int $timeMs, int $wrong): array {
-        $result = ['saved' => false, 'round_id' => 0, 'is_best' => false, 'previous_best_ms' => null, 'place' => null, 'trophies' => []];
+        $result = ['saved' => false, 'round_id' => 0, 'is_best' => false, 'previous_best_ms' => null, 'place' => null, 'previous_place' => null, 'trophies' => []];
         if (!self::isAvailable()) {
             return $result;
         }
         $previous = self::bestOf($ctx->id, $setKey);
+        $result['previous_place'] = $previous === null ? null : self::standingOf($ctx->id, $setKey)['place'];
         $st = self::pdo()->prepare(
             'INSERT INTO lightning_rounds (user_id, skills, skill_count, is_all, time_ms, wrong_count) VALUES (?, ?, ?, ?, ?, ?)'
         );

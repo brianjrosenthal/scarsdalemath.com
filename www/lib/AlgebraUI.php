@@ -204,6 +204,7 @@ final class AlgebraUI {
             } else {
                 $html .= '<p>Your best is still ' . LightningUI::timeLabel((int)$previous) . '.</p>';
             }
+            $html .= LightningUI::placeHtml($result);
             $nextOpen = $number < count($levels) && LightningManagement::algebraProgress($userId, $course)['levels'][$number]['open'];
         }
         if ($number === count($levels)) {

@@ -369,6 +369,7 @@ final class LightningUI {
             } else {
                 $html .= '<p>Your best is still ' . self::timeLabel((int)$previous) . '.</p>';
             }
+            $html .= self::placeHtml($result);
             // The next level is open if every level up to this one is done (this one now is), or it was done before.
             if ($number < count($levels) && LightningManagement::gameProgress($userId)['levels'][$number]['open']) {
                 $next = '<a class="big-button" href="' . self::h(SiteResolver::lightningGameUrl($basePath, $number + 1)) . '">Next level: '
@@ -382,6 +383,20 @@ final class LightningUI {
              . ($guest
                 ? '<a class="big-button plain" href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">All levels</a></p>'
                 : '<a class="big-button plain" href="' . self::h(SiteResolver::lightningGameUrl($basePath) . '#my-times') . '">My lightning times</a></p>');
+    }
+
+    /**
+     * "That puts you in first place." after a level's round that moved someone up into the top three of their
+     * class for that level; '' when they were already that high or higher, and for a teacher (on no board).
+     * @param array $result from LightningManagement::recordRound()
+     */
+    public static function placeHtml(array $result): string {
+        $place = $result['place'] ?? null;
+        $before = $result['previous_place'] ?? null;
+        if ($place === null || $place > 3 || ($before !== null && $before <= $place)) {
+            return '';
+        }
+        return '<p class="lt-best">That puts you in ' . [1 => 'first', 2 => 'second', 3 => 'third'][$place] . ' place.</p>';
     }
 
     /**
