@@ -161,7 +161,7 @@ final class PuzzleGameUI {
         $set = self::setFor($userId, $asked);
         $curriculum = PuzzleGameSkills::CURRICULA[$set];
         $staged = $set === 'amc';
-        $allOpen = PuzzleGameSkills::isAllOpen($set);
+        $allOpen = PuzzleGameSkills::isAllOpen($set) || ($userId > 0 && LightningManagement::maySkipLevels($userId));
         $progress = self::progress($userId, $set);
         $levels = $progress['levels'];
         $total = count($levels);
@@ -244,7 +244,7 @@ final class PuzzleGameUI {
              . ($level['best_ms'] !== null ? ' · Your best: <b>' . LightningUI::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
              . '<div class="lt-trick"><h2>What to know</h2><p>' . self::h($skill['trick']) . '</p></div>'
              . '<p>' . self::rulesHtml($mixed, PuzzleGameSkills::goalFor($key), $set)
-             . ($level['done'] || $guest || PuzzleGameSkills::isAllOpen($set) ? '' : ' Finish the level to open the next one.') . '</p>'
+             . ($level['done'] || $guest || PuzzleGameSkills::isAllOpen($set) || LightningManagement::maySkipLevels($userId) ? '' : ' Finish the level to open the next one.') . '</p>'
              . ($young ? '' : '<p>Have a pencil and paper ready.</p>')
              . '<p class="lt-start-row"><button type="button" class="big-button" data-pg-start>Start</button>'
              . ($learn !== '' ? '<a class="big-button plain" href="' . self::h($learn) . '">Learn this skill first</a>' : '')

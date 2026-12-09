@@ -388,11 +388,30 @@ final class LightningManagement {
      * done, how many rounds of it they have finished, and their best time
      * since the last reset (null if none since then).
      * 'open' says whether they may play it: the current level, and any level done, even one past the
-     * current level (which happens when a new skill, so a new level, is put in before levels they had done).
+     * current level (which happens when a new skill, so a new level, is put in before levels they had done);
+     * every level for someone who may skip (maySkipLevels(): sixth grade and up, teachers, admins).
      * @return array{current:int,done:int,levels:array<int,array{level:int,skill:string,done:bool,open:bool,rounds:int,best_ms:?int}>}
      */
     public static function gameProgress(int $userId): array {
-        return self::progressThrough(LightningSkills::gameLevels(), $userId);
+        $progress = self::progressThrough(LightningSkills::gameLevels(), $userId);
+        if (self::maySkipLevels($userId)) {
+            foreach ($progress['levels'] as &$level) {
+                $level['open'] = true;
+            }
+            unset($level);
+        }
+        return $progress;
+    }
+
+    /**
+     * Whether a person may play the levels of the Lightning Skills Game and of Algebra in any order: an account
+     * in sixth grade or above (ALGEBRA_SKIP_FROM_GRADE), a teacher and an admin, who may skip what they already know.
+     */
+    public static function maySkipLevels(int $userId): bool {
+        require_once __DIR__ . '/UserManagement.php';
+        require_once __DIR__ . '/ClassManagement.php';
+        $user = UserManagement::findById($userId);
+        return $user !== null && (UserManagement::gradeOf($user) >= self::ALGEBRA_SKIP_FROM_GRADE || !empty($user['is_admin']) || ClassManagement::isTeacher($userId));
     }
 
     /**
@@ -412,7 +431,7 @@ final class LightningManagement {
         }
     }
 
-    /** From this grade up, a student may play the levels of Algebra in any order (see courseAllOpenFor()). */
+    /** From this grade up, a student may play the levels of Algebra and of the Lightning Skills Game in any order (maySkipLevels()). */
     public const ALGEBRA_SKIP_FROM_GRADE = 6;
 
     /**
@@ -427,10 +446,7 @@ final class LightningManagement {
         if ($course !== 'algebra') {
             return false;
         }
-        require_once __DIR__ . '/UserManagement.php';
-        require_once __DIR__ . '/ClassManagement.php';
-        $user = UserManagement::findById($userId);
-        return $user !== null && (UserManagement::gradeOf($user) >= self::ALGEBRA_SKIP_FROM_GRADE || !empty($user['is_admin']) || ClassManagement::isTeacher($userId));
+        return self::maySkipLevels($userId);
     }
 
     /**
@@ -457,7 +473,16 @@ final class LightningManagement {
      */
     public static function puzzleGameProgress(int $userId, string $curriculum = PuzzleGameSkills::DEFAULT_CURRICULUM): array {
         $progress = self::progressThrough(PuzzleGameSkills::levels($curriculum), $userId);
-        return PuzzleGameSkills::isAllOpen($curriculum) ? AmcSkills::applyStages($progress) : $progress;
+        if (PuzzleGameSkills::isAllOpen($curriculum)) {
+            return AmcSkills::applyStages($progress);
+        }
+        if (self::maySkipLevels($userId)) {        // sixth grade and up, teachers, admins: any level of any set
+            foreach ($progress['levels'] as &$level) {
+                $level['open'] = true;
+            }
+            unset($level);
+        }
+        return $progress;
     }
 
     /** gameProgress() for any list of levels (skill keys, level 1 first). */

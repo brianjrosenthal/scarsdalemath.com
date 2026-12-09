@@ -207,21 +207,25 @@ final class LightningUI {
         $notice = '';
         if ($level > 0) {
             if ($level <= $total && $levels[$level - 1]['open']) {
-                return self::gameLevelHtml($basePath, $levels[$level - 1], $total);
+                return self::gameLevelHtml($basePath, $levels[$level - 1] + ['skips' => LightningManagement::maySkipLevels($userId)], $total);
             }
             $notice = $level > $total ? '<p class="notice">There is no level ' . $level . '.</p>'
                 : '<p class="notice">Level ' . $level . ' opens when you have finished level ' . $progress['current'] . '.</p>';
         }
 
+        // Someone who may play in any order (sixth grade and up, teachers, admins) gets the levels not done yet as a list to pick from.
+        $notDone = array_values(array_filter($levels, static fn(array $l): bool => !$l['done'] && $l['open']));
+        $skips = count($notDone) > 1;
         $html = '<h1>Lightning Skills Game</h1>' . self::navHtml($basePath, 'game', '') . self::notSavedYetHtml() . $notice
-              . '<p>One level for each skill. Finish a level\'s ' . LightningSkills::ROUND_LENGTH . ' problems to open the next one.</p>';
+              . ($skips ? '<p>One level for each skill, ' . LightningSkills::ROUND_LENGTH . ' problems a level. Go in order, or <a href="#all-levels">jump to any level</a>.</p>'
+                        : '<p>One level for each skill. Finish a level\'s ' . LightningSkills::ROUND_LENGTH . ' problems to open the next one.</p>');
         if ($progress['current'] > $total) {
             $html .= '<div class="lt-level-card"><p class="lt-level-number">All ' . $total . ' levels done!</p>'
                    . '<h2>You finished the game.</h2><p>Go back to any level below to beat your time.</p></div>';
         } else {
             $now = $levels[$progress['current'] - 1];
             $skill = LightningSkills::SKILLS[$now['skill']];
-            if ($progress['done'] >= $progress['current']) {      // levels done beyond this one: it was added after they passed here
+            if (!$skips && $progress['done'] >= $progress['current']) {      // levels done beyond this one: it was added after they passed here
                 $html .= '<p class="notice">New levels have been added. Level ' . $now['level'] . ' is the first one you have not done; the levels you already finished are still open below.</p>';
             }
             $html .= '<div class="lt-level-card"><p class="lt-level-number">Level ' . $now['level'] . ' of ' . $total . '</p>'
@@ -244,6 +248,17 @@ final class LightningUI {
                        . '<td>' . ($l['best_ms'] !== null ? '<b>' . self::timeLabel($l['best_ms']) . '</b>' : '<span class="small">none since the boards were emptied</span>') . '</td>'
                        . '<td>' . $l['rounds'] . '</td>'
                        . '<td><a href="' . self::h(SiteResolver::lightningGameUrl($basePath, $l['level'])) . '">Play again</a></td></tr>';
+            }
+            $html .= '</tbody></table></div>';
+        }
+
+        if ($skips) {
+            $html .= '<h2 id="all-levels">Levels to play</h2><div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Level</th><th>Skill</th><th></th><th></th></tr></thead><tbody>';
+            foreach ($notDone as $l) {
+                $skill = LightningSkills::SKILLS[$l['skill']];
+                $html .= '<tr><td>' . $l['level'] . '</td><td>' . self::h($skill['title']) . '</td>'
+                       . '<td class="small">' . self::h(LightningSkills::LEVELS[$skill['level']]) . '</td>'
+                       . '<td><a href="' . self::h(SiteResolver::lightningGameUrl($basePath, $l['level'])) . '">Play</a></td></tr>';
             }
             $html .= '</tbody></table></div>';
         }
@@ -301,7 +316,7 @@ final class LightningUI {
              . ($level['best_ms'] !== null ? ' · Your best: <b>' . self::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
              . '<div class="lt-trick"><h2>' . ($learn !== '' ? 'The trick' : 'What to know') . '</h2><p>' . self::h($skill['trick']) . '</p></div>'
              . '<p>' . LightningSkills::ROUND_LENGTH . ' problems, as fast as you can. Every wrong answer adds ' . $penalty . ' seconds.'
-             . ($level['done'] ? '' : ' Finish them all to open the next level.') . '</p>'
+             . ($level['done'] || !empty($level['skips']) ? '' : ' Finish them all to open the next level.') . '</p>'
              // What lightning.js reads on the practice page, here fixed to this level's one skill.
              . '<div hidden><ul><li><input type="checkbox" name="skills[]" value="' . self::h($key) . '" checked>'
              . '<span class="lt-skill-name">' . self::h($skill['title']) . '</span></li></ul>'

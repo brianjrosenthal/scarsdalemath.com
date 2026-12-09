@@ -645,4 +645,23 @@ final class LightningManagementTest extends TestCase
         $this->assertStringContainsString('Game Champion', $all);
         $this->assertStringContainsString('Finish every level of the game', $all);
     }
+
+    public function testASixthGraderMayPlayAnyLevelOfTheGamesAFifthGraderOnlyTheNext(): void
+    {
+        $_SESSION['csrf_token'] = 'token';
+        $open = fn(array $p): int => count(array_filter($p['levels'], static fn(array $l): bool => $l['open']));
+        foreach ([5 => false, 6 => true] as $grade => $all) {
+            pdo()->prepare('UPDATE users SET grade = ? WHERE id = ?')->execute([$grade, $this->eve->id]);
+            $lightning = LightningManagement::gameProgress($this->eve->id);
+            $puzzles = LightningManagement::puzzleGameProgress($this->eve->id, 'g4');
+            $this->assertSame($all ? count($lightning['levels']) : 1, $open($lightning), "lightning, grade $grade");
+            $this->assertSame($all ? count($puzzles['levels']) : 1, $open($puzzles), "puzzles, grade $grade");
+            $this->assertSame(1, $lightning['current']);
+            $map = LightningUI::gameHtml('/eve', $this->eve->id);
+            $this->assertSame($all, str_contains($map, 'Levels to play'));
+            $this->assertSame($all, str_contains($map, '/eve/lightning/game/?level=7'));
+            $this->assertSame(!$all, str_contains($map, 'Still to come'));
+            $this->assertSame($all, str_contains(LightningUI::gameHtml('/eve', $this->eve->id, 7), 'data-lt-pick'));
+        }
+    }
 }
