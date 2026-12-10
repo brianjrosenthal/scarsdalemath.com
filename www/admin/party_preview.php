@@ -12,6 +12,7 @@ $scenes = [
     'bounce' => ['Bouncing scoop', 'One scoop bounces across and lands on the cone.'],
     'truck' => ['Truck rolls by', 'The ice cream truck drives past with balloons.'],
     'truckstop' => ['Truck pulls up', 'The truck stops, scoops pop onto its roof, and it drives off.'],
+    'party' => ['Ice cream party', 'Bunting, a table where sundaes pop up, a dragon and a unicorn hopping, and confetti.'],
 ];
 
 header_html('End-of-level party');

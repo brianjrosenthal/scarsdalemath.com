@@ -7,6 +7,7 @@
 //   bounce     one big scoop bounces across the window and lands on the cone
 //   truck      an ice cream truck rolls by, trailing balloons
 //   truckstop  the truck pulls up, scoops pop onto the cone on its roof, and it drives off
+//   party      an ice cream party: bunting, a table where sundaes pop up, a dragon and a unicorn hopping, confetti
 //
 // with a few words of congratulation on top, and often balloons going up and
 // fireworks (celebrate(), in main.js). Nothing here can be clicked: a click,
@@ -23,7 +24,7 @@
     'Nicely done!', 'Level done!', 'Way to go!', 'So cool!', 'Extra sprinkles for you!'
   ];
   var BEST_MESSAGES = ['A new best! Sweet!', 'Your fastest scoop yet!', 'A new best: extra sprinkles!', 'New record! Cherry on top!'];
-  var SCENES = ['drop', 'sides', 'bounce', 'truck', 'truckstop'];
+  var SCENES = ['drop', 'sides', 'bounce', 'truck', 'truckstop', 'party'];
   var LENGTH_MS = 5200;
 
   var count = 0;          // for ids inside the SVGs, which must not repeat on a page
@@ -109,6 +110,39 @@
       + wheel(92) + wheel(268) + '</svg>';
   }
 
+  function sundaeSvg() {
+    var c = some(FLAVOURS, 3);
+    return '<svg viewBox="0 0 90 150" width="90" height="150" aria-hidden="true">'
+      + '<rect x="58" y="4" width="9" height="52" rx="3" fill="#e9b872" stroke="#b97f3a" stroke-width="1.5" transform="rotate(24 62 30)"/>'
+      + '<path d="M45 22 Q47 8 56 3" fill="none" stroke="#3d7a2a" stroke-width="2.5" stroke-linecap="round"/><circle cx="44" cy="24" r="9" fill="#e3263f"/>'
+      + '<circle cx="45" cy="46" r="21" fill="' + c[0] + '" stroke="rgba(0,0,0,.18)" stroke-width="2"/>'
+      + '<circle cx="29" cy="64" r="20" fill="' + c[1] + '" stroke="rgba(0,0,0,.18)" stroke-width="2"/>'
+      + '<circle cx="61" cy="64" r="20" fill="' + c[2] + '" stroke="rgba(0,0,0,.18)" stroke-width="2"/>'
+      + '<path d="M10 70 h70 q0 36 -28 40 v22 h16 q4 0 4 5 v3 h-54 v-3 q0 -5 4 -5 h16 v-22 q-28 -4 -28 -40 z" fill="#dff3ff" fill-opacity=".88" stroke="#7fb6d6" stroke-width="2.5" stroke-linejoin="round"/>'
+      + '<path d="M20 78 q2 20 14 26" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>';
+  }
+
+  function tableSvg() {
+    var stripes = '', scallops = '';
+    for (var i = 0; i < 13; i++) {
+      if (i % 2) { stripes += '<rect x="' + (i * 40) + '" y="34" width="40" height="130" fill="#fff" opacity=".55"/>'; }
+      scallops += '<circle cx="' + (20 + i * 40) + '" cy="36" r="20" fill="' + (i % 2 ? '#ffd166' : '#9be3c0') + '" stroke="rgba(0,0,0,.12)" stroke-width="2"/>';
+    }
+    return '<svg viewBox="0 0 520 160" width="520" height="160" aria-hidden="true">'
+      + '<rect x="0" y="30" width="520" height="134" fill="#ff8fab"/>' + stripes + scallops
+      + '<rect x="-6" y="14" width="532" height="22" rx="11" fill="#fff6e5" stroke="#17372b" stroke-width="3"/></svg>';
+  }
+
+  function buntingSvg() {
+    var flags = '';
+    for (var i = 0; i < 11; i++) {
+      var x = 20 + i * 96, y = 46 - Math.pow((i - 5) / 5, 2) * 30;      // strung in a shallow curve
+      flags += '<path d="M' + x + ' ' + y.toFixed(0) + ' h64 l-32 62 z" fill="' + BALLOONS[i % BALLOONS.length] + '" stroke="rgba(0,0,0,.15)" stroke-width="2" stroke-linejoin="round"/>';
+    }
+    return '<svg viewBox="0 0 1100 130" preserveAspectRatio="none" aria-hidden="true">'
+      + '<path d="M0 12 Q550 80 1100 12" fill="none" stroke="#8a8a8a" stroke-width="3"/>' + flags + '</svg>';
+  }
+
   // ---- putting a scene together -----------------------------------------------
 
   function el(className, html, style) {
@@ -161,6 +195,22 @@
     },
     truckstop: function (layer) {
       layer.appendChild(el('ic-truck ic-pull-up', '<div class="ic-bob">' + truckSvg() + '</div>'));
+    },
+    party: function (layer) {
+      layer.appendChild(el('ic-bunting', buntingSvg()));
+      for (var i = 0; i < 40; i++) {
+        layer.appendChild(el('ic-confetti', '', 'left:' + Math.round(Math.random() * 100) + '%;background:' + pick(BALLOONS)
+          + ';animation-delay:' + Math.round(Math.random() * 2600) + 'ms,' + Math.round(Math.random() * -900) + 'ms;animation-duration:' + Math.round(2200 + Math.random() * 1600) + 'ms,'
+          + Math.round(500 + Math.random() * 700) + 'ms'));
+      }
+      var scene = el('ic-feast');
+      scene.appendChild(el('ic-guest ic-guest-left', '<span>🐉</span>'));
+      scene.appendChild(el('ic-guest ic-guest-right', '<span>🦄</span>'));
+      [70, 215, 360].forEach(function (left, n) {
+        scene.appendChild(el('ic-sundae', sundaeSvg(), 'left:' + left + 'px;animation-delay:' + (800 + n * 380) + 'ms'));
+      });
+      scene.appendChild(el('ic-table', tableSvg()));
+      layer.appendChild(scene);
     }
   };
 
@@ -179,7 +229,7 @@
     layer.setAttribute('aria-hidden', 'true');
     // Scenes are drawn for a window about 760 px tall and 420 px wide; smaller ones get them smaller.
     layer.style.setProperty('--ic-scale', Math.min(1, window.innerHeight / 760, window.innerWidth / 420).toFixed(2));
-    var truck = scene === 'truck' || scene === 'truckstop';
+    var truck = scene === 'truck' || scene === 'truckstop' || scene === 'party';      // the scenes that always have balloons
     if (still) {
       layer.appendChild(tower(3, function () { return { cls: '', delay: 0 }; }));
     } else {

@@ -98,6 +98,27 @@
 .ic-pull-up .ic-roof-scoop:nth-of-type(4) { animation-delay: 2.8s; }
 @keyframes ic-roof-pop { from { transform: scale(0); } to { transform: none; } }
 
+/* party: bunting across the top, a table rising from the bottom where three sundaes pop up, a dragon and a
+   unicorn hopping at its ends, and confetti. */
+.ic-bunting { position: absolute; top: 0; left: 0; right: 0; height: clamp(60px, 14vh, 130px); transform-origin: 50% 0; animation: ic-bunting-in .7s cubic-bezier(.2, 1.5, .4, 1) both; }
+.ic-bunting svg { display: block; width: 100%; height: 100%; }
+@keyframes ic-bunting-in { from { transform: translateY(-140%); } to { transform: none; } }
+.ic-feast { position: absolute; left: 50%; bottom: 0; width: 520px; height: 0; margin-left: -260px; transform: scale(min(1, var(--ic-scale) * 1.25)); transform-origin: 50% 100%; }
+.ic-table { position: absolute; left: 0; bottom: 0; width: 520px; line-height: 0; animation: ic-rise-in .55s cubic-bezier(.2, 1.3, .4, 1) both; }
+.ic-table svg { display: block; filter: drop-shadow(0 -4px 8px rgb(0 0 0 / .15)); }
+.ic-sundae { position: absolute; bottom: 140px; width: 90px; line-height: 0; transform-origin: 50% 100%; animation: ic-pop-up .5s cubic-bezier(.2, 1.8, .4, 1) both; }
+.ic-sundae svg { display: block; filter: drop-shadow(0 4px 5px rgb(0 0 0 / .18)); }
+@keyframes ic-pop-up { from { transform: scale(0); } to { transform: none; } }
+.ic-guest { position: absolute; bottom: 132px; font-size: 104px; line-height: 1; animation: ic-rise-in .6s ease-out .3s both; }
+.ic-guest span { display: block; animation: ic-hop .42s ease-out 1s infinite alternate; }
+.ic-guest-left { left: -62px; }
+.ic-guest-right { right: -62px; }
+.ic-guest-right span { animation-delay: 1.2s; }
+@keyframes ic-hop { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-34px) rotate(5deg); } }
+.ic-confetti { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation: ic-fall 3s linear both, ic-flutter .8s linear infinite alternate; }
+@keyframes ic-fall { from { translate: 0 0; } to { translate: 0 calc(100vh + 40px); } }
+@keyframes ic-flutter { from { transform: rotate(0) scaleX(1); } to { transform: rotate(180deg) scaleX(.3); } }
+
 /* Balloons going up. */
 .ic-balloon { position: absolute; bottom: -170px; width: 60px; margin-left: -30px; line-height: 0; animation: ic-up 4s linear both; }
 .ic-balloon svg { display: block; transform: scale(var(--ic-size, 1)); }
