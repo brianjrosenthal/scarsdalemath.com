@@ -403,4 +403,47 @@ final class TeamContestTest extends TestCase
         $this->assertStringContainsString('name="minutes"', TeamContestSetupUI::wizardHtml($class, 'start'));
         $this->assertStringContainsString('value="' . TeamContestManagement::DEFAULT_MINUTES . '"', TeamContestSetupUI::wizardHtml($class, 'start'));
     }
+
+    public function testWholeGroupsCanBeAddedAndTheClassesOwnGamesComeFirst(): void
+    {
+        // Every 4th–6th grade puzzle level has a difficulty, and the groups cover both games exactly.
+        $this->assertSame(PuzzleGameSkills::levels('g4'), array_values(array_intersect(PuzzleGameSkills::levels('g4'), array_keys(PuzzleGameSkills::G4_DIFFICULTY))));
+        $this->assertCount(count(PuzzleGameSkills::levels('g4')), PuzzleGameSkills::G4_DIFFICULTY);
+        $groups = TeamContestManagement::groups();
+        $this->assertSame(['4th–6th Grade Lightning: Beginning', '4th–6th Grade Lightning: Medium', '4th–6th Grade Lightning: Hard',
+                           '4th–6th Grade Puzzles: Beginning', '4th–6th Grade Puzzles: Medium', '4th–6th Grade Puzzles: Hard'], array_column($groups, 'title'));
+        $inGroups = array_merge(...array_column($groups, 'levels'));
+        $all = array_merge(LightningSkills::gameLevels(), PuzzleGameSkills::levels('g4'));
+        sort($inGroups);
+        sort($all);
+        $this->assertSame($all, $inGroups);
+        foreach ($groups as $group) {
+            $this->assertNotSame([], $group['levels'], $group['title']);
+        }
+
+        $id = $this->contest(['times_11'], false);
+        TeamContestManagement::addLevel($this->teacher, $id, 'group:lightning:1');
+        $medium = $groups['group:lightning:1']['levels'];
+        $this->assertContains('times_11', $medium);
+        $this->assertSame($medium, TeamContestManagement::levelsOf($id), 'the one already there is not there twice');
+        TeamContestManagement::addLevel($this->teacher, $id, 'group:puzzle:2');
+        $this->assertSame(array_merge($medium, $groups['group:puzzle:2']['levels']), TeamContestManagement::levelsOf($id));
+
+        // The list offers the groups first (only what they would still add), then the class's own lightning and puzzles.
+        $class = ClassManagement::findById($this->classId);
+        $list = TeamContestSetupUI::wizardHtml($class, 'levels');
+        $this->assertStringNotContainsString('value="group:lightning:1"', $list);
+        $this->assertStringContainsString('<option value="group:lightning:2">4th–6th Grade Lightning: Hard (' . count($groups['group:lightning:2']['levels']) . ' levels)</option>', $list);
+        $at = static fn(string $label): int => (int)strpos($list, '<optgroup label="' . $label . '">');
+        $this->assertSame(['lightning', 'puzzle_g4'], TeamContestManagement::defaultsFor($this->classId));
+        $this->assertLessThan($at('4th–6th Grade Lightning'), $at('Add a whole group'));
+        $this->assertLessThan($at('4th–6th Grade Puzzles'), $at('4th–6th Grade Lightning'));
+        $this->assertLessThan($at('First Grade Lightning'), $at('4th–6th Grade Puzzles'));
+
+        // A class of second graders: their own games first.
+        pdo()->exec('UPDATE users SET grade = 2 WHERE is_admin = 0');
+        $this->assertSame(['lightning2', 'puzzle_g2'], TeamContestManagement::defaultsFor($this->classId));
+        $this->assertSame(['lightning2', 'puzzle_g2', 'lightning'], array_slice(array_keys(TeamContestManagement::sections($this->classId)), 0, 3));
+        $this->assertSame('lightning', array_key_first(TeamContestManagement::sections()));
+    }
 }

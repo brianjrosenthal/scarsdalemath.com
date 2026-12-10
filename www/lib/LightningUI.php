@@ -246,7 +246,17 @@ final class LightningUI {
             $html .= '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Level</th><th>Skill</th><th>Best time</th><th>Rounds</th><th></th></tr></thead><tbody>';
             // A first, second or third place in their class for a level goes beside its time.
             $places = LightningManagement::placesOf($userId, array_column($done, 'skill'));
+            // Under a heading for each difficulty (Beginning, Medium, Hard), with how many of its levels are done.
+            $inAll = array_count_values(array_map(static fn(array $l): int => (int)LightningSkills::SKILLS[$l['skill']]['level'], $levels));
+            $doneIn = array_count_values(array_map(static fn(array $l): int => (int)LightningSkills::SKILLS[$l['skill']]['level'], $done));
+            $difficulty = null;
             foreach ($done as $l) {
+                $its = (int)LightningSkills::SKILLS[$l['skill']]['level'];
+                if ($its !== $difficulty) {
+                    $difficulty = $its;
+                    $html .= '<tr class="lt-group"><th colspan="5" scope="colgroup">' . self::h(LightningSkills::LEVELS[$its])
+                           . ' <span>' . $doneIn[$its] . ' of ' . $inAll[$its] . ' done</span></th></tr>';
+                }
                 $place = $places[$l['skill']] ?? 0;
                 $html .= '<tr><td>' . $l['level'] . '</td><td>' . self::h(LightningSkills::SKILLS[$l['skill']]['title']) . '</td>'
                        . '<td>' . ($l['best_ms'] !== null ? '<b>' . self::timeLabel($l['best_ms']) . '</b>' : '<span class="small">none since the boards were emptied</span>')

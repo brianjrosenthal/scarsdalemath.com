@@ -196,8 +196,16 @@ final class TeamContestSetupUI {
             $html .= '</tbody></table></div>';
         }
         $html .= self::formOpen('level_add', $classId, $contestId, 'inline-form')
-               . '<select name="level" required aria-label="A level to add"><option value="">Choose a level…</option>';
-        foreach (TeamContestManagement::sections() as $section) {
+               . '<select name="level" required aria-label="A level or a group of levels to add"><option value="">Choose a level or a group…</option>';
+        $html .= '<optgroup label="Add a whole group">';
+        foreach (TeamContestManagement::groups() as $id => $group) {
+            $new = count(array_diff($group['levels'], $levels));
+            if ($new > 0) {
+                $html .= '<option value="' . self::h($id) . '">' . self::h($group['title']) . ' (' . $new . ' ' . ($new === 1 ? 'level' : 'levels') . ')</option>';
+            }
+        }
+        $html .= '</optgroup>';
+        foreach (TeamContestManagement::sections($classId) as $section) {
             $html .= '<optgroup label="' . self::h($section['title']) . '">';
             foreach ($section['levels'] as $i => $key) {
                 if (!in_array($key, $levels, true)) {
@@ -206,7 +214,7 @@ final class TeamContestSetupUI {
             }
             $html .= '</optgroup>';
         }
-        return $html . '</select><button type="submit" class="button primary">Add level</button></form>'
+        return $html . '</select><button type="submit" class="button primary">Add</button></form>'
              . '<p class="small">While the competition runs, these levels are open to everyone on a team, whatever their grade and however far they have got.</p>'
              . '<div class="actions">' . self::goButton('start', 'Continue', $classId, 'button' . ($levels !== [] ? ' primary' : '')) . '</div>';
     }

@@ -44,7 +44,9 @@ final class TeamContestManagement {
 
     public const MAX_NAME_CHARS = 60;
     public const MAX_TEAMS = 12;
-    public const MAX_LEVELS = 60;
+    public const MAX_LEVELS = 120;
+    /** What the Lightning Skills Game is called in the list of levels, beside the other grades' games. */
+    public const LIGHTNING_TITLE = '4th–6th Grade Lightning';
 
     /** The courses on the lightning engine whose levels can be in a contest, beside the Lightning Skills Game itself. */
     public const LIGHTNING_COURSES = ['lightning1', 'lightning2', 'lightning3'];
@@ -87,18 +89,65 @@ final class TeamContestManagement {
     // ---- the levels a contest can have ------------------------------------------
 
     /**
-     * Every level that can be put in a contest, by the game it belongs to.
+     * Every level that can be put in a contest, by the game it belongs to. With $classId, the lightning game and the
+     * puzzle set that are that class's own (defaultsFor()) come first, in that order.
      * @return array<string,array{title:string,kind:string,levels:string[]}> section id => its name, 'lightning' or 'puzzle', its level keys in order
      */
-    public static function sections(): array {
-        $sections = ['lightning' => ['title' => 'Lightning Skills Game', 'kind' => 'lightning', 'levels' => LightningSkills::gameLevels()]];
+    public static function sections(?int $classId = null): array {
+        $sections = ['lightning' => ['title' => self::LIGHTNING_TITLE, 'kind' => 'lightning', 'levels' => LightningSkills::gameLevels()]];
         foreach (self::LIGHTNING_COURSES as $course) {
             $sections[$course] = ['title' => AlgebraCourses::name($course), 'kind' => 'lightning', 'levels' => AlgebraCourses::levels($course)];
         }
         foreach (PuzzleGameSkills::CURRICULA as $id => $curriculum) {
             $sections['puzzle_' . $id] = ['title' => (string)$curriculum['title'], 'kind' => 'puzzle', 'levels' => PuzzleGameSkills::levels($id)];
         }
+        if ($classId !== null) {
+            $first = [];
+            foreach (self::defaultsFor($classId) as $id) {
+                $first[$id] = $sections[$id];
+            }
+            $sections = $first + $sections;
+        }
         return $sections;
+    }
+
+    /**
+     * The sections that are a class's own: the lightning game and the puzzle set most of its students play, going by
+     * the grade most of them are in (and, for the puzzles, the curriculum the class has been given, if any).
+     * @return string[] two section ids: the lightning one, then the puzzle one
+     */
+    public static function defaultsFor(int $classId): array {
+        $grades = [];
+        foreach (ClassManagement::membersOf($classId) as $m) {
+            if ($m['home'] && !$m['is_teacher'] && !$m['teaches_elsewhere'] && $m['grade'] !== UserManagement::TEACHER_GRADE) {
+                $grades[$m['grade']] = ($grades[$m['grade']] ?? 0) + 1;
+            }
+        }
+        arsort($grades);
+        $grade = $grades === [] ? UserManagement::DEFAULT_GRADE : (int)array_key_first($grades);
+        $ofClass = ClassManagement::curriculumOf($classId);
+        return [
+            [1 => 'lightning1', 2 => 'lightning2', 3 => 'lightning3'][$grade] ?? 'lightning',
+            'puzzle_' . (PuzzleGameSkills::isCurriculum($ofClass) ? $ofClass : PuzzleGameSkills::curriculumForGrade($grade)),
+        ];
+    }
+
+    /**
+     * Whole groups of levels that can be added in one go: the 4th–6th grade lightning levels and puzzle levels of
+     * one difficulty.
+     * @return array<string,array{title:string,levels:string[]}> group id (starts "group:") => its name and its level keys
+     */
+    public static function groups(): array {
+        $groups = [];
+        foreach (LightningSkills::LEVELS as $difficulty => $name) {
+            $groups['group:lightning:' . $difficulty] = ['title' => self::LIGHTNING_TITLE . ': ' . $name, 'levels' => array_values(array_filter(
+                LightningSkills::gameLevels(), static fn(string $key): bool => (int)LightningSkills::SKILLS[$key]['level'] === $difficulty))];
+        }
+        foreach (LightningSkills::LEVELS as $difficulty => $name) {
+            $groups['group:puzzle:' . $difficulty] = ['title' => (string)PuzzleGameSkills::CURRICULA['g4']['title'] . ': ' . $name, 'levels' => array_values(array_filter(
+                PuzzleGameSkills::levels('g4'), static fn(string $key): bool => (PuzzleGameSkills::G4_DIFFICULTY[$key] ?? -1) === $difficulty))];
+        }
+        return $groups;
     }
 
     /**
@@ -108,7 +157,7 @@ final class TeamContestManagement {
     public static function levelInfo(string $key): ?array {
         $number = LightningSkills::gameLevelOf($key);
         if ($number > 0) {
-            return ['key' => $key, 'section' => 'lightning', 'section_title' => 'Lightning Skills Game', 'kind' => 'lightning',
+            return ['key' => $key, 'section' => 'lightning', 'section_title' => self::LIGHTNING_TITLE, 'kind' => 'lightning',
                     'number' => $number, 'title' => (string)LightningSkills::SKILLS[$key]['title'], 'course' => null, 'set' => null];
         }
         $course = AlgebraCourses::of($key);
@@ -470,9 +519,14 @@ final class TeamContestManagement {
         self::forget();
     }
 
-    /** Add one level to a contest (chosen from the list on manage/contest.php). */
+    /** Add one level to a contest, or every level of a group (groups()), as chosen from the list on manage/contest.php. */
     public static function addLevel(?UserContext $ctx, int $contestId, string $key): void {
         self::mine($ctx, $contestId);
+        $group = self::groups()[$key] ?? null;
+        if ($group !== null) {
+            self::saveLevels($ctx, $contestId, array_merge(self::levelsOf($contestId), $group['levels']));
+            return;
+        }
         if (self::levelInfo($key) === null) {
             throw new InvalidArgumentException('Pick a level from the list.');
         }

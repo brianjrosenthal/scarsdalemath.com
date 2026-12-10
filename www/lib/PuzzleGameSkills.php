@@ -216,6 +216,17 @@ final class PuzzleGameSkills {
     public const DEFAULT_CURRICULUM = 'g4';
 
     /**
+     * How hard each level of the 4th–6th Grade Puzzles is, as LightningSkills::LEVELS counts it (0 Beginning,
+     * 1 Medium, 2 Hard). Used where levels are picked by difficulty (a team competition's groups); the game itself
+     * goes by the order of SKILLS. A new level of that set needs a line here.
+     */
+    public const G4_DIFFICULTY = [
+        'pz_measurement' => 0, 'pz_decimals' => 0, 'pz_fractions' => 0, 'pz_conversion' => 0, 'pz_area' => 0, 'pz_averages' => 0, 'pz_divisibility' => 0,
+        'pz_percents' => 1, 'pz_rates' => 1, 'pz_ratios' => 1, 'pz_distance' => 1, 'pz_factors' => 1, 'pz_primes' => 1, 'pz_remainders' => 1, 'pz_sequences' => 1,
+        'pz_triangular' => 2, 'pz_equations' => 2, 'pz_venn' => 2, 'pz_counting' => 2, 'pz_work' => 2, 'pz_puzzles' => 2, 'pz_cryptarithms' => 2,
+    ];
+
+    /**
      * What a student of a grade may open besides the curriculum that is their grade's own ('grades' above), in the
      * order it is offered: a sixth grader plays the 4th–6th Grade Puzzles, then the Pre-AMC8 Puzzles (the bridge),
      * then AMC 8–10; from seventh grade the bridge is there to go back to.

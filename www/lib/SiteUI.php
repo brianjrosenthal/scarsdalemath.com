@@ -35,6 +35,9 @@ final class SiteUI {
      * is not shown. 'practice' is the header's Practice menu (Puzzle Practice, Lightning Skills Practice); the
      * rest are leaderboard tabs, by their keys in leaderboardTabsHtml(). Take a name out to bring its link back.
      */
+    /** What the Lightning Skills Game is called where it stands beside "First Grade Lightning" and the other grades' games. */
+    public const LIGHTNING_SECTION_NAME = '4th–6th Grade Lightning';
+
     public const HIDDEN_LINKS = ['practice', 'lightning', 'everyone'];
 
     /** The grades whose students are shown the way to Algebra; everyone above them is shown the way to Algebra II (see algebraCourseFor()). */
@@ -656,7 +659,7 @@ final class SiteUI {
         foreach (array_keys($sections) as $key) {
             $url = $key === 'lightning' ? SiteResolver::lightningGameUrl($basePath) : SiteResolver::algebraUrl($basePath, 0, $key);
             $html .= '<a href="' . self::h($url) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>'
-                   . self::h($key === 'lightning' ? 'Lightning Skills Game' : AlgebraCourses::name($key)) . '</a>';
+                   . self::h($key === 'lightning' ? self::LIGHTNING_SECTION_NAME : AlgebraCourses::name($key)) . '</a>';
         }
         return $html . '</p>';
     }
