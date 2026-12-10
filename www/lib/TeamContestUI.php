@@ -36,14 +36,104 @@ final class TeamContestUI {
             : SiteResolver::lightningGameUrl($basePath, $info['number']);
     }
 
-    /** One line for someone's own front page while a contest they are on a team of is running; '' otherwise. */
+    /**
+     * For someone's own front page while a contest they are on a team of is running: a wide button with its name,
+     * the time left and each team's points, leading to its page (pageHtml()). '' otherwise.
+     */
     public static function noticeHtml(int $userId, string $basePath): string {
         $contest = TeamContestManagement::runningFor($userId);
         if ($contest === null) {
             return '';
         }
-        return '<p class="notice contest-notice">🏆 The team competition <b>' . self::h($contest['name']) . '</b> is on. '
-             . '<a href="' . self::h(SiteResolver::teamLeaderboardUrl($basePath)) . '">See its levels and the scores</a>.</p>';
+        $html = '<a class="contest-card" href="' . self::h(SiteResolver::contestUrl($basePath)) . '">'
+              . '<span class="contest-card-name">🏆 ' . self::h($contest['name']) . ' ' . self::timeLeftHtml($contest) . '</span><span class="contest-card-teams">';
+        foreach (TeamContestManagement::standings((int)$contest['id'])['teams'] as $team) {
+            $mine = in_array($userId, array_column($team['members'], 'user_id'), true);
+            $html .= '<span class="contest-strip-team' . ($mine ? ' mine' : '') . '">' . self::h($team['name']) . ' <b>' . $team['points'] . '</b></span>';
+        }
+        return $html . '</span><span class="contest-card-go">Play the team competition</span></a>';
+    }
+
+    /** The teams of a contest, best first, each with its points; the viewer's own marked. $members: with who is on each. */
+    private static function teamsHtml(array $teams, int $viewerId, bool $members): string {
+        $html = '<ol class="leaderboard team-board">';
+        foreach ($teams as $team) {
+            $mine = in_array($viewerId, array_column($team['members'], 'user_id'), true);
+            $html .= '<li class="' . ($team['rank'] <= 3 && $team['points'] > 0 ? 'top top-' . $team['rank'] : '') . ($mine ? ' me' : '') . '">'
+                   . '<span class="lb-rank">' . $team['rank'] . '</span>'
+                   . '<span class="lb-who">' . self::h($team['name']) . ($mine ? ' <i>(your team)</i>' : '')
+                   . '<small>' . self::count(count($team['members']), 'person', 'people') . ' · ' . self::count($team['levels'], 'level', 'levels') . ' finished · '
+                   . self::count($team['firsts'], 'first place', 'first places') . '</small>';
+            if ($members && $team['members'] !== []) {
+                $html .= '<span class="team-members">';
+                foreach ($team['members'] as $m) {
+                    $html .= '<span class="team-member' . ($m['user_id'] === $viewerId ? ' you' : '') . '">' . Avatars::svg($m['avatar'], 26, $m['first_name'])
+                           . self::h($m['first_name']) . ' <b>' . $m['points'] . '</b></span>';
+                }
+                $html .= '</span>';
+            }
+            $html .= '</span><span class="lb-points">' . self::points($team['points']) . '</span></li>';
+        }
+        return $html . '</ol>';
+    }
+
+    /**
+     * A contest's levels: who is fastest on each, and for someone on a team ($onATeam) their own time and, while it
+     * runs ($running), the way in.
+     */
+    private static function levelsHtml(array $standings, string $basePath, int $viewerId, bool $onATeam, bool $running): string {
+        $names = array_column($standings['people'], 'first_name', 'user_id');
+        $html = '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Level</th><th>Fastest</th>'
+              . ($onATeam ? '<th>Your time</th><th></th>' : '') . '</tr></thead><tbody>';
+        foreach ($standings['levels'] as $key => $level) {
+            $info = TeamContestManagement::levelInfo((string)$key);
+            if ($info === null) {
+                continue;
+            }
+            $html .= '<tr><td><b>' . self::h($info['title']) . '</b><br><span class="small">' . self::h($info['section_title']) . ', level ' . $info['number'] . '</span></td>'
+                   . '<td>' . ($level['first_user'] !== null
+                        ? self::h($names[$level['first_user']] ?? '') . ' · <b>' . LightningUI::timeLabel((int)$level['first_ms']) . '</b>'
+                          . ($level['clean'] ? ' <span class="small">no misses</span>' : '')
+                        : '<span class="small">nobody yet</span>') . '</td>';
+            if ($onATeam) {
+                $own = $level['done'][$viewerId] ?? null;
+                $html .= '<td>' . ($own !== null ? LightningUI::timeLabel($own) . ($level['first_user'] === $viewerId ? ' 🥇' : '') : '<span class="small">not yet</span>') . '</td>'
+                       . '<td>' . ($running ? '<a class="contest-play" href="' . self::h(self::levelUrl($basePath, $info)) . '">' . ($own !== null ? 'Play again' : 'Play') . '</a>' : '') . '</td>';
+            }
+            $html .= '</tr>';
+        }
+        return $html . '</tbody></table></div>';
+    }
+
+    private static function rulesHtml(bool $running): string {
+        return '<section class="lb-rules"><h2>How to get points</h2><ul>'
+             . '<li>Finish one of the levels: <b>' . TeamContestManagement::LEVEL_POINTS . '</b> for your team, once for each level.</li>'
+             . '<li>Have the fastest time of anyone on a level: <b>' . TeamContestManagement::FIRST_POINTS . '</b> more.</li>'
+             . '<li>And if that fastest round had no wrong answer: another <b>' . TeamContestManagement::CLEAN_POINTS . '</b>.</li>'
+             . '</ul><p class="small">A team\'s points are its members\' points added together. '
+             . ($running ? 'Only rounds played since the competition started count.' : 'Only rounds played while the competition was on count.') . '</p></section>';
+    }
+
+    /**
+     * The page of the team competition the viewer is playing in (/contest/): the teams' scores on top, then its
+     * levels to jump into. With none running for them, a note and the way to Team Contests.
+     */
+    public static function pageHtml(string $basePath, int $viewerId): string {
+        $contest = $viewerId > 0 ? TeamContestManagement::runningFor($viewerId) : null;
+        $board = '<a href="' . self::h(SiteResolver::teamLeaderboardUrl($basePath)) . '">';
+        if ($contest === null) {
+            return '<h1>Team competition</h1><p class="empty">You are not in a team competition right now.</p>'
+                 . (TeamContestManagement::hasBoard(ClassManagement::viewingClassId()) ? '<p>' . $board . 'See how the last one went</a>.</p>' : '');
+        }
+        $standings = TeamContestManagement::standings((int)$contest['id']);
+        return '<h1>' . self::h($contest['name']) . '</h1>'
+             . '<p class="contest-clock">' . self::timeLeftHtml($contest) . '</p>'
+             . self::teamsHtml($standings['teams'], $viewerId, false)
+             . '<h2>The levels</h2>'
+             . '<p>Finish as many as you can. Each one is ' . TeamContestManagement::LEVEL_POINTS . ' points for your team, and the fastest time on a level gets more.</p>'
+             . self::levelsHtml($standings, $basePath, $viewerId, true, true)
+             . '<p class="small">' . $board . 'Everyone\'s scores</a></p>'
+             . self::rulesHtml(true);
     }
 
     /** "9:58", "1:02:05": how long is left, for a [data-countdown] that main.js keeps counting down. */
@@ -71,7 +161,7 @@ final class TeamContestUI {
         if ($contest === null) {
             return '';
         }
-        $html = '<a class="contest-strip" href="' . self::h(SiteResolver::teamLeaderboardUrl($basePath)) . '">'
+        $html = '<a class="contest-strip" href="' . self::h(SiteResolver::contestUrl($basePath)) . '">'
               . '<span class="contest-strip-label">🏆 ' . self::h($contest['name']) . '</span>' . self::timeLeftHtml($contest);
         foreach (TeamContestManagement::standings((int)$contest['id'])['teams'] as $team) {
             $mine = in_array($viewerId, array_column($team['members'], 'user_id'), true);
@@ -120,26 +210,7 @@ final class TeamContestUI {
         $html .= '<h2>' . self::h($contest['name']) . ' <span class="contest-status' . ($running ? ' on' : '') . '">' . ($running ? 'On now' : 'Over') . '</span>'
                . ($running ? ' ' . self::timeLeftHtml($contest) : '') . '</h2>';
 
-        // The teams.
-        $html .= '<ol class="leaderboard team-board">';
-        foreach ($standings['teams'] as $team) {
-            $mine = in_array($viewerId, array_column($team['members'], 'user_id'), true);
-            $html .= '<li class="' . ($team['rank'] <= 3 && $team['points'] > 0 ? 'top top-' . $team['rank'] : '') . ($mine ? ' me' : '') . '">'
-                   . '<span class="lb-rank">' . $team['rank'] . '</span>'
-                   . '<span class="lb-who">' . self::h($team['name']) . ($mine ? ' <i>(your team)</i>' : '')
-                   . '<small>' . self::count(count($team['members']), 'person', 'people') . ' · ' . self::count($team['levels'], 'level', 'levels') . ' finished · '
-                   . self::count($team['firsts'], 'first place', 'first places') . '</small>';
-            if ($team['members'] !== []) {
-                $html .= '<span class="team-members">';
-                foreach ($team['members'] as $m) {
-                    $html .= '<span class="team-member' . ($m['user_id'] === $viewerId ? ' you' : '') . '">' . Avatars::svg($m['avatar'], 26, $m['first_name'])
-                           . self::h($m['first_name']) . ' <b>' . $m['points'] . '</b></span>';
-                }
-                $html .= '</span>';
-            }
-            $html .= '</span><span class="lb-points">' . self::points($team['points']) . '</span></li>';
-        }
-        $html .= '</ol>';
+        $html .= self::teamsHtml($standings['teams'], $viewerId, true);
 
         // Each person.
         $html .= '<h2>Everyone</h2><ol class="leaderboard">';
@@ -154,34 +225,10 @@ final class TeamContestUI {
         }
         $html .= '</ol>';
 
-        // The levels: who is fastest on each, and for someone on a team their own time and the way in.
-        $html .= '<h2>The levels</h2><div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Level</th><th>Fastest</th>'
-               . ($onATeam ? '<th>Your time</th><th></th>' : '') . '</tr></thead><tbody>';
-        foreach ($standings['levels'] as $key => $level) {
-            $info = TeamContestManagement::levelInfo((string)$key);
-            if ($info === null) {
-                continue;
-            }
-            $html .= '<tr><td><b>' . self::h($info['title']) . '</b><br><span class="small">' . self::h($info['section_title']) . ', level ' . $info['number'] . '</span></td>'
-                   . '<td>' . ($level['first_user'] !== null
-                        ? self::h($names[$level['first_user']] ?? '') . ' · <b>' . LightningUI::timeLabel((int)$level['first_ms']) . '</b>'
-                          . ($level['clean'] ? ' <span class="small">no misses</span>' : '')
-                        : '<span class="small">nobody yet</span>') . '</td>';
-            if ($onATeam) {
-                $own = $level['done'][$viewerId] ?? null;
-                $html .= '<td>' . ($own !== null ? LightningUI::timeLabel($own) . ($level['first_user'] === $viewerId ? ' 🥇' : '') : '<span class="small">not yet</span>') . '</td>'
-                       . '<td>' . ($running ? '<a href="' . self::h(self::levelUrl($basePath, $info)) . '">' . ($own !== null ? 'Play again' : 'Play') . '</a>' : '') . '</td>';
-            }
-            $html .= '</tr>';
+        $html .= '<h2>The levels</h2>' . self::levelsHtml($standings, $basePath, $viewerId, $onATeam, $running) . self::rulesHtml($running);
+        if ($running && $onATeam) {
+            $html .= '<p><a class="big-button" href="' . self::h(SiteResolver::contestUrl($basePath)) . '">Play the team competition</a></p>';
         }
-        $html .= '</tbody></table></div>';
-
-        $html .= '<section class="lb-rules"><h2>How to get points</h2><ul>'
-               . '<li>Finish one of the levels: <b>' . TeamContestManagement::LEVEL_POINTS . '</b> for your team, once for each level.</li>'
-               . '<li>Have the fastest time of anyone on a level: <b>' . TeamContestManagement::FIRST_POINTS . '</b> more.</li>'
-               . '<li>And if that fastest round had no wrong answer: another <b>' . TeamContestManagement::CLEAN_POINTS . '</b>.</li>'
-               . '</ul><p class="small">A team\'s points are its members\' points added together. '
-               . ($running ? 'Only rounds played since the competition started count.' : 'Only rounds played while the competition was on count.') . '</p></section>';
 
         if (count($contests) > 1) {
             $html .= '<p class="small">Other competitions: ';

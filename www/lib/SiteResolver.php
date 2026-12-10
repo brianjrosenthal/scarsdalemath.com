@@ -262,6 +262,11 @@ final class SiteResolver {
         return $basePath . '/leaderboard/teams/';
     }
 
+    /** The page of the team competition someone is playing in: its scores and its levels (TeamContestUI::pageHtml()). */
+    public static function contestUrl(string $basePath): string {
+        return $basePath . '/contest/';
+    }
+
     // Lightning arithmetic: like the leaderboard, the same pages inside every site.
 
     /** The page a round is played on; $skills ticks those skills to begin with. */
@@ -376,6 +381,7 @@ final class SiteResolver {
      *   'leaderboard'     -> ['page' => 'leaderboard']  (the boards, the same on every site: it shows the first of them, Lightning Levels)
      *   'leaderboard/puzzles' -> ['page' => 'puzzle_leaderboard']  (the puzzle points board)
      *   'leaderboard/teams' -> ['page' => 'team_leaderboard']
+     *   'contest'         -> ['page' => 'contest']  (the team competition the viewer is playing in)
      *   'lightning'       -> ['page' => 'lightning']  (lightning arithmetic, the same on every site)
      *   'lightning/game' | 'lightning/levels' | 'lightning/leaderboard' | 'lightning/history' | 'lightning/learn' | 'lightning/worksheet'
      *                     -> ['page' => 'lightning_game' | 'lightning_levels' | 'lightning_leaderboard' | 'lightning_history' | 'lightning_learn' | 'lightning_worksheet' | 'lightning_trophies']
@@ -392,7 +398,7 @@ final class SiteResolver {
             case 0:
                 return ['page' => 'home'];
             case 1:
-                $pages = ['puzzles' => 'archive', 'my_puzzles' => 'my_puzzles', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'lightning' => 'lightning', 'algebra' => 'algebra', 'algebra2' => 'algebra2', 'lightning1' => 'lightning1', 'lightning2' => 'lightning2', 'lightning3' => 'lightning3', 'puzzle-game' => 'puzzle_game'];
+                $pages = ['puzzles' => 'archive', 'my_puzzles' => 'my_puzzles', 'about' => 'about', 'rss.xml' => 'feed', 'leaderboard' => 'leaderboard', 'contest' => 'contest', 'lightning' => 'lightning', 'algebra' => 'algebra', 'algebra2' => 'algebra2', 'lightning1' => 'lightning1', 'lightning2' => 'lightning2', 'lightning3' => 'lightning3', 'puzzle-game' => 'puzzle_game'];
                 return isset($pages[$segments[0]]) ? ['page' => $pages[$segments[0]]] : null;
             case 2:
                 if ($segments[0] === 'puzzles' && Slugger::isValid($segments[1])) {

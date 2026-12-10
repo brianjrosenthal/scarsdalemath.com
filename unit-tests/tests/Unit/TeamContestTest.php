@@ -275,8 +275,24 @@ final class TeamContestTest extends TestCase
         $this->assertStringContainsString('Winter Cup', $strip);
         $this->assertStringContainsString('<span class="contest-strip-team mine">Red <b>10</b></span>', $strip);
         $this->assertStringContainsString('<span class="contest-strip-team">Blue <b>15</b></span>', $strip);
-        $this->assertStringContainsString('/eve/leaderboard/teams/', $strip);
-        $this->assertStringContainsString('Winter Cup', TeamContestUI::noticeHtml($this->eve->id, '/eve'));
+        $this->assertStringContainsString('href="/eve/contest/"', $strip);
+        $card = TeamContestUI::noticeHtml($this->eve->id, '/eve');
+        foreach (['Winter Cup', 'href="/eve/contest/"', 'Red <b>10</b>', 'Blue <b>15</b>', 'Play the team competition'] as $part) {
+            $this->assertStringContainsString($part, $card, $part);
+        }
+
+        // Its own page: the scores on top, then the levels to jump into.
+        $this->assertSame(['page' => 'contest'], SiteResolver::parseSitePath('contest/'));
+        $this->assertSame('/eve/contest/', SiteResolver::contestUrl('/eve'));
+        $this->assertFalse(Slugger::isValid('contest') && !in_array('contest', Slugger::RESERVED, true));
+        $page = TeamContestUI::pageHtml('/eve', $this->eve->id);
+        foreach (['<h1>Winter Cup</h1>', 'data-countdown', '(your team)', '<b>15</b> points', 'Multiply by 11', '/eve/lightning/game/?level=', 'Play again', '/eve/leaderboard/teams/'] as $part) {
+            $this->assertStringContainsString($part, $page, $part);
+        }
+        $this->assertLessThan(strpos($page, 'The levels'), strpos($page, 'team-board'), 'scores first');
+        $this->assertStringNotContainsString('team-member', $page);
+        $this->assertStringNotContainsString('Everyone</h2>', $page);
+        $this->assertStringContainsString('not in a team competition', TeamContestUI::pageHtml('/omar', $this->omar->id));
 
         // Someone on no team sees the board, with no way in and nothing in their header.
         UserContext::set($this->omar);
@@ -294,6 +310,9 @@ final class TeamContestTest extends TestCase
         $this->assertStringContainsString('Over', $board);
         $this->assertStringNotContainsString('Play again', $board);
         $this->assertSame('', TeamContestUI::stripHtml('/eve'));
+        $over = TeamContestUI::pageHtml('/eve', $this->eve->id);
+        $this->assertStringContainsString('not in a team competition', $over);
+        $this->assertStringContainsString('/eve/leaderboard/teams/', $over);
     }
 
     public function testTheWizardDrawsEachStep(): void

@@ -75,7 +75,12 @@ again.
   `puzzlegame_answer_eval.php` and `lightning_finish_eval.php`), and `main.js`
   also asks `contest_strip_ajax.php` for it every 20 seconds and when the time
   runs out.
-- **On their own front page**: a line saying the contest is on.
+- **On their own front page**: a wide button with the competition's name, the
+  time left and each team's points (`TeamContestUI::noticeHtml()`).
+- **The competition's own page** (`/contest/`, `SiteResolver::contestUrl()`,
+  `TeamContestUI::pageHtml()`), where that button and the header row lead: the
+  teams' scores on top, then the levels with a Play button each, and a link to
+  everyone's scores. With no competition running for them it says so.
 - **The levels are open to them** while it runs, whatever their grade and
   however far they have got (`openSkillsFor()`, read by
   `LightningManagement::progressThrough()`; a Puzzle Game set their grade does

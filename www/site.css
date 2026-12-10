@@ -533,7 +533,17 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 /* Team Contests: whether the competition is on, and the line about it on a member's front page. */
 .contest-status { font: 700 .8rem 'DM Sans', system-ui, sans-serif; vertical-align: middle; margin-left: .5rem; padding: .15rem .6rem; border-radius: 999px; border: 1.5px solid var(--line); color: var(--muted); }
 .contest-status.on { border-color: var(--accent); color: var(--accent); }
-.contest-notice { margin: 1rem 0 0; font-size: 1.05rem; }
+/* The competition on a member's own front page: a wide button to its page. */
+.contest-card { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 1.2rem 0 0; padding: .9rem 1.2rem; border: 2px solid var(--accent); border-radius: .9rem; background: var(--soft); color: var(--ink); text-decoration: none; }
+.contest-card:hover { color: var(--ink); filter: brightness(1.03); }
+.contest-card-name { font: 400 1.5rem 'DM Serif Text', Georgia, serif; }
+.contest-card-name .contest-time { font: 700 1rem 'DM Sans', system-ui, sans-serif; margin-left: .3rem; }
+.contest-card-teams { display: flex; flex-wrap: wrap; gap: .3rem .5rem; }
+.contest-card-go { margin-left: auto; font-weight: 700; padding: .5rem 1.1rem; border-radius: .7rem; background: var(--accent); color: var(--paper); white-space: nowrap; }
+/* The competition's own page (/contest/). */
+.contest-clock { font-size: 1.6rem; margin: -0.8rem 0 1.2rem; }
+.contest-play { display: inline-block; text-decoration: none; font-weight: 700; padding: .3rem 1rem; border-radius: .6rem; background: var(--accent); color: var(--paper); white-space: nowrap; }
+.contest-play:hover { color: var(--paper); filter: brightness(1.08); }
 /* The header's row while a team competition is on: each team's points, your own team marked. */
 .contest-strip-slot { flex-basis: 100%; }
 .contest-strip-slot:empty { display: none; }
