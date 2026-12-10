@@ -671,6 +671,25 @@ final class SiteUI {
      * "Lightning Levels" board lead: 'lightning1' (First Grade Lightning) for an account in first grade,
      * 'lightning2' (Second Grade Lightning) for one in second, 'lightning3' for one in third, and null for everyone else and for a guest, who get the Lightning Skills Game itself.
      */
+    /**
+     * For an account whose grade is "Teacher": a button for every game on the lightning engine (the Lightning
+     * Skills Game, each grade's Lightning, both Algebras), the one being shown ($current: 'lightning' or a course) marked.
+     * '' for everyone else, who have their own grade's.
+     */
+    public static function sectionsHtml(string $basePath, string $current): string {
+        if (!UserManagement::isTeacherGrade(current_user())) {
+            return '';
+        }
+        $sections = ['lightning1' => 0, 'lightning2' => 0, 'lightning3' => 0, 'lightning' => 0, 'algebra' => 0, 'algebra2' => 0];
+        $html = '<p class="pg-sets">';
+        foreach (array_keys($sections) as $key) {
+            $url = $key === 'lightning' ? SiteResolver::lightningGameUrl($basePath) : SiteResolver::algebraUrl($basePath, 0, $key);
+            $html .= '<a href="' . self::h($url) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>'
+                   . self::h($key === 'lightning' ? 'Lightning Skills Game' : AlgebraCourses::name($key)) . '</a>';
+        }
+        return $html . '</p>';
+    }
+
     public static function lightningCourseFor(?array $user): ?string {
         return $user ? ([1 => 'lightning1', 2 => 'lightning2', 3 => 'lightning3'][UserManagement::gradeOf($user)] ?? null) : null;
     }

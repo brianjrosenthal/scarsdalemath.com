@@ -78,7 +78,9 @@ final class PuzzleGameUI {
     private static function curriculumTabsHtml(string $basePath, int $userId, string $set, bool $board = false): string {
         $allowed = self::allowed($userId);
         // A student who has more than one (a sixth grader: their grade's, the bridge, AMC) always gets the buttons.
-        $staff = $userId > 0 && (!empty(UserManagement::findById($userId)['is_admin']) || ClassManagement::isTeacher($userId));
+        // An account whose grade is "Teacher" has asked for every section, so it gets them too.
+        $viewer = $userId > 0 ? UserManagement::findById($userId) : null;
+        $staff = $viewer !== null && !UserManagement::isTeacherGrade($viewer) && (!empty($viewer['is_admin']) || ClassManagement::isTeacher($userId));
         if (count($allowed) < 2 || ($staff && !self::CURRICULUM_BUTTONS)) {
             return '';
         }

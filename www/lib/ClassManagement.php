@@ -125,9 +125,11 @@ final class ClassManagement {
         return self::hasTeachersTable() ? 'class_teachers' : '(SELECT class_id, user_id FROM class_members WHERE is_teacher = 1)';
     }
 
-    /** SQL true for a column holding the user id of someone who teaches no class: a student. */
+    /** SQL true for a column holding the user id of someone who teaches no class and whose grade is not "Teacher": a student. */
     private static function isStudentSql(string $column): string {
-        return $column . ' NOT IN (SELECT user_id FROM ' . self::teachersSql() . ' every_teacher)';
+        require_once __DIR__ . '/UserManagement.php';
+        return $column . ' NOT IN (SELECT user_id FROM ' . self::teachersSql() . ' every_teacher)'
+             . ' AND ' . $column . ' NOT IN (SELECT id FROM users WHERE grade = ' . UserManagement::TEACHER_GRADE . ')';
     }
 
     /** SQL to add to a WHERE: " OR {column} IN (the teachers of class $classId)". For UserManagement's login list. */

@@ -466,7 +466,9 @@ final class LightningManagement {
             return true;
         }
         if ($course !== 'algebra') {
-            return false;
+            // A grade's own Lightning opens in order, except for an account whose grade is "Teacher".
+            require_once __DIR__ . '/UserManagement.php';
+            return UserManagement::isTeacherGrade(UserManagement::findById($userId));
         }
         return self::maySkipLevels($userId);
     }

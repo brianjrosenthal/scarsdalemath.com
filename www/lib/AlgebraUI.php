@@ -104,7 +104,7 @@ final class AlgebraUI {
                 : '<p class="notice">Level ' . $level . ' opens when you have finished level ' . $progress['current'] . '.</p>';
         }
 
-        $html = '<h1>' . self::h($name) . '</h1>' . ($guest ? self::guestNoticeHtml($basePath, $course) : self::navHtml($basePath, 'levels', $course) . LightningUI::notSavedYetHtml()) . $notice
+        $html = '<h1>' . self::h($name) . '</h1>' . ($guest ? self::guestNoticeHtml($basePath, $course) : self::navHtml($basePath, 'levels', $course) . SiteUI::sectionsHtml($basePath, $course) . LightningUI::notSavedYetHtml()) . $notice
               . '<p>' . $total . ' levels, ' . self::h(AlgebraCourses::COURSES[$course]['about']) . '. Each level is ' . AlgebraCourses::roundLength($course) . ' problems against the clock.'
               . ($allOpen ? ' Every level is open: start at the beginning, or play any level you like.'
                     : ($guest ? ' Start at the beginning, or play any level you like.' : ' Finish a level to open the next one.')) . '</p>'

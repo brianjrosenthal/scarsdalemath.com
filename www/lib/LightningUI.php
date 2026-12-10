@@ -217,7 +217,7 @@ final class LightningUI {
         // Someone who may play in any order (sixth grade and up, teachers, admins) gets the levels not done yet as a list to pick from.
         $notDone = array_values(array_filter($levels, static fn(array $l): bool => !$l['done'] && $l['open']));
         $skips = count($notDone) > 1;
-        $html = '<h1>Lightning Skills Game</h1>' . self::navHtml($basePath, 'game', '') . self::notSavedYetHtml() . $notice
+        $html = '<h1>Lightning Skills Game</h1>' . self::navHtml($basePath, 'game', '') . SiteUI::sectionsHtml($basePath, 'lightning') . self::notSavedYetHtml() . $notice
               . ($skips ? '<p>One level for each skill, ' . LightningSkills::ROUND_LENGTH . ' problems a level. Go in order, or <a href="#all-levels">jump to any level</a>.</p>'
                         : '<p>One level for each skill. Finish a level\'s ' . LightningSkills::ROUND_LENGTH . ' problems to open the next one.</p>');
         if ($progress['current'] > $total) {

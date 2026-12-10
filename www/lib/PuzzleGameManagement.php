@@ -48,7 +48,7 @@ final class PuzzleGameManagement {
     /**
      * The curricula a person may open, their own first: a student their grade's
      * (PuzzleGameSkills::curriculaForGrade(): one, or for sixth grade and up
-     * also the Pre-AMC8 Puzzles), or only their class's when it has been given one; a teacher, an admin and a guest ($user null) all of them. "Their
+     * also the Pre-AMC8 Puzzles), or only their class's when it has been given one; a teacher (of a class, or an account whose grade is "Teacher"), an admin and a guest ($user null) all of them. "Their
      * own" is the curriculum their class has been given
      * (ClassManagement::curriculumOf, set on the class's edit page), and
      * failing that the one for the grade on their account.
@@ -64,7 +64,7 @@ final class PuzzleGameManagement {
         }
         $byGrade = PuzzleGameSkills::curriculumForGrade(UserManagement::gradeOf($user));
         $userId = (int)$user['id'];
-        if (empty($user['is_admin']) && !ClassManagement::isTeacher($userId)) {
+        if (empty($user['is_admin']) && !ClassManagement::isTeacher($userId) && !UserManagement::isTeacherGrade($user)) {
             // A student: the one their class has been given, else the one for the grade on their account.
             $ofClass = ClassManagement::curriculumOf(ClassManagement::classIdOf($userId));
             return PuzzleGameSkills::isCurriculum($ofClass) ? [$ofClass] : PuzzleGameSkills::curriculaForGrade(UserManagement::gradeOf($user));

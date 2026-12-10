@@ -185,7 +185,8 @@ class UserManagement {
         $last = self::str($data['last_name'] ?? '');
         $password = (string)($data['password'] ?? '');
         $asTeacher = !empty($data['is_teacher']);
-        $grade = (int)($data['grade'] ?? self::DEFAULT_GRADE);
+        // Another teacher of the class needs no school grade: theirs is "Teacher".
+        $grade = $asTeacher ? self::TEACHER_GRADE : (int)($data['grade'] ?? self::DEFAULT_GRADE);
         if ($first === '' || $last === '') {
             throw new InvalidArgumentException('First and last name are required.');
         }
@@ -533,12 +534,23 @@ class UserManagement {
         return $ok;
     }
 
-    /** The school grades a person can be in. Stored in users.grade. */
+    /** The school grades a person can be in, and "Teacher". Stored in users.grade. */
     public const GRADES = [
         0 => 'Kindergarten', 1 => '1st grade', 2 => '2nd grade', 3 => '3rd grade', 4 => '4th grade',
         5 => '5th grade', 6 => '6th grade', 7 => '7th grade', 8 => '8th grade', 9 => '9th grade', 10 => '10th grade',
-        11 => '11th grade', 12 => '12th grade',
+        11 => '11th grade', 12 => '12th grade', self::TEACHER_GRADE => 'Teacher',
     ];
+    /**
+     * Not a school grade: the choice for a grown-up. An account with it may open every section (each grade's
+     * Lightning, both Algebras, every Puzzle Game set) and every level of them, and is on no leaderboard and
+     * not counted as a student. It gives no power over a class: that is ClassManagement's class_teachers.
+     */
+    public const TEACHER_GRADE = 13;
+
+    /** Whether a users row has "Teacher" for its grade. */
+    public static function isTeacherGrade(?array $user): bool {
+        return $user !== null && (int)($user['grade'] ?? -1) === self::TEACHER_GRADE;
+    }
     /** What everyone is until an admin says otherwise, and what puzzles were written for before grades existed. */
     public const DEFAULT_GRADE = 4;
 

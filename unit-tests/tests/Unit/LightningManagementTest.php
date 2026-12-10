@@ -685,4 +685,38 @@ final class LightningManagementTest extends TestCase
         $this->assertSame('', LightningUI::placeHtml(['place' => null, 'previous_place' => null]));   // a teacher
         $this->assertStringContainsString('third place', LightningUI::placeHtml(['place' => 3, 'previous_place' => 5]));
     }
+
+    public function testTheTeacherGradeOpensEverySectionAndEveryLevelAndIsOnNoBoard(): void
+    {
+        $_SESSION['csrf_token'] = 'token';
+        $this->assertSame('Teacher', UserManagement::gradeLabel(UserManagement::TEACHER_GRADE));
+        $key = LightningSkills::gameLevels()[0];
+        LightningManagement::recordRound($this->eve, $key, 20000, 0);
+        $this->assertSame(1, LightningManagement::standingOf($this->eve->id, $key)['place']);
+        $this->assertFalse(LightningManagement::courseAllOpenFor($this->eve->id, 'lightning2'));
+        $this->assertNotContains('bc', PuzzleGameManagement::curriculaFor(UserManagement::findById($this->eve->id)));
+
+        pdo()->prepare('UPDATE users SET grade = ? WHERE id = ?')->execute([UserManagement::TEACHER_GRADE, $this->eve->id]);
+        $eve = UserManagement::findById($this->eve->id);
+        $this->assertSame(UserManagement::TEACHER_GRADE, UserManagement::gradeOf($eve));
+        $this->assertTrue(UserManagement::isTeacherGrade($eve));
+        $this->assertFalse(UserManagement::isTeacherGrade(UserManagement::findById($this->dean->id)));
+        // Every level of every game on the lightning engine, and of every set of puzzles.
+        $this->assertTrue(LightningManagement::maySkipLevels($this->eve->id));
+        foreach (array_keys(AlgebraCourses::COURSES) as $course) {
+            $this->assertTrue(LightningManagement::courseAllOpenFor($this->eve->id, $course), $course);
+            $this->assertNotContains(false, array_column(LightningManagement::algebraProgress($this->eve->id, $course)['levels'], 'open'), $course);
+        }
+        $sets = PuzzleGameManagement::curriculaFor($eve);
+        sort($sets);
+        $all = array_keys(PuzzleGameSkills::CURRICULA);
+        sort($all);
+        $this->assertSame($all, $sets);
+        foreach ($all as $set) {
+            $this->assertNotContains(false, array_column(LightningManagement::puzzleGameProgress($this->eve->id, $set)['levels'], 'open'), $set);
+        }
+        // And on no board.
+        $this->assertNull(LightningManagement::standingOf($this->eve->id, $key)['place']);
+        $this->assertSame([], LightningManagement::board($key, 0, $this->dean->id));
+    }
 }
