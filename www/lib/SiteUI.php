@@ -231,7 +231,7 @@ final class SiteUI {
         } else {
             $html .= '<span class="trophy-strip-icons">';
             foreach ($won as $t) {
-                $html .= '<span class="trophy won" title="' . self::h($t['title'] . ': ' . $t['how']) . '">' . self::trophyIconSvg($t['icon'], (int)($t['number'] ?? 0))
+                $html .= '<span class="trophy won" tabindex="0" data-tip="' . self::h($t['title'] . ': ' . $t['how']) . '">' . self::trophyIconSvg($t['icon'], (int)($t['number'] ?? 0))
                        . '<span class="visually-hidden">' . self::h($t['title']) . '</span></span>';
             }
             $html .= '</span><span class="trophy-count">' . count($won) . ' of ' . count($shelf) . '</span>';

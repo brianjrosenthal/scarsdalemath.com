@@ -233,6 +233,17 @@ summary::marker { color: var(--accent); }
 .trophy-strip .trophy { padding: 0; border: 0; background: none; }
 .trophy-strip .trophy-icon { width: 2rem; height: 2rem; }
 .trophy-strip .trophy-count { margin-left: 0; }
+/* Which trophy it is, at once on mouseover (and on a tap or the Tab key): the strip's icons have no words beside them. */
+.trophy-strip .trophy[data-tip] { position: relative; cursor: help; }
+.trophy-strip .trophy[data-tip]:hover::after, .trophy-strip .trophy[data-tip]:focus::after {
+  content: attr(data-tip);
+  position: absolute; top: calc(100% + .35rem); left: 0; z-index: 20;
+  width: max-content; max-width: min(16rem, 70vw);
+  padding: .4rem .65rem; border-radius: .5rem;
+  background: var(--ink); color: var(--paper);
+  font-size: .85rem; font-weight: 700; line-height: 1.35; text-align: left;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .25); pointer-events: none;
+}
 .trophy-strip-all { margin-left: auto; font-weight: 700; white-space: nowrap; }
 
 .trophy-banner { margin: 1rem 0 1.5rem; padding: 1rem 1.2rem 1.2rem; border-radius: .9rem; background: light-dark(#fff3c4, #4a3d0c); border: 2px solid #d9a400; animation: trophy-pop .5s ease-out; }

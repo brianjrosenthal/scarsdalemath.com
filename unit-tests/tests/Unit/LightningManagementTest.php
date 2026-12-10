@@ -637,7 +637,7 @@ final class LightningManagementTest extends TestCase
 
         // The strip in the game's header, and the page it links to.
         $strip = SiteUI::trophyStripHtml(TrophyManagement::shelfFor($this->eve->id), '/eve/lightning/trophies/');
-        $this->assertStringContainsString('title="Fact Master: Finish every Beginning level"', $strip);
+        $this->assertStringContainsString('data-tip="Fact Master: Finish every Beginning level"', $strip);
         $this->assertStringNotContainsString('Game Champion', $strip);
         $this->assertStringContainsString('<a class="trophy-strip-all" href="/eve/lightning/trophies/">View All Trophies</a>', $strip);
         $this->assertStringContainsString('None yet', SiteUI::trophyStripHtml(TrophyManagement::shelfFor($this->nia->id), '/x'));
