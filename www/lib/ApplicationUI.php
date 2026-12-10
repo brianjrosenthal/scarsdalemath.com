@@ -123,6 +123,7 @@ class ApplicationUI {
                     ['path' => '/admin/reset.php', 'label' => 'Reset points and leaderboards'],
                     ['path' => '/admin/puzzle_requests.php', 'label' => 'Puzzle requests'],
                     ['path' => '/admin/cleanup.php', 'label' => 'Clean up puzzles'],
+                    ['path' => '/admin/party_preview.php', 'label' => 'End-of-level party'],
                     ['path' => '/admin/settings.php', 'label' => 'Settings'],
                     ['path' => '/admin/migrations.php', 'label' => 'Migrations'],
                     ['path' => '/admin/activity_log.php', 'label' => 'Activity Log'],

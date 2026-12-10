@@ -1,0 +1,109 @@
+/* The party at the end of a level (icecream.js): scoops landing on a cone, an ice cream truck rolling by, balloons
+   and a few words, laid over the page for about five seconds. It never takes a click: pointer-events is off, and
+   icecream.js ends it on the first click or key. */
+.ic-party { position: fixed; inset: 0; z-index: 990; pointer-events: none; overflow: hidden; transition: opacity .4s; --ic-scale: 1; }
+.ic-party.ic-out { opacity: 0; }
+@media print { .ic-party { display: none; } }
+
+/* The words. */
+.ic-message { position: absolute; top: 11vh; left: 0; right: 0; text-align: center; }
+.ic-message span {
+  display: inline-block; max-width: 88vw; padding: .35em .9em; border-radius: 999px;
+  font: 400 clamp(1.7rem, 6vw, 3.2rem)/1.15 'DM Serif Text', Georgia, serif; color: #17372b;
+  background: #fffdf5; border: 4px solid #ff8fab; box-shadow: 0 8px 24px rgb(0 0 0 / .22);
+  animation: ic-pop .6s cubic-bezier(.2, 1.6, .4, 1) both, ic-tilt 1.6s ease-in-out .6s infinite alternate;
+}
+@keyframes ic-pop { from { transform: scale(0) rotate(-12deg); } to { transform: scale(1) rotate(-3deg); } }
+@keyframes ic-tilt { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+/* A cone and its scoops: each piece sits where it ends up, and its animation brings it there. */
+.ic-tower { position: absolute; left: 50%; bottom: 5vh; width: 130px; margin-left: -65px; transform: scale(var(--ic-scale)); transform-origin: 50% 100%; }
+.ic-tower-inner { position: relative; height: 0; transform-origin: 50% 100%; }
+.ic-piece { position: absolute; left: 0; width: 130px; line-height: 0; transform-origin: 50% 100%; animation-fill-mode: both; }
+.ic-piece svg { display: block; filter: drop-shadow(0 4px 5px rgb(0 0 0 / .18)); }
+.ic-cone-piece { left: 5px; width: 120px; animation: ic-rise-in .45s ease-out both; }
+.ic-cherry { left: 45px; width: 40px; }
+@keyframes ic-rise-in { from { transform: translateY(60vh); } to { transform: none; } }
+
+/* drop: straight down from the sky, with a squash where it lands. */
+.ic-drop { animation: ic-drop .75s cubic-bezier(.5, 0, .9, .6) both; }
+@keyframes ic-drop {
+  0% { transform: translateY(-110vh); }
+  62% { transform: translateY(0) scale(1.18, .78); }
+  80% { transform: translateY(-9%) scale(.94, 1.08); }
+  100% { transform: none; }
+}
+/* sides: thrown in from the left or the right, tumbling. */
+.ic-from-left { animation: ic-from-left .8s cubic-bezier(.3, .7, .5, 1) both; }
+.ic-from-right { animation: ic-from-right .8s cubic-bezier(.3, .7, .5, 1) both; }
+@keyframes ic-from-left {
+  0% { transform: translate(-70vw, -45vh) rotate(-300deg); }
+  70% { transform: translate(0, 0) rotate(0) scale(1.15, .8); }
+  85% { transform: translateY(-7%) scale(.95, 1.06); }
+  100% { transform: none; }
+}
+@keyframes ic-from-right {
+  0% { transform: translate(70vw, -45vh) rotate(300deg); }
+  70% { transform: translate(0, 0) rotate(0) scale(1.15, .8); }
+  85% { transform: translateY(-7%) scale(.95, 1.06); }
+  100% { transform: none; }
+}
+.ic-wobble { animation: ic-wobble 2.4s ease-in-out 2.9s both; }
+@keyframes ic-wobble {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(-7deg); } 35% { transform: rotate(6deg); } 55% { transform: rotate(-4deg); } 75% { transform: rotate(2.5deg); }
+}
+/* bounce: one scoop hops in across the window, each hop lower, and settles on the cone. */
+.ic-bounce { animation: ic-bounce-x 2.7s linear both; }
+.ic-bounce svg { animation: ic-bounce-y 2.7s both; animation-delay: inherit; transform-origin: 50% 100%; }
+@keyframes ic-bounce-x { from { transform: translateX(-75vw); } to { transform: none; } }
+@keyframes ic-bounce-y {
+  0% { transform: translateY(-20vh); animation-timing-function: ease-in; }
+  14% { transform: translateY(128px) scale(1.2, .75); animation-timing-function: ease-out; }
+  30% { transform: translateY(-42vh); animation-timing-function: ease-in; }
+  46% { transform: translateY(128px) scale(1.2, .75); animation-timing-function: ease-out; }
+  61% { transform: translateY(-28vh); animation-timing-function: ease-in; }
+  76% { transform: translateY(128px) scale(1.15, .8); animation-timing-function: ease-out; }
+  89% { transform: translateY(-13vh); animation-timing-function: ease-in; }
+  97% { transform: translateY(0) scale(1.15, .8); }
+  100% { transform: none; }
+}
+
+/* The truck. */
+.ic-truck { position: absolute; left: 50%; bottom: 3vh; width: min(350px, 72vw); margin-left: calc(min(350px, 72vw) / -2); line-height: 0; }
+.ic-truck svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 6px 6px rgb(0 0 0 / .2)); }
+.ic-drive { animation: ic-drive 5s linear both; }
+.ic-pull-up { animation: ic-pull-up 5s both; }
+@keyframes ic-drive { from { transform: translateX(-105vw); } to { transform: translateX(105vw); } }
+@keyframes ic-pull-up {
+  0% { transform: translateX(-105vw); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  30% { transform: translateX(0); }
+  72% { transform: translateX(0); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  100% { transform: translateX(105vw); }
+}
+.ic-bob { animation: ic-bob .32s ease-in-out infinite alternate; }
+@keyframes ic-bob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+.ic-wheel-turn { animation: ic-turn .55s linear infinite; }
+@keyframes ic-turn { to { transform: rotate(360deg); } }
+.ic-pull-up .ic-wheel-turn { animation: ic-turn-stop 5s linear both; }
+@keyframes ic-turn-stop { 0% { transform: rotate(0); } 30% { transform: rotate(900deg); } 72% { transform: rotate(900deg); } 100% { transform: rotate(1800deg); } }
+.ic-pull-up .ic-bob { animation: none; }
+.ic-tied { transform-box: fill-box; transform-origin: 40% 100%; animation: ic-sway .9s ease-in-out infinite alternate; }
+@keyframes ic-sway { from { transform: rotate(-16deg); } to { transform: rotate(-2deg); } }
+/* truckstop: the scoops on the roof pop up one by one while it stands still. */
+.ic-pull-up .ic-roof-scoop { transform-box: fill-box; transform-origin: 50% 100%; animation: ic-roof-pop .45s cubic-bezier(.2, 1.8, .4, 1) both; }
+.ic-pull-up .ic-roof-scoop:nth-of-type(1) { animation-delay: 1.6s; }
+.ic-pull-up .ic-roof-scoop:nth-of-type(2) { animation-delay: 2.0s; }
+.ic-pull-up .ic-roof-scoop:nth-of-type(3) { animation-delay: 2.4s; }
+.ic-pull-up .ic-roof-scoop:nth-of-type(4) { animation-delay: 2.8s; }
+@keyframes ic-roof-pop { from { transform: scale(0); } to { transform: none; } }
+
+/* Balloons going up. */
+.ic-balloon { position: absolute; bottom: -170px; width: 60px; margin-left: -30px; line-height: 0; animation: ic-up 4s linear both; }
+.ic-balloon svg { display: block; transform: scale(var(--ic-size, 1)); }
+.ic-balloon-sway { animation: ic-balloon-sway 1.5s ease-in-out infinite alternate; }
+@keyframes ic-up { from { transform: translateY(0); } to { transform: translateY(calc(-100vh - 340px)); } }
+@keyframes ic-balloon-sway { from { transform: translateX(-16px) rotate(-6deg); } to { transform: translateX(16px) rotate(6deg); } }
+
+/* Less motion asked for: the cone and the words, standing still. */
+.ic-still *, .ic-still .ic-message span { animation: none !important; }

@@ -1,0 +1,54 @@
+<?php
+// A preview of the end-of-level party (icecream.js, icecream.css): a button
+// for each scene, to see them before and after they are put in the games.
+// Admins only. Nothing is saved.
+require_once __DIR__ . '/../partials.php';
+Application::init();
+require_admin();
+
+$scenes = [
+    'drop' => ['Scoops drop', 'Three scoops fall onto a cone, then a cherry.'],
+    'sides' => ['Scoops from both sides', 'Four scoops are thrown in from left and right, and the tower wobbles.'],
+    'bounce' => ['Bouncing scoop', 'One scoop bounces across and lands on the cone.'],
+    'truck' => ['Truck rolls by', 'The ice cream truck drives past with balloons.'],
+    'truckstop' => ['Truck pulls up', 'The truck stops, scoops pop onto its roof, and it drives off.'],
+];
+
+header_html('End-of-level party');
+echo ApplicationUI::cssLink('/icecream.css');
+?>
+<div class="page-head"><h2>End-of-level party</h2></div>
+<p>What plays when a level is finished. Each lasts about five seconds; a click or a key anywhere ends it early. The words, the flavours, the balloons and the fireworks are picked at random each time, so press a button more than once.</p>
+<div class="card">
+  <h3>The scenes</h3>
+  <div class="table-scroll"><table class="list">
+    <tbody>
+      <?php foreach ($scenes as $id => [$name, $what]): ?>
+        <tr>
+          <td><b><?=h($name)?></b><br><span class="small"><?=h($what)?></span></td>
+          <td class="row-actions">
+            <button type="button" class="button primary" data-party="<?=h($id)?>">Play</button>
+            <button type="button" class="button" data-party="<?=h($id)?>" data-best="1">Play as a new best</button>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      <tr>
+        <td><b>Surprise me</b><br><span class="small">One at random, as the games will do.</span></td>
+        <td class="row-actions"><button type="button" class="button primary" data-party="">Play</button></td>
+      </tr>
+    </tbody>
+  </table></div>
+  <p class="small">"As a new best" always has fireworks and uses the words for a best time. If your device is set to reduce motion, you get a cone and the words, standing still.</p>
+</div>
+<?= ApplicationUI::jsScript('/icecream.js') ?>
+<script>
+// Start a moment after the click, so that the click itself does not end the party it started.
+document.querySelectorAll('[data-party]').forEach(function (button) {
+  button.addEventListener('click', function () {
+    setTimeout(function () {
+      levelParty({ scene: button.getAttribute('data-party'), best: button.hasAttribute('data-best') });
+    }, 50);
+  });
+});
+</script>
+<?php footer_html(); ?>
