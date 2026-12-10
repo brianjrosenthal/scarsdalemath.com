@@ -114,10 +114,10 @@ Every leaderboard shows only the students of the class being looked at (above), 
 puzzle-game and algebra boards (`LightningManagement::boards()`), the puzzle
 points board (`LeaderboardManagement::standings()`), a person's place, and
 the trophies for places. They all add `ClassManagement::scopeSql()` to their
-queries. The team board is the exception: teams are still site-wide.
+queries. Team competitions are inside a class too (`docs/team-contests.md`).
 
 Not narrowed to the class (yet): the list of everyone's puzzle sites, another
-child's site and history page, and teams.
+child's site and history page.
 
 ## Before the migration, and people in no class
 

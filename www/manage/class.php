@@ -11,6 +11,7 @@ require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/ClassManagement.php';
 require_once __DIR__ . '/../lib/UserManagement.php';
 require_once __DIR__ . '/../lib/Avatars.php';
+require_once __DIR__ . '/../lib/TeamContestManagement.php';
 Application::init();
 require_login();
 
@@ -61,6 +62,7 @@ header_html($class['name']);
 ?>
 <div class="page-head">
   <h2><?=h($class['name'])?></h2>
+  <?php if (TeamContestManagement::isAvailable()): ?><a class="button" href="/manage/contest.php?class_id=<?= $classId ?>">Team competition</a><?php endif; ?>
   <?php if ($ctx->admin): ?><a class="button" href="/admin/classes.php">All classes</a><?php endif; ?>
 </div>
 <?php if ($otherClasses !== []): ?>

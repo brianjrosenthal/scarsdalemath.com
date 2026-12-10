@@ -264,7 +264,7 @@ final class PuzzleManagement {
 
     /**
      * Delete the puzzles listNotAsWritten() names, with the answers people gave
-     * to them (by foreign key). Accounts, sites, teams and every other puzzle
+     * to them (by foreign key). Accounts, sites and every other puzzle
      * are left alone. Admins only. Returns how many were deleted.
      */
     public static function deleteNotAsWritten(?UserContext $ctx): int {

@@ -141,17 +141,5 @@ final class LeaderboardManagementTest extends TestCase
         $this->assertSame(10, $board['Eve']['points'], '5 for each of the two new solves of her puzzles');
     }
 
-    public function testTeamsStartOverWithThePoints(): void
-    {
-        $admin = new UserContext(1, true);
-        $red = TeamManagement::create($admin, 'Red');
-        TeamManagement::setTeamForUser($admin, $this->dean->id, $red);
-        PuzzleAnswerManagement::submit($this->dean, $this->puzzle($this->eve, 'P', 3), '1');
-        pdo()->exec('UPDATE puzzle_answers SET created_at = NOW() - INTERVAL 1 DAY');
-        $this->assertSame(70, TeamManagement::standings()[0]['points']);
 
-        LeaderboardManagement::resetPoints($admin);
-        $this->assertSame(0, TeamManagement::standings()[0]['points']);
-        $this->assertSame([$this->dean->id => $red], TeamManagement::teamIdsByUser(), 'the teams themselves are untouched');
-    }
 }

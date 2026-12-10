@@ -27,7 +27,7 @@ header_html('Clean up puzzles');
     <li><b>Written by hand</b>: made with the old "New puzzle" form, or loaded from a file, so not by "Write me a puzzle".</li>
     <li><b>Edited by hand</b>: written by Claude, then changed in the editor. The record does not say which part was changed, so any edit counts, whether to the hint, the answer, the level or the wording.</li>
   </ul>
-  <p class="small">Accounts, sites, teams and every other puzzle stay. The answers given to a deleted puzzle go with it, so its points go too. Trophies are then worked out again: one that depended on deleted puzzles is taken away. This cannot be undone.</p>
+  <p class="small">Accounts, sites and every other puzzle stay. The answers given to a deleted puzzle go with it, so its points go too. Trophies are then worked out again: one that depended on deleted puzzles is taken away. This cannot be undone.</p>
 
   <?php if (empty($doomed)): ?>
     <p class="flash">Nothing to clean up: all <?= $total ?> puzzles are as Claude wrote them.</p>

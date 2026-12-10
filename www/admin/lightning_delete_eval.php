@@ -19,6 +19,6 @@ try {
     LightningManagement::deleteRound(UserContext::getLoggedInUserContext(), (int)($_POST['id'] ?? 0));
     header('Location: ' . $back);
 } catch (Throwable $e) {
-    header('Location: /admin/teams.php?err=' . urlencode('Could not take that time away: ' . $e->getMessage()));
+    header('Location: /admin/reset.php?err=' . urlencode('Could not take that time away: ' . $e->getMessage()));
 }
 exit;

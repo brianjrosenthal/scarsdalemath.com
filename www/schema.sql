@@ -97,7 +97,8 @@ INSERT IGNORE INTO schema_migrations (filename) VALUES
   ('007_classes.sql'),
   ('008_site_names_per_class.sql'),
   ('009_class_teachers.sql'),
-  ('010_class_curriculum.sql');
+  ('010_class_curriculum.sql'),
+  ('011_team_contests.sql');
 
 -- ===== Sites =====
 -- One public puzzle site per user: its branding and About page, the slug that
@@ -209,25 +210,6 @@ CREATE TABLE user_trophies (
   CONSTRAINT fk_ut_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ===== Teams =====
--- Teams an admin makes up (Admin -> Teams) and puts people in. A person is in
--- at most one team. The team leaderboard adds up its members' points
--- (lib/TeamManagement.php); nothing about points is stored here.
-CREATE TABLE teams (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(60) NOT NULL UNIQUE,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
-
-CREATE TABLE team_members (
-  user_id INT NOT NULL PRIMARY KEY COMMENT 'One team per person',
-  team_id INT NOT NULL,
-  joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_tm_team (team_id),
-  CONSTRAINT fk_tm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_tm_team FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
 -- ===== Classes =====
 -- Every account belongs to one class; a class's teachers (is_teacher) can add
 -- students to it and set their passwords (lib/ClassManagement.php). The login
@@ -261,6 +243,53 @@ CREATE TABLE class_teachers (
   KEY idx_ct_user (user_id),
   CONSTRAINT fk_ct_class FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
   CONSTRAINT fk_ct_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ===== Team competitions =====
+-- A contest inside one class, set up and run by its teachers
+-- (lib/TeamContestManagement.php): its teams, who is on each, and the levels it
+-- is played on. A class has one that is not over at a time. Points are computed
+-- from lightning_rounds (the rounds its members finished on its levels while it
+-- ran), never stored.
+CREATE TABLE team_contests (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  class_id INT NOT NULL,
+  name VARCHAR(60) NOT NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'setup' COMMENT 'setup (teams and levels being chosen), running, or ended',
+  started_at DATETIME NULL COMMENT 'Rounds finished from here on count',
+  ended_at DATETIME NULL COMMENT 'Rounds finished after this do not',
+  created_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_tc_class (class_id, status),
+  CONSTRAINT fk_tc_class FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
+  CONSTRAINT fk_tc_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE team_contest_teams (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  contest_id INT NOT NULL,
+  name VARCHAR(60) NOT NULL,
+  KEY idx_tct_contest (contest_id),
+  CONSTRAINT fk_tct_contest FOREIGN KEY (contest_id) REFERENCES team_contests(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE team_contest_members (
+  contest_id INT NOT NULL,
+  user_id INT NOT NULL,
+  team_id INT NOT NULL,
+  PRIMARY KEY (contest_id, user_id) COMMENT 'One team per person in a contest',
+  KEY idx_tcm_team (team_id),
+  KEY idx_tcm_user (user_id),
+  CONSTRAINT fk_tcm_contest FOREIGN KEY (contest_id) REFERENCES team_contests(id) ON DELETE CASCADE,
+  CONSTRAINT fk_tcm_team FOREIGN KEY (team_id) REFERENCES team_contest_teams(id) ON DELETE CASCADE,
+  CONSTRAINT fk_tcm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE team_contest_levels (
+  contest_id INT NOT NULL,
+  skill VARCHAR(64) CHARACTER SET ascii NOT NULL COMMENT 'A level key, as in lightning_rounds.skills (TeamContestManagement::levelInfo)',
+  PRIMARY KEY (contest_id, skill),
+  CONSTRAINT fk_tcl_contest FOREIGN KEY (contest_id) REFERENCES team_contests(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- The first class, with the seeded admin in it.

@@ -532,6 +532,16 @@ final class LightningManagement {
         } else {
             $progress['levels'][$progress['current'] - 1]['open'] = true;
         }
+        // The levels of a team competition they are in are open to them while it runs.
+        require_once __DIR__ . '/TeamContestManagement.php';
+        $inContest = array_flip(TeamContestManagement::openSkillsFor($userId));
+        if ($inContest !== []) {
+            foreach ($progress['levels'] as $i => $level) {
+                if (isset($inContest[$level['skill']])) {
+                    $progress['levels'][$i]['open'] = true;
+                }
+            }
+        }
         return $progress;
     }
 

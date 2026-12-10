@@ -12,7 +12,7 @@ require_once __DIR__ . '/PuzzleGenerationManagement.php';
 require_once __DIR__ . '/PuzzleAnswerManagement.php';
 require_once __DIR__ . '/TrophyManagement.php';
 require_once __DIR__ . '/LeaderboardManagement.php';
-require_once __DIR__ . '/TeamManagement.php';
+require_once __DIR__ . '/TeamContestUI.php';
 
 /**
  * Renders the public pages of a child's site from a resolved site
@@ -206,7 +206,7 @@ final class SitePages {
             case 'puzzle_leaderboard':
                 return ['title' => 'Puzzle leaderboard', 'path' => '/leaderboard/puzzles/', 'html' => SiteUI::leaderboardHtml(LeaderboardManagement::standings(), $basePath)];
             case 'team_leaderboard':
-                return ['title' => 'Team leaderboard', 'path' => '/leaderboard/teams/', 'html' => self::teamBoardHtml($basePath)];
+                return ['title' => 'Team Contests', 'path' => '/leaderboard/teams/', 'html' => TeamContestUI::boardHtml($basePath, $me, (int)($_GET['contest'] ?? 0))];
             case 'lightning':
                 return ['title' => 'Lightning Skills Practice', 'path' => '/lightning/',
                         'html' => LightningUI::playHtml($basePath, LightningSkills::chosen($_GET['skills'] ?? ''), $me)];
@@ -296,11 +296,6 @@ final class SitePages {
 
     private static function close(array $view): void {
         SiteUI::footerHtml($view['site'], $view['base'], $view['owner'], $view['can_edit'], $view['directory_url']);
-    }
-
-    /** The team board, or a plain note when there are no teams (or no teams tables) yet. */
-    private static function teamBoardHtml(string $basePath): string {
-        return SiteUI::teamLeaderboardHtml(TeamManagement::hasTeams() ? TeamManagement::standings() : [], $basePath);
     }
 
     /** What the "Your answer" box needs for one puzzle, or null when it has no answer to check. */

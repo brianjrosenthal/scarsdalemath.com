@@ -11,7 +11,8 @@ require_once __DIR__ . '/PuzzleManagement.php';
 require_once __DIR__ . '/PuzzleAnswerManagement.php';
 require_once __DIR__ . '/TrophyManagement.php';
 require_once __DIR__ . '/LeaderboardManagement.php';
-require_once __DIR__ . '/TeamManagement.php';
+require_once __DIR__ . '/TeamContestManagement.php';
+require_once __DIR__ . '/TeamContestUI.php';
 require_once __DIR__ . '/PuzzleGenerationManagement.php';
 require_once __DIR__ . '/UserManagement.php';
 require_once __DIR__ . '/ClassManagement.php';
@@ -34,7 +35,7 @@ final class SiteUI {
      * is not shown. 'practice' is the header's Practice menu (Puzzle Practice, Lightning Skills Practice); the
      * rest are leaderboard tabs, by their keys in leaderboardTabsHtml(). Take a name out to bring its link back.
      */
-    public const HIDDEN_LINKS = ['practice', 'lightning', 'everyone', 'teams'];
+    public const HIDDEN_LINKS = ['practice', 'lightning', 'everyone'];
 
     /** The grades whose students are shown the way to Algebra; everyone above them is shown the way to Algebra II (see algebraCourseFor()). */
     public const ALGEBRA_GRADES = [4, 5, 6, 7];
@@ -92,7 +93,8 @@ final class SiteUI {
         echo '<nav class="site-nav">'
            . self::gamesNavHtml($basePath, SiteResolver::myPuzzlesUrl($basePath))
            . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Leaderboard</a>'
-           . '</nav>' . $headerExtraHtml;      // e.g. trophyStripHtml(), a row of its own above the header's line
+           . '</nav>' . $headerExtraHtml       // e.g. trophyStripHtml(), a row of its own above the header's line
+           . TeamContestUI::stripHtml($basePath);
         echo '</header>';
         echo '<main class="site-main">';
         echo self::newTrophiesHtml(TrophyManagement::takeFlash());
@@ -512,10 +514,10 @@ final class SiteUI {
     }
 
     /**
-     * "Lightning Levels | Puzzle Levels | Algebra Levels | Lightning Practice | Individual Puzzles | Team Leaderboard": the boards, with the one being shown
+     * "Lightning Levels | Puzzle Levels | Algebra Levels | Lightning Practice | Individual Puzzles | Team Contests": the boards, with the one being shown
      * ($current: 'everyone', 'teams', 'puzzle_game', 'lightning', 'levels', 'algebra' or 'algebra2') marked. Of the two algebra
-     * boards a person sees their own course's (algebraCourseFor()), and the one they are on. Teams is there
-     * only once there is a team to have a board for.
+     * boards a person sees their own course's (algebraCourseFor()), and the one they are on. Team Contests is there
+     * only once the class has had a team competition (TeamContestManagement::hasBoard()).
      */
     public static function leaderboardTabsHtml(string $basePath, string $current): string {
         $tabs = [
@@ -545,8 +547,9 @@ final class SiteUI {
         if ($current !== 'levels' && ($own !== null || $onACourse)) {
             unset($tabs['levels']);
         }
-        if (TeamManagement::hasTeams()) {
-            $tabs['teams'] = ['Team Leaderboard', SiteResolver::teamLeaderboardUrl($basePath)];
+        // The class being looked at has had a team competition: its board.
+        if ($current === 'teams' || TeamContestManagement::hasBoard(ClassManagement::viewingClassId())) {
+            $tabs['teams'] = ['Team Contests', SiteResolver::teamLeaderboardUrl($basePath)];
         }
         foreach (self::HIDDEN_LINKS as $hidden) {
             if ($hidden !== $current) {          // someone who is on a hidden board still sees where they are
@@ -581,7 +584,6 @@ final class SiteUI {
         if ($standings === []) {
             return $html . '<p class="empty">Nobody is on the board yet.</p>';
         }
-        $teamNames = TeamManagement::teamNamesByUser();
         $grades = UserManagement::gradesByUser();
         $html .= '<ol class="leaderboard">';
         foreach ($standings as $row) {
@@ -593,47 +595,11 @@ final class SiteUI {
                    . '<span class="lb-who"><a href="' . self::h($home) . '">' . self::h($row['first_name']) . '</a>' . ($mine ? ' <i>(you)</i>' : '')
                    . '<small>' . self::h(UserManagement::gradeLabel($grades[$row['user_id']] ?? UserManagement::DEFAULT_GRADE))
                    . ' · ' . self::countLabel($row['solved'], 'puzzle') . ' solved'
-                   . ($row['trophies'] > 0 ? ' · ' . self::countLabel($row['trophies'], 'trophy') : '')
-                   . (isset($teamNames[$row['user_id']]) ? ' · ' . self::h($teamNames[$row['user_id']]) : '') . '</small></span>'
+                   . ($row['trophies'] > 0 ? ' · ' . self::countLabel($row['trophies'], 'trophy') : '') . '</small></span>'
                    . '<span class="lb-points"><b>' . $row['points'] . '</b> ' . ($row['points'] === 1 ? 'point' : 'points') . '</span>'
                    . '</li>';
         }
         return $html . '</ol>' . self::pointsRulesHtml();
-    }
-
-    /**
-     * The team leaderboard: each team's points are the sum of its members',
-     * who are listed under it with what each brings. The team of whoever is
-     * looking is marked.
-     * @param array $standings rows from TeamManagement::standings()
-     */
-    public static function teamLeaderboardHtml(array $standings, string $basePath = ''): string {
-        $me = (int)(current_user()['id'] ?? 0);
-        $html = '<h1>Team leaderboard</h1>' . self::leaderboardTabsHtml($basePath, 'teams');
-        if ($standings === []) {
-            return $html . '<p class="empty">There are no teams yet.</p>'
-                 . '<p><a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Back to the leaderboard</a></p>';
-        }
-        $html .= '<ol class="leaderboard team-board">';
-        foreach ($standings as $team) {
-            $mine = in_array($me, array_column($team['members'], 'user_id'), true);
-            $html .= '<li class="' . ($team['rank'] <= 3 && $team['points'] > 0 ? 'top top-' . $team['rank'] : '') . ($mine ? ' me' : '') . '">'
-                   . '<span class="lb-rank">' . $team['rank'] . '</span>'
-                   . '<span class="lb-who">' . self::h($team['name']) . ($mine ? ' <i>(your team)</i>' : '')
-                   . '<small>' . self::countLabel(count($team['members']), 'person') . ' · ' . self::countLabel($team['solved'], 'puzzle') . ' solved</small>';
-            if ($team['members'] !== []) {
-                $html .= '<span class="team-members">';
-                foreach ($team['members'] as $m) {
-                    $html .= '<span class="team-member' . ($m['user_id'] === $me ? ' you' : '') . '">' . Avatars::svg($m['avatar'], 26, $m['first_name'])
-                           . self::h($m['first_name']) . ' <b>' . $m['points'] . '</b></span>';
-                }
-                $html .= '</span>';
-            }
-            $html .= '</span>'
-                   . '<span class="lb-points"><b>' . $team['points'] . '</b> ' . ($team['points'] === 1 ? 'point' : 'points') . '</span>'
-                   . '</li>';
-        }
-        return $html . '</ol><p class="small">A team\'s points are its members\' points added together.</p>' . self::pointsRulesHtml();
     }
 
     /**
@@ -727,7 +693,7 @@ final class SiteUI {
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
            . self::accountLinksHtml()
-           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a></nav>' . $headerExtraHtml . '</header>';
+           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a></nav>' . $headerExtraHtml . TeamContestUI::stripHtml('') . '</header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         // Signed out here only on the games a guest may play (the Lightning Skills Game, Algebra, the Puzzle Game).
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">'
@@ -800,6 +766,7 @@ final class SiteUI {
              . '<i></i><i></i><i></i><i></i><i></i><i></i></div>'
              . '<h1>Welcome, ' . self::h($user['first_name'] ?? '') . '!</h1>'
              . '<p class="front-tagline">What will you play today?</p></div>'
+             . TeamContestUI::noticeHtml($userId, $basePath)
              . '<nav class="front-buttons' . ($algebra === null ? ' front-buttons-two' : '') . '" aria-label="Your games">'
              . $button('front-game', $lightningCourse !== null ? SiteResolver::algebraUrl($basePath, 0, $lightningCourse) : SiteResolver::lightningGameUrl($basePath), '⚡', 'Lightning Math', $lightning)
              . $button('front-puzzle-game', SiteResolver::puzzleGameUrl($basePath), '🧩', 'Puzzle Math', $puzzles)

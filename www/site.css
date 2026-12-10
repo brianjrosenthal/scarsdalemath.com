@@ -295,7 +295,7 @@ summary::marker { color: var(--accent); }
 .lb-rules { font-size: 1rem; }
 .lb-rules h2 { font-size: 1.4rem; }
 
-/* ===== Leaderboard: Everyone | Teams, and the team board ===== */
+/* ===== Leaderboard tabs, and the board of a team competition (Team Contests) ===== */
 .lb-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: -0.6rem 0 1.4rem; }
 .lb-tabs a { text-decoration: none; font-weight: 700; padding: .3rem 1rem; border: 2px solid var(--line); border-radius: 999px; }
 .lb-tabs a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
@@ -529,3 +529,14 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 
 /* A top-three place in the class, beside a level's best time (My lightning times). */
 .lt-place { margin-left: .4rem; font-size: .85rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+/* Team Contests: whether the competition is on, and the line about it on a member's front page. */
+.contest-status { font: 700 .8rem 'DM Sans', system-ui, sans-serif; vertical-align: middle; margin-left: .5rem; padding: .15rem .6rem; border-radius: 999px; border: 1.5px solid var(--line); color: var(--muted); }
+.contest-status.on { border-color: var(--accent); color: var(--accent); }
+.contest-notice { margin: 1rem 0 0; font-size: 1.05rem; }
+/* The header's row while a team competition is on: each team's points, your own team marked. */
+.contest-strip { flex-basis: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .5rem; font-size: .95rem; text-decoration: none; color: var(--ink); }
+.contest-strip-label { font-weight: 700; margin-right: .3rem; }
+.contest-strip-team { padding: .1rem .7rem; border: 1.5px solid var(--line); border-radius: 999px; background: var(--paper); white-space: nowrap; }
+.contest-strip-team.mine { border-color: var(--accent); background: var(--soft); }
+.contest-strip:hover .contest-strip-label { color: var(--accent); }

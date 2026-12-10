@@ -96,7 +96,7 @@ class ApplicationUI {
             require_once __DIR__ . '/ClassManagement.php';
             $teaching = count(ClassManagement::classesTaughtBy((int)$u['id']));
             if ($teaching > 0) {
-                $navItems[] = ['path' => '/manage/class.php', 'label' => $teaching > 1 ? 'My Classes' : 'My Class', 'prefixes' => ['/manage/class']];
+                $navItems[] = ['path' => '/manage/class.php', 'label' => $teaching > 1 ? 'My Classes' : 'My Class', 'prefixes' => ['/manage/class', '/manage/student_edit', '/manage/contest']];
             }
             if ($mySite) {
                 $navItems[] = ['path' => SiteResolver::publicHomeUrl($mySite), 'label' => 'View My Site', 'prefixes' => []];
@@ -120,7 +120,6 @@ class ApplicationUI {
                     ['path' => '/admin/users.php', 'label' => 'Users'],
                     ['path' => '/admin/sites.php', 'label' => 'Sites'],
                     ['path' => '/admin/classes.php', 'label' => 'Classes'],
-                    ['path' => '/admin/teams.php', 'label' => 'Teams'],
                     ['path' => '/admin/reset.php', 'label' => 'Reset points and leaderboards'],
                     ['path' => '/admin/puzzle_requests.php', 'label' => 'Puzzle requests'],
                     ['path' => '/admin/cleanup.php', 'label' => 'Clean up puzzles'],

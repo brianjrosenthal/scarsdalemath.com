@@ -67,7 +67,10 @@ final class PuzzleGameManagement {
         if (empty($user['is_admin']) && !ClassManagement::isTeacher($userId) && !UserManagement::isTeacherGrade($user)) {
             // A student: the one their class has been given, else the one for the grade on their account.
             $ofClass = ClassManagement::curriculumOf(ClassManagement::classIdOf($userId));
-            return PuzzleGameSkills::isCurriculum($ofClass) ? [$ofClass] : PuzzleGameSkills::curriculaForGrade(UserManagement::gradeOf($user));
+            $own = PuzzleGameSkills::isCurriculum($ofClass) ? [$ofClass] : PuzzleGameSkills::curriculaForGrade(UserManagement::gradeOf($user));
+            // And any set a level of a team competition they are in belongs to, while it runs.
+            require_once __DIR__ . '/TeamContestManagement.php';
+            return array_values(array_unique(array_merge($own, TeamContestManagement::openCurriculaFor($userId))));
         }
         // A teacher or an admin: any of them, starting with the one of the class they are looking at
         // (the class whose address they are on), when that class has been given one.

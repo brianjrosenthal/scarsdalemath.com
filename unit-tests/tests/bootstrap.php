@@ -19,7 +19,8 @@ require_once __DIR__ . '/../../www/lib/TrophyManagement.php';
 require_once __DIR__ . '/../../www/lib/PuzzleAnswerManagement.php';
 require_once __DIR__ . '/../../www/lib/SiteUI.php';
 require_once __DIR__ . '/../../www/lib/LeaderboardManagement.php';
-require_once __DIR__ . '/../../www/lib/TeamManagement.php';
+require_once __DIR__ . '/../../www/lib/TeamContestManagement.php';
+require_once __DIR__ . '/../../www/lib/TeamContestUI.php';
 require_once __DIR__ . '/../../www/lib/PuzzleGenerationManagement.php';
 require_once __DIR__ . '/../../www/lib/MigrationRunner.php';
 require_once __DIR__ . '/../../www/lib/ClassManagement.php';
@@ -61,13 +62,14 @@ function test_reset_all(): void {
     $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
     foreach ([
         'activity_log', 'emails_sent',
-        'lightning_rounds', 'class_teachers', 'class_members', 'classes', 'team_members', 'teams', 'user_trophies', 'puzzle_answers', 'puzzle_generations', 'puzzles', 'sites',
+        'lightning_rounds', 'class_teachers', 'class_members', 'classes', 'team_contest_levels', 'team_contest_members', 'team_contest_teams', 'team_contests', 'user_trophies', 'puzzle_answers', 'puzzle_generations', 'puzzles', 'sites',
         'users',
     ] as $table) {
         $pdo->exec('TRUNCATE TABLE ' . $table);
     }
     $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
     ClassManagement::forget();
+    TeamContestManagement::forget();
     // Settings a test may have written; the seeded ones (site title, timezone) stay.
     $pdo->exec("DELETE FROM settings WHERE key_name IN ('points_reset_at', 'lightning_reset_at')");
 }

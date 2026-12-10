@@ -457,7 +457,7 @@ body.auth {
 .copy-row { display: flex; gap: 8px; }
 .copy-row input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; }
 
-/* ===== Admin: teams ===== */
+/* ===== A form on one line ===== */
 .inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
 .inline-form input[type="text"] { flex: 1 1 200px; max-width: 320px; }
 
