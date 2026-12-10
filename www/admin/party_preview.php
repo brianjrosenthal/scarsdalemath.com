@@ -39,7 +39,7 @@ echo ApplicationUI::cssLink('/icecream.css');
       </tr>
     </tbody>
   </table></div>
-  <p class="small">"As a new best" always has fireworks and uses the words for a best time. If your device is set to reduce motion, you get a cone and the words, standing still.</p>
+  <p class="small">The scoop scenes, "Truck pulls up" and the party always finish with fireworks; "Truck rolls by" and "Scoops from both sides" have them some of the time. "As a new best" has them from the start and uses the words for a best time. If your device is set to reduce motion, you get a cone and the words, standing still.</p>
 </div>
 <?= ApplicationUI::jsScript('/icecream.js') ?>
 <script>

@@ -54,8 +54,8 @@
   15% { transform: rotate(-7deg); } 35% { transform: rotate(6deg); } 55% { transform: rotate(-4deg); } 75% { transform: rotate(2.5deg); }
 }
 /* bounce: one scoop hops in across the window, each hop lower, and settles on the cone. */
-.ic-bounce { animation: ic-bounce-x 2.7s linear both; }
-.ic-bounce svg { animation: ic-bounce-y 2.7s both; animation-delay: inherit; transform-origin: 50% 100%; }
+.ic-bounce { animation: ic-bounce-x 1.7s linear both; }
+.ic-bounce svg { animation: ic-bounce-y 1.7s both; animation-delay: inherit; transform-origin: 50% 100%; }
 @keyframes ic-bounce-x { from { transform: translateX(-75vw); } to { transform: none; } }
 @keyframes ic-bounce-y {
   0% { transform: translateY(-20vh); animation-timing-function: ease-in; }

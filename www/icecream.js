@@ -9,8 +9,8 @@
 //   truckstop  the truck pulls up, scoops pop onto the cone on its roof, and it drives off
 //   party      an ice cream party: bunting, a table where sundaes pop up, a dragon and a unicorn hopping, confetti
 //
-// with a few words of congratulation on top, and often balloons going up and
-// fireworks (celebrate(), in main.js). Nothing here can be clicked: a click,
+// with a few words of congratulation on top, often balloons going up, and
+// fireworks (celebrate(), in main.js) to finish most of them. Nothing here can be clicked: a click,
 // a tap or a key anywhere ends it at once and does what it would have done
 // anyway, so someone in a hurry is not held up. Everything is drawn here as
 // SVG and moved by the "ic-" animations in site.css. Someone who has asked
@@ -26,6 +26,9 @@
   var BEST_MESSAGES = ['A new best! Sweet!', 'Your fastest scoop yet!', 'A new best: extra sprinkles!', 'New record! Cherry on top!'];
   var SCENES = ['drop', 'sides', 'bounce', 'truck', 'truckstop', 'party'];
   var LENGTH_MS = 5200;
+  // The scenes that always end in fireworks, and when (ms in): as the cherry lands, as the last scoop pops, as the
+  // sundaes arrive. The others have them now and then, from the start; a best time always has them.
+  var FIREWORKS_AT = { drop: 2300, bounce: 2500, truckstop: 2500, party: 1500 };
 
   var count = 0;          // for ids inside the SVGs, which must not repeat on a page
   var ending = null;      // ends the party now showing, if there is one
@@ -188,7 +191,7 @@
       layer.appendChild(t);
     },
     bounce: function (layer) {
-      layer.appendChild(tower(1, function (i) { return i === 0 ? { cls: 'ic-bounce', delay: 150 } : { cls: 'ic-drop', delay: 3000 }; }));
+      layer.appendChild(tower(1, function (i) { return i === 0 ? { cls: 'ic-bounce', delay: 100 } : { cls: 'ic-drop', delay: 1900 }; }));
     },
     truck: function (layer) {
       layer.appendChild(el('ic-truck ic-drive', '<div class="ic-bob">' + truckSvg() + '</div>'));
@@ -238,9 +241,15 @@
     }
     layer.appendChild(el('ic-message', '<span></span>')).firstChild.textContent = pick(options.best ? BEST_MESSAGES : MESSAGES);
     document.body.appendChild(layer);
-    if (!still && (options.best || Math.random() < 0.5) && typeof celebrate === 'function') { celebrate(); }
-
     var timers = [];
+    if (!still && typeof celebrate === 'function') {
+      if (FIREWORKS_AT[scene] !== undefined) {
+        timers.push(setTimeout(celebrate, FIREWORKS_AT[scene]));
+        if (options.best) { celebrate(); }                      // a best time: from the start as well
+      } else if (options.best || Math.random() < 0.4) {
+        celebrate();
+      }
+    }
     function gone() {
       timers.forEach(clearTimeout);
       document.removeEventListener('pointerdown', gone, true);
