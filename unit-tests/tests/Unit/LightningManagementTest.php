@@ -679,7 +679,7 @@ final class LightningManagementTest extends TestCase
         // My lightning times: Dean is first, Eve second.
         $this->assertSame([$key => 1], LightningManagement::placesOf($this->dean->id, [$key, LightningSkills::gameLevels()[1]]));
         $this->assertStringContainsString('1st place', LightningUI::gameHtml('/dean', $this->dean->id));
-        $this->assertStringContainsString('<tr class="lt-group"><th colspan="5" scope="colgroup">Beginning <span>1 of ', LightningUI::gameHtml('/dean', $this->dean->id));
+        $this->assertStringContainsString('<tr class="lt-table-heading"><th colspan="5" scope="colgroup">Beginning <span>1 of ', LightningUI::gameHtml('/dean', $this->dean->id));
         $this->assertStringContainsString('2nd place', LightningUI::gameHtml('/eve', $this->eve->id));
         $this->assertStringNotContainsString('1st place', LightningUI::gameHtml('/eve', $this->eve->id));
         $this->assertSame('', LightningUI::placeHtml(['place' => 4, 'previous_place' => null]));

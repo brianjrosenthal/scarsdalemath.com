@@ -254,7 +254,7 @@ final class LightningUI {
                 $its = (int)LightningSkills::SKILLS[$l['skill']]['level'];
                 if ($its !== $difficulty) {
                     $difficulty = $its;
-                    $html .= '<tr class="lt-group"><th colspan="5" scope="colgroup">' . self::h(LightningSkills::LEVELS[$its])
+                    $html .= '<tr class="lt-table-heading"><th colspan="5" scope="colgroup">' . self::h(LightningSkills::LEVELS[$its])
                            . ' <span>' . $doneIn[$its] . ' of ' . $inAll[$its] . ' done</span></th></tr>';
                 }
                 $place = $places[$l['skill']] ?? 0;

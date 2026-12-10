@@ -252,6 +252,25 @@ final class ClassManagement {
         return $members;
     }
 
+    /** The grade most of a class's students are in (the lower one of a tie), or null when it has no students. */
+    public static function commonGradeOf(?int $classId): ?int {
+        if ($classId === null || !self::isAvailable()) {
+            return null;
+        }
+        try {
+            $st = self::pdo()->prepare(
+                'SELECT u.grade FROM class_members m JOIN users u ON u.id = m.user_id
+                 WHERE m.class_id = ? AND ' . self::isStudentSql('m.user_id') . '
+                 GROUP BY u.grade ORDER BY COUNT(*) DESC, u.grade LIMIT 1'
+            );
+            $st->execute([$classId]);
+            $grade = $st->fetchColumn();
+            return $grade === false || $grade === null ? null : (int)$grade;
+        } catch (\Throwable $e) {
+            return null;                    // no grade column yet
+        }
+    }
+
     /** How many students a class has: the people whose home class it is and who teach nothing. */
     public static function studentCount(int $classId): int {
         $st = self::pdo()->prepare('SELECT COUNT(*) FROM class_members m WHERE m.class_id = ? AND ' . self::isStudentSql('m.user_id'));

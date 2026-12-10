@@ -636,8 +636,20 @@ final class SiteUI {
         if (ClassManagement::curriculumOf($classId) === 'amc') {
             return 'algebra2';
         }
-        $grade = UserManagement::gradeOf($user);
+        $grade = self::gradeToShow($user, $classId);
         return in_array($grade, self::ALGEBRA_GRADES, true) ? 'algebra' : ($grade >= self::ALGEBRA_2_FROM_GRADE ? 'algebra2' : null);
+    }
+
+    /**
+     * The grade whose games a person is shown the way to: the one on their account, except that an account whose
+     * grade is "Teacher" goes by the grade most students of the class they are looking at are in (the default
+     * grade when it has none), so that a teacher's menu is their class's.
+     */
+    private static function gradeToShow(array $user, ?int $classId): int {
+        if (!UserManagement::isTeacherGrade($user)) {
+            return UserManagement::gradeOf($user);
+        }
+        return ClassManagement::commonGradeOf($classId) ?? UserManagement::DEFAULT_GRADE;
     }
 
     /**
@@ -665,7 +677,12 @@ final class SiteUI {
     }
 
     public static function lightningCourseFor(?array $user): ?string {
-        return $user ? ([1 => 'lightning1', 2 => 'lightning2', 3 => 'lightning3'][UserManagement::gradeOf($user)] ?? null) : null;
+        if (!$user) {
+            return null;
+        }
+        $signedIn = UserContext::getLoggedInUserContext();
+        $classId = $signedIn !== null && $signedIn->id === (int)$user['id'] ? ClassManagement::viewingClassId() : ClassManagement::classIdOf((int)$user['id']);
+        return [1 => 'lightning1', 2 => 'lightning2', 3 => 'lightning3'][self::gradeToShow($user, $classId)] ?? null;
     }
 
     /** Whether the person looking is shown the way to Algebra (and not to Algebra II). */

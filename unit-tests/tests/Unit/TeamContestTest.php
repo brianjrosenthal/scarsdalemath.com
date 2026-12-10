@@ -230,6 +230,9 @@ final class TeamContestTest extends TestCase
 
     public function testItsLevelsAreOpenToItsMembersWhileItRuns(): void
     {
+        // A class of several grades: Eve and Omar in 4th (the default), Nia in 2nd, Dean in 7th. So its contest can have their games' levels too.
+        pdo()->prepare('UPDATE users SET grade = 2 WHERE id = ?')->execute([$this->nia->id]);
+        pdo()->prepare('UPDATE users SET grade = 7 WHERE id = ?')->execute([$this->dean->id]);
         $far = LightningSkills::gameLevels()[20];
         $course = AlgebraCourses::levels('lightning2')[10];
         $amc = PuzzleGameSkills::levels('amc')[5];
@@ -435,15 +438,60 @@ final class TeamContestTest extends TestCase
         $this->assertStringNotContainsString('value="group:lightning:1"', $list);
         $this->assertStringContainsString('<option value="group:lightning:2">4th–6th Grade Lightning: Hard (' . count($groups['group:lightning:2']['levels']) . ' levels)</option>', $list);
         $at = static fn(string $label): int => (int)strpos($list, '<optgroup label="' . $label . '">');
-        $this->assertSame(['lightning', 'puzzle_g4'], TeamContestManagement::defaultsFor($this->classId));
+        $this->assertSame(['lightning', 'puzzle_g4'], TeamContestManagement::sectionIdsFor($this->classId));
         $this->assertLessThan($at('4th–6th Grade Lightning'), $at('Add a whole group'));
         $this->assertLessThan($at('4th–6th Grade Puzzles'), $at('4th–6th Grade Lightning'));
-        $this->assertLessThan($at('First Grade Lightning'), $at('4th–6th Grade Puzzles'));
+        // Nothing beyond what this class's students (all in 4th grade) see, in the list or by hand.
+        foreach (['First Grade Lightning', 'Third Grade Lightning', 'AMC 8–10', 'Pre-AMC8 Puzzles', 'Second grade puzzles'] as $other) {
+            $this->assertStringNotContainsString('<optgroup label="' . $other . '">', $list, $other);
+        }
+        foreach ([AlgebraCourses::levels('lightning1')[0], PuzzleGameSkills::levels('amc')[0]] as $other) {
+            try {
+                TeamContestManagement::addLevel($this->teacher, $id, $other);
+                $this->fail("$other is not one of this class's levels");
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('from the list', $e->getMessage());
+            }
+        }
 
-        // A class of second graders: their own games first.
+        // A sixth grader joins: their sets are offered too, after the class's main two.
+        pdo()->prepare('UPDATE users SET grade = 6 WHERE id = ?')->execute([$this->omar->id]);
+        $this->assertSame(['lightning', 'puzzle_g4', 'puzzle_g6', 'puzzle_amc'], TeamContestManagement::sectionIdsFor($this->classId));
+
+        // A class of second graders: only their own games, and no groups.
         pdo()->exec('UPDATE users SET grade = 2 WHERE is_admin = 0');
-        $this->assertSame(['lightning2', 'puzzle_g2'], TeamContestManagement::defaultsFor($this->classId));
-        $this->assertSame(['lightning2', 'puzzle_g2', 'lightning'], array_slice(array_keys(TeamContestManagement::sections($this->classId)), 0, 3));
+        $this->assertSame(['lightning2', 'puzzle_g2'], array_keys(TeamContestManagement::sections($this->classId)));
+        $this->assertSame([], TeamContestManagement::groups($this->classId));
+        $this->assertStringNotContainsString('Add a whole group', TeamContestSetupUI::wizardHtml($class, 'levels'));
+        try {
+            TeamContestManagement::addLevel($this->teacher, $id, 'group:lightning:2');
+            $this->fail('a group that is not this class\'s');
+        } catch (InvalidArgumentException $e) {
+        }
+        // A class given a curriculum: that set, whatever the grades.
+        pdo()->prepare("UPDATE classes SET curriculum = 'amc' WHERE id = ?")->execute([$this->classId]);
+        ClassManagement::forget();
+        $this->assertSame(['lightning2', 'puzzle_amc'], TeamContestManagement::sectionIdsFor($this->classId));
         $this->assertSame('lightning', array_key_first(TeamContestManagement::sections()));
+    }
+
+    public function testATeacherGradeAccountsMenuIsItsClasses(): void
+    {
+        pdo()->prepare('UPDATE users SET grade = ? WHERE id = ?')->execute([UserManagement::TEACHER_GRADE, $this->teacher->id]);
+        UserContext::set($this->teacher);
+        $tess = fn(): array => UserManagement::findById($this->teacher->id);
+        // Four fourth graders: Algebra, and the Lightning Skills Game.
+        $this->assertSame(4, ClassManagement::commonGradeOf($this->classId));
+        $this->assertSame(['algebra', null], [SiteUI::algebraCourseFor($tess()), SiteUI::lightningCourseFor($tess())]);
+        // Mostly second graders: no algebra, Second Grade Lightning.
+        pdo()->prepare('UPDATE users SET grade = 2 WHERE id IN (?, ?, ?)')->execute([$this->eve->id, $this->dean->id, $this->nia->id]);
+        $this->assertSame(2, ClassManagement::commonGradeOf($this->classId));
+        $this->assertSame([null, 'lightning2'], [SiteUI::algebraCourseFor($tess()), SiteUI::lightningCourseFor($tess())]);
+        // Ninth graders: Algebra II. A student's own grade still decides for the student.
+        pdo()->exec('UPDATE users SET grade = 9 WHERE is_admin = 0 AND grade <> ' . UserManagement::TEACHER_GRADE);
+        $this->assertSame('algebra2', SiteUI::algebraCourseFor($tess()));
+        pdo()->prepare('UPDATE users SET grade = 5 WHERE id = ?')->execute([$this->eve->id]);
+        $this->assertSame('algebra', SiteUI::algebraCourseFor(UserManagement::findById($this->eve->id)));
+        $this->assertNull(ClassManagement::commonGradeOf(null));
     }
 }

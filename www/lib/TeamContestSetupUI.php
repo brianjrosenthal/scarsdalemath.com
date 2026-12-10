@@ -197,14 +197,14 @@ final class TeamContestSetupUI {
         }
         $html .= self::formOpen('level_add', $classId, $contestId, 'inline-form')
                . '<select name="level" required aria-label="A level or a group of levels to add"><option value="">Choose a level or a group…</option>';
-        $html .= '<optgroup label="Add a whole group">';
-        foreach (TeamContestManagement::groups() as $id => $group) {
+        $groupOptions = '';
+        foreach (TeamContestManagement::groups($classId) as $id => $group) {
             $new = count(array_diff($group['levels'], $levels));
             if ($new > 0) {
-                $html .= '<option value="' . self::h($id) . '">' . self::h($group['title']) . ' (' . $new . ' ' . ($new === 1 ? 'level' : 'levels') . ')</option>';
+                $groupOptions .= '<option value="' . self::h($id) . '">' . self::h($group['title']) . ' (' . $new . ' ' . ($new === 1 ? 'level' : 'levels') . ')</option>';
             }
         }
-        $html .= '</optgroup>';
+        $html .= $groupOptions !== '' ? '<optgroup label="Add a whole group">' . $groupOptions . '</optgroup>' : '';
         foreach (TeamContestManagement::sections($classId) as $section) {
             $html .= '<optgroup label="' . self::h($section['title']) . '">';
             foreach ($section['levels'] as $i => $key) {

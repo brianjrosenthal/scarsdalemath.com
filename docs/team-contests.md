@@ -19,10 +19,18 @@ teacher, at the top right of every site page). It is a wizard:
    or "No team" for someone not taking part. "Show teachers" brings the class's
    teachers into the list, who can be on a team too for now, so that a teacher
    can try a competition out (`eligibleOf()`, `savePlacing()`).
-3. **Levels.** Added one at a time from a list grouped by game: the Lightning
-   Skills Game, First, Second and Third Grade Lightning, and every Puzzle Game
-   set (`sections()`, `addLevel()`, `removeLevel()`). Algebra is not on the
-   list. Up to 60 levels.
+3. **Levels.** Added from one list. At its top are whole groups, which add
+   every level of one difficulty at once: "4th–6th Grade Lightning" and
+   "4th–6th Grade Puzzles", each Beginning, Medium or Hard (`groups()`; the
+   puzzle levels' difficulty is `PuzzleGameSkills::G4_DIFFICULTY`). Then single
+   levels, grouped by game, but only of the games the class's students see
+   (`sectionIdsFor()`): for each grade its students are in, that grade's
+   lightning game ("4th–6th Grade Lightning" is the Lightning Skills Game) and
+   the puzzle sets it is offered, or the class's own curriculum when it has been
+   given one. The lightning game and puzzle set of the grade most students are
+   in come first. Nothing else can be added (`addLevel()` refuses it), and a
+   group is offered only when its game is one of those. Algebra is never on the
+   list. Up to 120 levels.
 4. **Start**, once at least two teams have people and there is a level, saying
    how many minutes it lasts (10 unless changed, at most two weeks). Until then
    only its teachers see it. It is over when the time is up, or sooner with

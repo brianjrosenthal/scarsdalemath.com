@@ -556,5 +556,5 @@ h2 .contest-time { font: 700 1rem 'DM Sans', system-ui, sans-serif; margin-left:
 .contest-strip:hover .contest-strip-label { color: var(--accent); }
 
 /* A heading inside a table of levels: a difficulty, and how many of its levels are done (My lightning times). */
-.lt-table .lt-group th { padding-top: 1.1rem; text-align: left; font: 400 1.3rem 'DM Serif Text', Georgia, serif; color: var(--ink); }
-.lt-table .lt-group th span { font: 700 .85rem 'DM Sans', system-ui, sans-serif; color: var(--muted); margin-left: .5rem; }
+.lt-table .lt-table-heading th { padding-top: 1.1rem; text-align: left; font: 400 1.3rem 'DM Serif Text', Georgia, serif; color: var(--ink); }
+.lt-table .lt-table-heading th span { font: 700 .85rem 'DM Sans', system-ui, sans-serif; color: var(--muted); margin-left: .5rem; }
