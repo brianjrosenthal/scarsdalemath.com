@@ -13,10 +13,12 @@ require_once __DIR__ . '/PuzzleGameSkills.php';
  * Team competitions (migration 011): a contest inside one class, set up and
  * run by its teachers.
  *
- * A contest is made in three steps, all on manage/contest.php:
- *   1. its teams: each student of the class is put in one, or in none;
- *   2. its levels: any levels of the lightning games and of the Puzzle Game;
- *   3. it is started, and later ended.
+ * A contest is made in four steps, a wizard on manage/contest.php:
+ *   1. its teams are named;
+ *   2. each student of the class is put on one, or on none (a teacher can be too, for now);
+ *   3. its levels are added, from the lightning games and the Puzzle Game;
+ *   4. it is started, for a number of minutes (ten unless its teacher says otherwise); it is over when
+ *      that time is up, or sooner if a teacher ends it.
  * A class has one contest that is not over at a time.
  *
  * Points are computed, never stored (standings()), from the rounds in
@@ -35,6 +37,10 @@ final class TeamContestManagement {
     public const LEVEL_POINTS = 10;
     public const FIRST_POINTS = 5;
     public const CLEAN_POINTS = 5;
+
+    /** How long a contest lasts unless its teacher says otherwise when starting it, and the longest it can (two weeks), in minutes. */
+    public const DEFAULT_MINUTES = 10;
+    public const MAX_MINUTES = 20160;
 
     public const MAX_NAME_CHARS = 60;
     public const MAX_TEAMS = 12;
@@ -120,13 +126,34 @@ final class TeamContestManagement {
 
     // ---- lookups ----------------------------------------------------------------
 
+    /**
+     * A contest is over when a teacher ended it or its time has run out. Its time running out writes nothing:
+     * 'running' with ended_at in the past reads as 'ended' (row()), and the SQL below says the same.
+     */
+    private const SELECT = 'SELECT c.*, TIMESTAMPDIFF(SECOND, NOW(), c.ended_at) AS seconds_left FROM team_contests c';
+    private const RUNNING = "(c.status = 'running' AND (c.ended_at IS NULL OR c.ended_at > NOW()))";
+    private const NOT_OVER = "(c.status = 'setup' OR (c.status = 'running' AND (c.ended_at IS NULL OR c.ended_at > NOW())))";
+
+    /** A row as the rest of the code reads it: 'status' is 'ended' once its time is up; 'seconds_left' is how long a running one has (null: no limit). */
+    private static function row($row): ?array {
+        if (!$row) {
+            return null;
+        }
+        $left = $row['seconds_left'] !== null ? (int)$row['seconds_left'] : null;
+        if ((string)$row['status'] === 'running' && $left !== null && $left <= 0) {
+            $row['status'] = 'ended';
+        }
+        $row['seconds_left'] = (string)$row['status'] === 'running' ? $left : null;
+        return $row;
+    }
+
     public static function find(int $id): ?array {
         if (!self::isAvailable()) {
             return null;
         }
-        $st = self::pdo()->prepare('SELECT * FROM team_contests WHERE id = ? LIMIT 1');
+        $st = self::pdo()->prepare(self::SELECT . ' WHERE c.id = ? LIMIT 1');
         $st->execute([$id]);
-        return $st->fetch() ?: null;
+        return self::row($st->fetch());
     }
 
     /** The class's contest that is not over (being set up, or running), or null. */
@@ -134,9 +161,9 @@ final class TeamContestManagement {
         if (!self::isAvailable()) {
             return null;
         }
-        $st = self::pdo()->prepare("SELECT * FROM team_contests WHERE class_id = ? AND status <> 'ended' ORDER BY id DESC LIMIT 1");
+        $st = self::pdo()->prepare(self::SELECT . ' WHERE c.class_id = ? AND ' . self::NOT_OVER . ' ORDER BY c.id DESC LIMIT 1');
         $st->execute([$classId]);
-        return $st->fetch() ?: null;
+        return self::row($st->fetch());
     }
 
     /** The class's contests that have been started, the one running first, then the ended ones, newest first. */
@@ -144,9 +171,9 @@ final class TeamContestManagement {
         if (!self::isAvailable()) {
             return [];
         }
-        $st = self::pdo()->prepare("SELECT * FROM team_contests WHERE class_id = ? AND status <> 'setup' ORDER BY (status = 'running') DESC, id DESC");
+        $st = self::pdo()->prepare(self::SELECT . " WHERE c.class_id = ? AND c.status <> 'setup' ORDER BY " . self::RUNNING . ' DESC, c.id DESC');
         $st->execute([$classId]);
-        return $st->fetchAll();
+        return array_map([self::class, 'row'], $st->fetchAll());
     }
 
     /** Whether a class has a contest to show a board for (one running or over). */
@@ -160,11 +187,11 @@ final class TeamContestManagement {
             return null;
         }
         $st = self::pdo()->prepare(
-            "SELECT c.* FROM team_contests c JOIN team_contest_members m ON m.contest_id = c.id
-             WHERE m.user_id = ? AND c.status = 'running' ORDER BY c.id DESC LIMIT 1"
+            self::SELECT . ' JOIN team_contest_members m ON m.contest_id = c.id
+             WHERE m.user_id = ? AND ' . self::RUNNING . ' ORDER BY c.id DESC LIMIT 1'
         );
         $st->execute([$userId]);
-        return $st->fetch() ?: null;
+        return self::row($st->fetch());
     }
 
     /**
@@ -179,7 +206,7 @@ final class TeamContestManagement {
         if (!isset(self::$openFor[$userId])) {
             $st = self::pdo()->prepare(
                 "SELECT DISTINCT l.skill FROM team_contest_levels l
-                 JOIN team_contests c ON c.id = l.contest_id AND c.status = 'running'
+                 JOIN team_contests c ON c.id = l.contest_id AND " . self::RUNNING . "
                  JOIN team_contest_members m ON m.contest_id = c.id AND m.user_id = ?"
             );
             $st->execute([$userId]);
@@ -249,12 +276,20 @@ final class TeamContestManagement {
         return $keys;
     }
 
-    /** The students of a class who can be put on a team: those whose home class it is and who are not teachers. */
-    public static function studentsOf(int $classId): array {
-        return array_values(array_filter(
-            ClassManagement::membersOf($classId),
-            static fn(array $m): bool => $m['home'] && !$m['is_teacher'] && !$m['teaches_elsewhere'] && $m['grade'] !== UserManagement::TEACHER_GRADE
-        ));
+    /**
+     * Who can be put on a team of a class's contest: its students, and (for now, so that a teacher can try a
+     * contest out) its teachers, each marked 'is_teacher'. Students first, then by name.
+     */
+    public static function eligibleOf(int $classId): array {
+        $people = [];
+        foreach (ClassManagement::membersOf($classId) as $m) {
+            $teacher = $m['is_teacher'] || $m['teaches_elsewhere'] || $m['grade'] === UserManagement::TEACHER_GRADE;
+            if ($m['home'] || $m['is_teacher']) {
+                $people[] = ['id' => $m['id'], 'first_name' => $m['first_name'], 'last_name' => $m['last_name'], 'is_teacher' => $teacher];
+            }
+        }
+        usort($people, static fn(array $x, array $y): int => [$x['is_teacher'], $x['first_name'], $x['last_name'], $x['id']] <=> [$y['is_teacher'], $y['first_name'], $y['last_name'], $y['id']]);
+        return $people;
     }
 
     // ---- setting one up (the class's teachers, and admins) -----------------------
@@ -303,24 +338,23 @@ final class TeamContestManagement {
     }
 
     /**
-     * Save a contest's teams and who is on each, all at once.
+     * Save a contest's teams: their names, all at once (the wizard's first step).
      *
-     * @param array<int,array{id?:int,name:string}> $teams one entry per row of the form, by its number: an existing
-     *        team's id (0 or none for a new one) and its name. A row with no name is no team: an existing one is removed.
-     * @param array<int,int> $placing user id => the number of the row whose team they are on (anything else: no team)
+     * @param array<int,array{id?:int,name:string}> $teams one entry per row of the form: an existing team's id
+     *        (0 or none for a new one) and its name. A row with no name is no team: an existing one is removed,
+     *        and whoever was on it is then on no team.
      */
-    public static function saveTeams(?UserContext $ctx, int $contestId, array $teams, array $placing): void {
+    public static function saveTeamNames(?UserContext $ctx, int $contestId, array $teams): void {
         $contest = self::mine($ctx, $contestId);
         if ((string)$contest['status'] === 'ended') {
             throw new InvalidArgumentException('This competition is over.');
         }
         $existing = array_column(self::teamsOf($contestId), null, 'id');
-        $students = array_flip(array_column(self::studentsOf((int)$contest['class_id']), 'id'));
 
         // Work everything out before writing anything, so that a mistake changes nothing.
-        $rows = [];                 // row number => ['id' => existing id or 0, 'name' => ...]
+        $rows = [];
         $names = [];
-        foreach ($teams as $number => $team) {
+        foreach ($teams as $team) {
             $name = trim((string)preg_replace('/\s+/', ' ', (string)($team['name'] ?? '')));
             $id = (int)($team['id'] ?? 0);
             if ($id > 0 && !isset($existing[$id])) {
@@ -336,7 +370,10 @@ final class TeamContestManagement {
                 throw new InvalidArgumentException('Two teams are both called ' . $name . '. Give each its own name.');
             }
             $names[mb_strtolower($name)] = true;
-            $rows[(int)$number] = ['id' => $id, 'name' => $name];
+            $rows[] = ['id' => $id, 'name' => $name];
+        }
+        if (count($rows) < 2) {
+            throw new InvalidArgumentException('Name at least two teams.');
         }
         if (count($rows) > self::MAX_TEAMS) {
             throw new InvalidArgumentException('A competition can have ' . self::MAX_TEAMS . ' teams at most.');
@@ -346,26 +383,49 @@ final class TeamContestManagement {
         $pdo->beginTransaction();
         try {
             $kept = [];
-            foreach ($rows as $number => $row) {
+            foreach ($rows as $row) {
                 if ($row['id'] > 0) {
                     $pdo->prepare('UPDATE team_contest_teams SET name = ? WHERE id = ? AND contest_id = ?')->execute([$row['name'], $row['id'], $contestId]);
+                    $kept[$row['id']] = true;
                 } else {
                     $pdo->prepare('INSERT INTO team_contest_teams (contest_id, name) VALUES (?, ?)')->execute([$contestId, $row['name']]);
-                    $rows[$number]['id'] = (int)$pdo->lastInsertId();
                 }
-                $kept[$rows[$number]['id']] = true;
             }
             foreach (array_keys($existing) as $id) {
                 if (!isset($kept[$id])) {
                     $pdo->prepare('DELETE FROM team_contest_teams WHERE id = ? AND contest_id = ?')->execute([$id, $contestId]);   // its members go with it
                 }
             }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        self::log($ctx, 'team_contest.teams', ['contest_id' => $contestId, 'teams' => count($rows)]);
+        self::forget();
+    }
+
+    /**
+     * Save who is on which team, everyone at once (the wizard's second step).
+     * @param array<int,int> $placing user id => the id of their team (0, or a team that is not this contest's: no team).
+     *        Only people of the class count (eligibleOf()); anyone left out is on no team.
+     */
+    public static function savePlacing(?UserContext $ctx, int $contestId, array $placing): void {
+        $contest = self::mine($ctx, $contestId);
+        if ((string)$contest['status'] === 'ended') {
+            throw new InvalidArgumentException('This competition is over.');
+        }
+        $teams = array_column(self::teamsOf($contestId), null, 'id');
+        $people = array_flip(array_column(self::eligibleOf((int)$contest['class_id']), 'id'));
+        $pdo = self::pdo();
+        $pdo->beginTransaction();
+        try {
             $pdo->prepare('DELETE FROM team_contest_members WHERE contest_id = ?')->execute([$contestId]);
             $add = $pdo->prepare('INSERT INTO team_contest_members (contest_id, user_id, team_id) VALUES (?, ?, ?)');
             $placed = 0;
-            foreach ($placing as $userId => $number) {
-                if (isset($students[(int)$userId]) && isset($rows[(int)$number])) {
-                    $add->execute([$contestId, (int)$userId, $rows[(int)$number]['id']]);
+            foreach ($placing as $userId => $teamId) {
+                if (isset($people[(int)$userId]) && isset($teams[(int)$teamId])) {
+                    $add->execute([$contestId, (int)$userId, (int)$teamId]);
                     $placed++;
                 }
             }
@@ -374,7 +434,7 @@ final class TeamContestManagement {
             $pdo->rollBack();
             throw $e;
         }
-        self::log($ctx, 'team_contest.teams', ['contest_id' => $contestId, 'teams' => count($rows), 'people' => $placed]);
+        self::log($ctx, 'team_contest.placing', ['contest_id' => $contestId, 'people' => $placed]);
         self::forget();
     }
 
@@ -434,22 +494,25 @@ final class TeamContestManagement {
         return self::levelsOf($contestId) === [] ? 'Choose at least one level first.' : '';
     }
 
-    /** Start a contest: from now on its members' rounds on its levels count. */
-    public static function start(?UserContext $ctx, int $contestId): void {
+    /** Start a contest for $minutes minutes: from now until then its members' rounds on its levels count. */
+    public static function start(?UserContext $ctx, int $contestId, int $minutes = self::DEFAULT_MINUTES): void {
         $contest = self::mine($ctx, $contestId);
         if ((string)$contest['status'] !== 'setup') {
             throw new InvalidArgumentException('This competition has already started.');
+        }
+        if ($minutes < 1 || $minutes > self::MAX_MINUTES) {
+            throw new InvalidArgumentException('Say how many minutes it lasts: from 1 to ' . self::MAX_MINUTES . ' (two weeks).');
         }
         $why = self::notReadyBecause($contestId);
         if ($why !== '') {
             throw new InvalidArgumentException($why);
         }
-        self::pdo()->prepare("UPDATE team_contests SET status = 'running', started_at = NOW(), ended_at = NULL WHERE id = ?")->execute([$contestId]);
-        self::log($ctx, 'team_contest.start', ['contest_id' => $contestId]);
+        self::pdo()->prepare("UPDATE team_contests SET status = 'running', started_at = NOW(), ended_at = NOW() + INTERVAL ? MINUTE WHERE id = ?")->execute([$minutes, $contestId]);
+        self::log($ctx, 'team_contest.start', ['contest_id' => $contestId, 'minutes' => $minutes]);
         self::forget();
     }
 
-    /** End a running contest: its scores stay as they are now. */
+    /** End a running contest before its time is up: its scores stay as they are now. */
     public static function end(?UserContext $ctx, int $contestId): void {
         $contest = self::mine($ctx, $contestId);
         if ((string)$contest['status'] !== 'running') {

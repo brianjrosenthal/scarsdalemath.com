@@ -94,7 +94,7 @@ final class SiteUI {
            . self::gamesNavHtml($basePath, SiteResolver::myPuzzlesUrl($basePath))
            . '<a href="' . self::h(SiteResolver::leaderboardUrl($basePath)) . '">Leaderboard</a>'
            . '</nav>' . $headerExtraHtml       // e.g. trophyStripHtml(), a row of its own above the header's line
-           . TeamContestUI::stripHtml($basePath);
+           . TeamContestUI::stripSlotHtml($basePath);
         echo '</header>';
         echo '<main class="site-main">';
         echo self::newTrophiesHtml(TrophyManagement::takeFlash());
@@ -310,7 +310,7 @@ final class SiteUI {
 
     /**
      * The top right of the header for someone signed in: on their own site the things they can do to
-     * this page: their first name, ($actions: "Site settings", "Publish"...), then "Admin" for an administrator, then
+     * this page: their first name, ($actions: "Site settings", "Publish"...), then "My Class" for a teacher, "Admin" for an administrator, then
      * "Log out". For a visitor who is not signed in, "Log in". ("Manage" is in the footer.)
      * @param array $actions [['label' => ..., 'url' => ..., 'method' => 'get'|'post', 'fields' => [...], 'confirm' => ?, 'danger' => bool], ...]
      */
@@ -340,6 +340,11 @@ final class SiteUI {
             } else {
                 $html .= '<a class="' . $cls . '" href="' . self::h($a['url']) . '">' . $label . '</a>';
             }
+        }
+        // A teacher's way to their class (its students, its team competition): the class whose address this is, if they teach it.
+        $teaching = count(ClassManagement::classesTaughtBy((int)$user['id']));
+        if ($teaching > 0) {
+            $html .= '<a class="site-account-link" href="/manage/class.php">' . ($teaching > 1 ? 'My Classes' : 'My Class') . '</a>';
         }
         if (!empty($user['is_admin'])) {
             $html .= '<a class="site-account-link" href="/admin/users.php">Admin</a>';
@@ -693,7 +698,7 @@ final class SiteUI {
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
            . self::accountLinksHtml()
-           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a></nav>' . $headerExtraHtml . TeamContestUI::stripHtml('') . '</header>';
+           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a></nav>' . $headerExtraHtml . TeamContestUI::stripSlotHtml('') . '</header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         // Signed out here only on the games a guest may play (the Lightning Skills Game, Algebra, the Puzzle Game).
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">'

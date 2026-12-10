@@ -483,3 +483,14 @@ details.reveal[open] > summary { margin-bottom: 8px; }
 .user-picker-list li small { color: #6b6557; white-space: nowrap; }
 .user-picker-list li.active { background: #e8efff; }
 .user-picker-list li.empty { cursor: default; color: #6b6557; }
+
+/* ===== The team competition wizard (manage/contest.php) ===== */
+#contest-wizard.busy { opacity: .6; pointer-events: none; }
+.wizard-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.wizard-steps form { margin: 0; }
+.wizard-step { display: inline-block; font: inherit; font-size: 0.9rem; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 2px solid #d9dde6; background: #fff; color: inherit; cursor: pointer; }
+.wizard-step.current { background: #2563eb; border-color: #2563eb; color: #fff; cursor: default; }
+.wizard-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.wizard-summary { margin: 0 0 10px; padding-left: 1.2em; }
+.wizard-minutes { width: 5.5em; display: inline-block; }
+.contest-time { font-variant-numeric: tabular-nums; }

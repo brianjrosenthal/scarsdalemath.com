@@ -422,3 +422,41 @@ document.addEventListener('DOMContentLoaded', function () {
     validity();
   });
 });
+
+
+// Clocks that count down: <span data-countdown="seconds left">9:58</span>. One timer for the page looks for
+// them each second, so one put in later (by an AJAX answer) counts down too.
+(function () {
+  function clock(seconds) {
+    var h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
+    return (h > 0 ? h + ':' + (m < 10 ? '0' : '') + m : m) + ':' + (s < 10 ? '0' : '') + s;
+  }
+  setInterval(function () {
+    document.querySelectorAll('[data-countdown]').forEach(function (el) {
+      if (!el._deadline) { el._deadline = Date.now() + parseInt(el.getAttribute('data-countdown'), 10) * 1000; }
+      var left = Math.max(0, Math.round((el._deadline - Date.now()) / 1000));
+      el.textContent = clock(left);
+      if (left === 0 && !el._done) { el._done = true; if (window.refreshContestStrip) { window.refreshContestStrip(); } }
+    });
+  }, 1000);
+})();
+
+// The header's team competition row (TeamContestUI::stripSlotHtml): each team's points and the time left.
+// A game hands the row it gets back with every answer to contestStrip(); while a row is showing it is also
+// asked for again every 20 seconds, and once more when its time runs out.
+(function () {
+  var slot = document.querySelector('[data-contest-strip]');
+  if (!slot) { return; }
+  window.contestStrip = function (html) {
+    if (typeof html === 'string' && html !== slot.innerHTML) { slot.innerHTML = html; }
+  };
+  window.refreshContestStrip = function () {
+    fetch(slot.getAttribute('data-url'), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (answer) { if (answer && answer.ok) { window.contestStrip(answer.html); } })
+      .catch(function () {});
+  };
+  setInterval(function () {
+    if (slot.innerHTML !== '' && !document.hidden) { window.refreshContestStrip(); }
+  }, 20000);
+})();

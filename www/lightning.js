@@ -377,6 +377,7 @@ function setupLightning(root) {
       mode: root.getAttribute('data-mode') || ''      // 'game' on a level of the game: other buttons in the result
     }).then(function (reply) {
       if (!reply.ok) throw new Error(reply.message || 'This round could not be saved.');
+      if (window.contestStrip) window.contestStrip(reply.contest_strip);     // a team competition's scores, in the header
       resultBox.innerHTML = reply.result_html;
       if (reply.trophies && reply.trophies.length && typeof showTrophies === 'function') showTrophies(reply.trophies, resultBox.firstChild);
       if ((reply.is_best || (reply.trophies && reply.trophies.length)) && typeof celebrate === 'function') celebrate();

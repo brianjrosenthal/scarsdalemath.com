@@ -44,8 +44,9 @@ final class TeamContestTest extends TestCase
     private function contest(array $levels, bool $start = true): int
     {
         $id = TeamContestManagement::create($this->teacher, $this->classId, 'Winter Cup');
-        TeamContestManagement::saveTeams($this->teacher, $id, [['name' => 'Red'], ['name' => 'Blue'], ['name' => '']],
-            [$this->eve->id => 0, $this->dean->id => 0, $this->nia->id => 1, $this->omar->id => -1]);
+        TeamContestManagement::saveTeamNames($this->teacher, $id, [['name' => 'Red'], ['name' => 'Blue'], ['name' => '']]);
+        [$red, $blue] = array_column(TeamContestManagement::teamsOf($id), 'id');
+        TeamContestManagement::savePlacing($this->teacher, $id, [$this->eve->id => $red, $this->dean->id => $red, $this->nia->id => $blue, $this->omar->id => 0]);
         foreach ($levels as $key) {
             TeamContestManagement::addLevel($this->teacher, $id, $key);
         }
@@ -95,7 +96,7 @@ final class TeamContestTest extends TestCase
         } catch (InvalidArgumentException $e) {
             $this->assertStringContainsString('already', $e->getMessage());
         }
-        foreach (['saveTeams' => [[], []], 'addLevel' => ['times_11'], 'start' => [], 'delete' => []] as $method => $args) {
+        foreach (['saveTeamNames' => [[]], 'savePlacing' => [[]], 'addLevel' => ['times_11'], 'start' => [], 'delete' => []] as $method => $args) {
             try {
                 TeamContestManagement::$method($this->eve, $id, ...$args);
                 $this->fail("a student called $method");
@@ -115,19 +116,30 @@ final class TeamContestTest extends TestCase
         $this->assertSame(['Red', 'Blue'], array_column($teams, 'name'));
         $this->assertSame([['Dean', 'Eve'], ['Nia']], array_map(static fn(array $t): array => array_column($t['members'], 'first_name'), $teams));
 
-        // Rename Red, drop Blue (its name cleared), make Green with Nia and Omar; the teacher cannot be put on a team.
-        TeamContestManagement::saveTeams($this->teacher, $id,
-            [['id' => $teams[0]['id'], 'name' => 'Crimson'], ['id' => $teams[1]['id'], 'name' => ''], ['id' => 0, 'name' => 'Green']],
-            [$this->eve->id => 0, $this->nia->id => 2, $this->omar->id => 2, $this->dean->id => 1, $this->teacher->id => 0]);
+        // Rename Red, drop Blue (its name cleared), make Green: whoever was on Blue is now on no team.
+        TeamContestManagement::saveTeamNames($this->teacher, $id,
+            [['id' => $teams[0]['id'], 'name' => 'Crimson'], ['id' => $teams[1]['id'], 'name' => ''], ['id' => 0, 'name' => 'Green']]);
         $teams = TeamContestManagement::teamsOf($id);
         $this->assertSame(['Crimson', 'Green'], array_column($teams, 'name'));
-        $this->assertSame([['Eve'], ['Nia', 'Omar']], array_map(static fn(array $t): array => array_column($t['members'], 'first_name'), $teams));
+        $this->assertSame([['Dean', 'Eve'], []], array_map(static fn(array $t): array => array_column($t['members'], 'first_name'), $teams));
 
-        try {
-            TeamContestManagement::saveTeams($this->teacher, $id, [['name' => 'Same'], ['name' => 'same']], []);
-            $this->fail('two teams with one name');
-        } catch (InvalidArgumentException $e) {
-            $this->assertStringContainsString('own name', $e->getMessage());
+        // Place everyone again: a teacher of the class may be on a team (for now); someone of another class, or a team of another contest, is left out.
+        $stranger = test_seed_user('zed@example.com', 'Zed');
+        [$crimson, $green] = array_column($teams, 'id');
+        TeamContestManagement::savePlacing($this->teacher, $id,
+            [$this->eve->id => $crimson, $this->nia->id => $green, $this->omar->id => $green, $this->dean->id => 99999, $this->teacher->id => $crimson, $stranger->id => $green]);
+        $this->assertSame([['Eve', 'Tess'], ['Nia', 'Omar']], array_map(static fn(array $t): array => array_column($t['members'], 'first_name'), TeamContestManagement::teamsOf($id)));
+        $eligible = TeamContestManagement::eligibleOf($this->classId);
+        $this->assertSame(['Dean', 'Eve', 'Nia', 'Omar', 'Tess'], array_column($eligible, 'first_name'), 'students first, then the teacher');
+        $this->assertSame([false, false, false, false, true], array_column($eligible, 'is_teacher'));
+
+        foreach ([[['name' => 'Same'], ['name' => 'same']], [['name' => 'Only one']]] as $bad) {
+            try {
+                TeamContestManagement::saveTeamNames($this->teacher, $id, $bad);
+                $this->fail('team names that should have been refused');
+            } catch (InvalidArgumentException $e) {
+                $this->assertMatchesRegularExpression('/own name|at least two/', $e->getMessage());
+            }
         }
         $this->assertSame(['Crimson', 'Green'], array_column(TeamContestManagement::teamsOf($id), 'name'), 'a refused save changes nothing');
     }
@@ -136,7 +148,12 @@ final class TeamContestTest extends TestCase
     {
         $id = TeamContestManagement::create($this->teacher, $this->classId, 'Cup');
         $this->assertStringContainsString('two teams', TeamContestManagement::notReadyBecause($id));
-        TeamContestManagement::saveTeams($this->teacher, $id, [['name' => 'Red'], ['name' => 'Blue']], [$this->eve->id => 0, $this->nia->id => 1]);
+        $this->assertSame('names', TeamContestSetupUI::stepFor(TeamContestManagement::find($id)));
+        TeamContestManagement::saveTeamNames($this->teacher, $id, [['name' => 'Red'], ['name' => 'Blue']]);
+        $this->assertSame('people', TeamContestSetupUI::stepFor(TeamContestManagement::find($id)));
+        [$red, $blue] = array_column(TeamContestManagement::teamsOf($id), 'id');
+        TeamContestManagement::savePlacing($this->teacher, $id, [$this->eve->id => $red, $this->nia->id => $blue]);
+        $this->assertSame('levels', TeamContestSetupUI::stepFor(TeamContestManagement::find($id)));
         $this->assertStringContainsString('level', TeamContestManagement::notReadyBecause($id));
         try {
             TeamContestManagement::start($this->teacher, $id);
@@ -277,5 +294,94 @@ final class TeamContestTest extends TestCase
         $this->assertStringContainsString('Over', $board);
         $this->assertStringNotContainsString('Play again', $board);
         $this->assertSame('', TeamContestUI::stripHtml('/eve'));
+    }
+
+    public function testTheWizardDrawsEachStep(): void
+    {
+        $class = ClassManagement::findById($this->classId);
+        $new = TeamContestSetupUI::wizardHtml($class);
+        $this->assertStringContainsString('name="action" value="create"', $new);
+        $this->assertStringNotContainsString('wizard-steps', $new);
+
+        $id = $this->contest(['times_11'], false);
+        $names = TeamContestSetupUI::wizardHtml($class, 'names');
+        $this->assertStringContainsString('value="Red"', $names);
+        $this->assertStringContainsString('data-contest-add-team', $names);
+        $this->assertStringContainsString('<span class="wizard-step current" aria-current="step">1. Team names</span>', $names);
+
+        $people = TeamContestSetupUI::wizardHtml($class, 'people', 'Team names saved.');
+        $this->assertStringContainsString('Team names saved.', $people);
+        $this->assertStringContainsString('>Red</option>', $people);                 // the teams by name, not "Team 1"
+        $this->assertStringNotContainsString('Team 1', $people);
+        $this->assertStringContainsString('name="team_of[' . $this->eve->id . ']"', $people);
+        $this->assertStringContainsString('<tr data-contest-teacher hidden><td>Tess User', $people);
+        $this->assertStringContainsString('data-contest-show-teachers>', $people);
+
+        $levels = TeamContestSetupUI::wizardHtml($class, 'levels');
+        $this->assertStringContainsString('Multiply by 11', $levels);
+        $this->assertStringContainsString('name="action" value="level_add"', $levels);
+        $this->assertStringNotContainsString('<option value="times_11">', $levels, 'a level already chosen is not offered again');
+
+        $start = TeamContestSetupUI::wizardHtml($class);                             // where there is something still to do: nothing, so the last step
+        $this->assertStringContainsString('Start the competition', $start);
+        $this->assertStringContainsString('<b>Red</b>: Dean, Eve', $start);
+        $this->assertStringNotContainsString('disabled', $start);
+
+        TeamContestManagement::start($this->teacher, $id);
+        $this->assertStringContainsString('End the competition', TeamContestSetupUI::wizardHtml($class));
+        TeamContestManagement::end($this->teacher, $id);
+        $over = TeamContestSetupUI::wizardHtml($class);
+        $this->assertStringContainsString('Earlier competitions', $over);
+        $this->assertStringContainsString('name="action" value="create"', $over);
+    }
+
+    public function testItLastsTenMinutesUnlessToldOtherwiseAndIsOverWhenTheTimeIsUp(): void
+    {
+        $id = $this->contest(['times_11'], false);
+        foreach ([0, -5, TeamContestManagement::MAX_MINUTES + 1] as $bad) {
+            try {
+                TeamContestManagement::start($this->teacher, $id, $bad);
+                $this->fail("$bad minutes");
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('minutes', $e->getMessage());
+            }
+        }
+        TeamContestManagement::start($this->teacher, $id);
+        $contest = TeamContestManagement::find($id);
+        $this->assertSame('running', $contest['status']);
+        $this->assertEqualsWithDelta(600, $contest['seconds_left'], 2);
+        $this->assertSame('10:00', TeamContestUI::clock(600));
+        $this->assertSame('1:02:05', TeamContestUI::clock(3725));
+        $this->assertSame('0:07', TeamContestUI::clock(7));
+        $this->assertStringContainsString('data-countdown="', TeamContestUI::stripHtml('/eve'));
+        $this->assertStringContainsString('data-contest-strip', TeamContestUI::stripSlotHtml('/eve'));
+        $this->round($this->eve, 'times_11', 30000);
+
+        // Twelve minutes later (the competition moved back, rather than the clock forward): over, with nothing written.
+        pdo()->exec('UPDATE team_contests SET started_at = started_at - INTERVAL 12 MINUTE, ended_at = ended_at - INTERVAL 12 MINUTE');
+        pdo()->exec('UPDATE lightning_rounds SET created_at = created_at - INTERVAL 11 MINUTE');
+        TeamContestManagement::forget();
+        $contest = TeamContestManagement::find($id);
+        $this->assertSame(['ended', null], [$contest['status'], $contest['seconds_left']]);
+        $this->assertNull(TeamContestManagement::currentOf($this->classId));
+        $this->assertNull(TeamContestManagement::runningFor($this->eve->id));
+        $this->assertSame([], TeamContestManagement::openSkillsFor($this->eve->id));
+        $this->assertSame('', TeamContestUI::stripHtml('/eve'));
+        $this->assertStringContainsString('data-contest-strip', TeamContestUI::stripSlotHtml('/eve'), 'the empty place stays, for a later competition');
+        $this->assertSame('ended', TeamContestManagement::shownFor($this->classId)[0]['status']);
+        $this->round($this->nia, 'times_11', 1000);          // after the time was up
+        $this->assertSame(['Red' => 20, 'Blue' => 0], array_column(TeamContestManagement::standings($id)['teams'], 'points', 'name'));
+        try {
+            TeamContestManagement::end($this->teacher, $id);
+            $this->fail('ended twice');
+        } catch (InvalidArgumentException $e) {
+        }
+        // And the class can have another one.
+        $this->assertGreaterThan($id, TeamContestManagement::create($this->teacher, $this->classId, 'Spring Cup'));
+
+        // A longer one, as the wizard's last step asks for.
+        $class = ClassManagement::findById($this->classId);
+        $this->assertStringContainsString('name="minutes"', TeamContestSetupUI::wizardHtml($class, 'start'));
+        $this->assertStringContainsString('value="' . TeamContestManagement::DEFAULT_MINUTES . '"', TeamContestSetupUI::wizardHtml($class, 'start'));
     }
 }

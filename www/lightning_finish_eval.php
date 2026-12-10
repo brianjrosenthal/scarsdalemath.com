@@ -11,6 +11,7 @@ require_once __DIR__ . '/lib/LightningManagement.php';
 require_once __DIR__ . '/lib/LightningUI.php';
 require_once __DIR__ . '/lib/AlgebraUI.php';
 require_once __DIR__ . '/lib/SiteUI.php';
+require_once __DIR__ . '/lib/TeamContestUI.php';
 Application::init();
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -36,6 +37,8 @@ try {
     $result = LightningManagement::finishRound($ctx, (string)($_POST['token'] ?? ''), is_array($attempts) ? $attempts : [], $_SESSION);
     echo json_encode([
         'ok' => true,
+        // the header's team competition row as it now stands (main.js: contestStrip)
+        'contest_strip' => TeamContestUI::stripHtml($basePath),
         'time_ms' => $result['time_ms'],
         'is_best' => $result['saved'] && $result['is_best'],
         // An algebra level has its own result (and its own "Next level"), whoever played it.

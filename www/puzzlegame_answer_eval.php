@@ -10,6 +10,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/lib/Application.php';
 require_once __DIR__ . '/lib/PuzzleGameManagement.php';
 require_once __DIR__ . '/lib/PuzzleGameUI.php';
+require_once __DIR__ . '/lib/TeamContestUI.php';
 require_once __DIR__ . '/lib/SiteUI.php';
 Application::init();
 
@@ -43,7 +44,8 @@ try {
             ], $result['trophies']),
         ];
     }
-    echo json_encode(['ok' => true] + $reply);
+    // With every answer, the header's team competition row as it now stands (main.js: contestStrip).
+    echo json_encode(['ok' => true, 'contest_strip' => TeamContestUI::stripHtml($basePath)] + $reply);
 } catch (InvalidArgumentException $e) {
     echo json_encode(['ok' => false, 'message' => $e->getMessage()]);
 } catch (Throwable $e) {

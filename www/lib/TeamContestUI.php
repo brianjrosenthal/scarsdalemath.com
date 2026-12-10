@@ -46,9 +46,24 @@ final class TeamContestUI {
              . '<a href="' . self::h(SiteResolver::teamLeaderboardUrl($basePath)) . '">See its levels and the scores</a>.</p>';
     }
 
+    /** "9:58", "1:02:05": how long is left, for a [data-countdown] that main.js keeps counting down. */
+    public static function clock(int $seconds): string {
+        $seconds = max(0, $seconds);
+        $h = intdiv($seconds, 3600);
+        $m = intdiv($seconds % 3600, 60);
+        return ($h > 0 ? $h . ':' . sprintf('%02d', $m) : (string)$m) . ':' . sprintf('%02d', $seconds % 60);
+    }
+
+    /** The time a running contest has left, counting down; '' when it has no limit. */
+    public static function timeLeftHtml(array $contest): string {
+        return $contest['seconds_left'] === null ? ''
+            : '<span class="contest-time"><span data-countdown="' . (int)$contest['seconds_left'] . '">' . self::clock((int)$contest['seconds_left']) . '</span> left</span>';
+    }
+
     /**
-     * A row for the header of every page while a contest the signed-in person is on a team of is running: each
-     * team's points, their own team marked, leading to the board. '' otherwise.
+     * What goes in the header's contest row while a contest the signed-in person is on a team of is running: its
+     * name, the time left, and each team's points, their own team marked, all leading to the board. '' otherwise.
+     * Sent again with every answer of a game and by contest_strip_ajax.php, so that main.js can keep it up to date.
      */
     public static function stripHtml(string $basePath): string {
         $viewerId = (int)(UserContext::getLoggedInUserContext()->id ?? 0);
@@ -57,12 +72,24 @@ final class TeamContestUI {
             return '';
         }
         $html = '<a class="contest-strip" href="' . self::h(SiteResolver::teamLeaderboardUrl($basePath)) . '">'
-              . '<span class="contest-strip-label">🏆 ' . self::h($contest['name']) . '</span>';
+              . '<span class="contest-strip-label">🏆 ' . self::h($contest['name']) . '</span>' . self::timeLeftHtml($contest);
         foreach (TeamContestManagement::standings((int)$contest['id'])['teams'] as $team) {
             $mine = in_array($viewerId, array_column($team['members'], 'user_id'), true);
             $html .= '<span class="contest-strip-team' . ($mine ? ' mine' : '') . '">' . self::h($team['name']) . ' <b>' . $team['points'] . '</b></span>';
         }
         return $html . '</a>';
+    }
+
+    /**
+     * The header's contest row: stripHtml() inside the place main.js refreshes it in (empty, and so not seen, when
+     * there is nothing to show). '' for someone not signed in.
+     */
+    public static function stripSlotHtml(string $basePath): string {
+        if (UserContext::getLoggedInUserContext() === null) {
+            return '';
+        }
+        return '<div class="contest-strip-slot" data-contest-strip data-url="/contest_strip_ajax.php?base=' . self::h(urlencode($basePath)) . '">'
+             . self::stripHtml($basePath) . '</div>';
     }
 
     /**
@@ -90,7 +117,8 @@ final class TeamContestUI {
         $names = array_column($standings['people'], 'first_name', 'user_id');
         $onATeam = isset($names[$viewerId]);
 
-        $html .= '<h2>' . self::h($contest['name']) . ' <span class="contest-status' . ($running ? ' on' : '') . '">' . ($running ? 'On now' : 'Over') . '</span></h2>';
+        $html .= '<h2>' . self::h($contest['name']) . ' <span class="contest-status' . ($running ? ' on' : '') . '">' . ($running ? 'On now' : 'Over') . '</span>'
+               . ($running ? ' ' . self::timeLeftHtml($contest) : '') . '</h2>';
 
         // The teams.
         $html .= '<ol class="leaderboard team-board">';

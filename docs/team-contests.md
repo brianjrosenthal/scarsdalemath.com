@@ -8,24 +8,38 @@ and `team_members`, which migration 011 drops).
 ## Setting one up
 
 A teacher of the class (or an admin) opens **My Class → Team competition**
-(`/manage/contest.php`, which evaluates to `/manage/contest_eval.php`):
+(`/manage/contest.php`; "My Class" is in the admin pages' menu and, for a
+teacher, at the top right of every site page). It is a wizard:
 
-1. **Name it** ("Set it up"). A class has one contest that is not over at a
-   time.
-2. **The teams.** One form: a name for each team, and for each student of the
-   class the team they are on, or "No team" for someone not taking part.
-   Clearing a team's name removes it. Up to 12 teams
-   (`saveTeams()`, all or nothing).
-3. **The levels.** Added one at a time from a list grouped by game: the
-   Lightning Skills Game, First, Second and Third Grade Lightning, and every
-   Puzzle Game set (`sections()`, `addLevel()`, `removeLevel()`). Algebra is not
-   on the list. Up to 60 levels.
-4. **Start it**, once at least two teams have students and there is a level.
-   Until then only its teachers see it. Later, **End it**.
+0. **Name the competition** ("Set it up"). A class has one that is not over at
+   a time.
+1. **Team names.** One box per team, "Add another team" for more; clearing a
+   name removes that team. At least two, at most 12 (`saveTeamNames()`).
+2. **Who is on each team.** For each student the team they are on, by its name,
+   or "No team" for someone not taking part. "Show teachers" brings the class's
+   teachers into the list, who can be on a team too for now, so that a teacher
+   can try a competition out (`eligibleOf()`, `savePlacing()`).
+3. **Levels.** Added one at a time from a list grouped by game: the Lightning
+   Skills Game, First, Second and Third Grade Lightning, and every Puzzle Game
+   set (`sections()`, `addLevel()`, `removeLevel()`). Algebra is not on the
+   list. Up to 60 levels.
+4. **Start**, once at least two teams have people and there is a level, saying
+   how many minutes it lasts (10 unless changed, at most two weeks). Until then
+   only its teachers see it. It is over when the time is up, or sooner with
+   **End the competition**.
 
-Teams and levels can still be changed while it runs. A contest being set up, or
-one that is over, can be deleted; the rounds played in it stay in
+The steps are buttons across the top, so any of them can be gone back to, and
+teams and levels can still be changed while it runs. A competition being set
+up, or one that is over, can be deleted; the rounds played in it stay in
 `lightning_rounds`.
+
+The page never reloads. `TeamContestSetupUI::wizardHtml()` draws a step; the
+page prints it inside `#contest-wizard`, and every form in it is sent by
+`manage/contest.js` to `manage/contest_ajax.php`, which makes the change
+through `TeamContestManagement` (it has no SQL of its own) and answers
+`{"ok": true, "html": ...}` with the next step, drawn by the same function, or
+`{"ok": false, "error": ...}`, which the script shows at the top of the wizard
+leaving what was typed in place.
 
 ## The score
 
@@ -38,6 +52,10 @@ one of the contest's levels between its start and its end:
   the same time goes to whoever set it first);
 - 5 more again when that fastest round had no wrong answer (`CLEAN_POINTS`).
 
+A contest whose time is up is over without anything being written: a row that
+is `running` with `ended_at` in the past reads as `ended`
+(`TeamContestManagement::row()`, and the `RUNNING` / `NOT_OVER` SQL).
+
 A team's points are its members' added together. Rounds played before the
 contest started do not count, so a level finished long ago has to be played
 again.
@@ -49,9 +67,14 @@ again.
   fastest on each. Someone on a team also sees their own time and a Play link
   for each level. The tab is there once the class has started a contest; earlier
   contests are linked at the bottom (`?contest=`).
-- **In every page's header** while it runs, for someone on a team: each team's
-  points, their own team marked (`TeamContestUI::stripHtml()`). It is as of the
-  last page load: it does not change while a round is being played.
+- **In every page's header** while it runs, for someone on a team: the time
+  left, counting down, and each team's points, their own team marked
+  (`TeamContestUI::stripHtml()`, inside the place `stripSlotHtml()` makes for
+  it). It keeps itself up to date: every answer in the Puzzle Game and every
+  finished lightning round sends the row back (`contest_strip` in the JSON of
+  `puzzlegame_answer_eval.php` and `lightning_finish_eval.php`), and `main.js`
+  also asks `contest_strip_ajax.php` for it every 20 seconds and when the time
+  runs out.
 - **On their own front page**: a line saying the contest is on.
 - **The levels are open to them** while it runs, whatever their grade and
   however far they have got (`openSkillsFor()`, read by

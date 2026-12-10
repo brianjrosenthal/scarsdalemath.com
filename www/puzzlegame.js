@@ -191,6 +191,7 @@ function setupPuzzleGame(root) {
     lockChoices(true);
     post(root.getAttribute('data-answer-url'), { token: round.token, answer: given, base: root.getAttribute('data-base') || '' }).then(function (reply) {
       if (!reply.ok) throw new Error(reply.message || 'That did not work.');
+      if (window.contestStrip) window.contestStrip(reply.contest_strip);     // a team competition's scores, in the header
       round.right = reply.right;
       round.wrong = reply.wrong;
       if (reply.status === 'unread') {
