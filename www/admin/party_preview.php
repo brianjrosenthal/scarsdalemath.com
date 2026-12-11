@@ -25,7 +25,6 @@ $scenes = [
     'train' => ['Scoop train', 'A little train crosses with a scoop on every car.'],
     'dragon' => ['The dragon\'s mistake', 'The dragon cheers with fire and melts the cone; the unicorn brings a new one.'],
     'penguins' => ['Penguin delivery', 'Penguins slide past on their bellies, each balancing a cone.'],
-    'lick' => ['The lick', 'The dragon takes one lick and the scoop spins like a top.'],
 ];
 
 header_html('End-of-level party');

@@ -179,7 +179,7 @@ final class LightningUI {
              . '</div>'
              // the result: resultHtml() or gameResultHtml(), sent by lightning_finish_eval.php
              . '<div class="lt-result" data-lt-result hidden></div>'
-             . '</div>' . ApplicationUI::jsScript('/lightning.js');
+             . '</div>' . ApplicationUI::jsScript('/icecream.js') . ApplicationUI::jsScript('/lightning.js');
     }
 
     /** "My trophies": every trophy there is, the signed-in person's own won ones lit up. Linked from the game's header. */

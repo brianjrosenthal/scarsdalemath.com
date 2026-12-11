@@ -64,6 +64,7 @@ final class SiteUI {
         return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
              . '<title>' . self::h($fullTitle) . '</title>'
              . ApplicationUI::cssLink('/site.css')
+             . ApplicationUI::cssLink('/icecream.css')       // the party at the end of a level (icecream.js)
              . $extraHead
              . '</head><body class="site">';
     }

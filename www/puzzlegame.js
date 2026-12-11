@@ -221,7 +221,12 @@ function setupPuzzleGame(root) {
         resultBox.innerHTML = reply.result_html;
         show('result');
         if (reply.trophies && reply.trophies.length && typeof showTrophies === 'function') showTrophies(reply.trophies, resultBox.firstChild);
-        if ((reply.is_best || (reply.trophies && reply.trophies.length)) && typeof celebrate === 'function') celebrate();
+        var best = !!(reply.is_best || (reply.trophies && reply.trophies.length));
+        if (typeof levelParty === 'function') {
+          levelParty({ best: best });    // the level is finished: the ice cream party (icecream.js), fireworks and all
+        } else if (best && typeof celebrate === 'function') {
+          celebrate();
+        }
         var again = resultBox.querySelector('[data-pg-again]');
         if (again) again.focus();
         return;

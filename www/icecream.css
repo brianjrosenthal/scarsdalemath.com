@@ -227,14 +227,6 @@
 .ic-gift .ic-piece, .ic-gift .ic-char { animation: none; }
 @keyframes ic-gift { from { transform: translateX(80vw); } to { transform: none; } }
 
-/* lick: the dragon leans in, out comes its tongue, and the scoop spins like a top. */
-.ic-lean-in span { animation: ic-lean-in .8s ease-in-out .85s both; }
-@keyframes ic-lean-in { 0%, 100% { transform: scaleX(-1) translateX(0); } 45%, 60% { transform: scaleX(-1) translateX(-74px) rotate(-10deg); } }
-.ic-tongue { position: absolute; left: -128px; bottom: 176px; width: 150px; height: 24px; border-radius: 0 12px 12px 0; background: #ff6f91; border: 2px solid rgb(0 0 0 / .18); transform-origin: 0 50%; animation: ic-tongue .55s ease-in-out 1.05s both; }
-@keyframes ic-tongue { 0%, 100% { transform: scaleX(0); } 50% { transform: scaleX(1); } }
-.ic-spinner svg { animation: ic-top 2s cubic-bezier(.1, .5, .3, 1) 1.4s both; }
-@keyframes ic-top { from { transform: rotateY(0); } to { transform: rotateY(2520deg); } }
-
 /* sundae: a big glass, and everything that goes in it, one thing after another. */
 .ic-bigsundae { position: absolute; left: 50%; bottom: 5vh; width: 260px; height: 0; margin-left: -130px; transform: scale(var(--ic-scale)); transform-origin: 50% 100%; }
 .ic-bigsundae .ic-piece { width: auto; }

@@ -271,7 +271,7 @@ final class PuzzleGameUI {
              . '<p class="lt-quit"><button type="button" data-pg-quit>Stop this level</button></p>'
              . '</div>'
              . '<div class="lt-result" data-pg-result hidden></div>'
-             . '</div>' . ApplicationUI::jsScript('/puzzlegame.js');
+             . '</div>' . ApplicationUI::jsScript('/icecream.js') . ApplicationUI::jsScript('/puzzlegame.js');
     }
 
     /**

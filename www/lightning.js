@@ -8,7 +8,7 @@
 //              server checks them again and works out the official time
 //
 // The clock on the page is only for show: the server times the round itself.
-// celebrate() and showTrophies() come from main.js.
+// celebrate() and showTrophies() come from main.js, levelParty() from icecream.js.
 
 // ---- SHA-256 of a string, as hex. Written out here (not crypto.subtle) so
 // ---- it also works on a page that is not served over https.
@@ -380,7 +380,12 @@ function setupLightning(root) {
       if (window.contestStrip) window.contestStrip(reply.contest_strip);     // a team competition's scores, in the header
       resultBox.innerHTML = reply.result_html;
       if (reply.trophies && reply.trophies.length && typeof showTrophies === 'function') showTrophies(reply.trophies, resultBox.firstChild);
-      if ((reply.is_best || (reply.trophies && reply.trophies.length)) && typeof celebrate === 'function') celebrate();
+      var best = !!(reply.is_best || (reply.trophies && reply.trophies.length));
+      if (typeof levelParty === 'function' && (root.getAttribute('data-mode') || '') !== '') {
+        levelParty({ best: best });      // a level of a game is finished: the ice cream party (icecream.js), fireworks and all
+      } else if (best && typeof celebrate === 'function') {
+        celebrate();                     // a practice round: fireworks for a best time or a trophy, as before
+      }
       var again = resultBox.querySelector('[data-lt-again]');
       if (again) again.focus();
     }).catch(function (error) {

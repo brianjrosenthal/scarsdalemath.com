@@ -19,7 +19,6 @@
 //   train      a little train crosses, a scoop of another flavour on every car
 //   dragon     the dragon cheers with fire and melts the cone; the unicorn brings another
 //   penguins   penguins slide past on their bellies, each balancing a cone
-//   lick       the dragon takes one lick and the scoop spins like a top
 //   sundae     a big sundae is built: scoops into the glass, wafers, cream and a cherry
 //
 // with a few words of congratulation on top, often balloons going up, and
@@ -37,13 +36,13 @@
     'Nicely done!', 'Level done!', 'Way to go!', 'So cool!', 'Extra sprinkles for you!'
   ];
   var BEST_MESSAGES = ['A new best! Sweet!', 'Your fastest scoop yet!', 'A new best: extra sprinkles!', 'New record! Cherry on top!'];
-  var SCENES = ['drop', 'sides', 'bounce', 'truck', 'truckstop', 'party', 'tall', 'juggle', 'catch', 'sprinkles', 'melt', 'parade', 'balloon', 'rocket', 'train', 'dragon', 'penguins', 'lick', 'sundae'];
+  var SCENES = ['drop', 'sides', 'bounce', 'truck', 'truckstop', 'party', 'tall', 'juggle', 'catch', 'sprinkles', 'melt', 'parade', 'balloon', 'rocket', 'train', 'dragon', 'penguins', 'sundae'];
   // The scenes that always have balloons going up as well.
   var WITH_BALLOONS = ['truck', 'truckstop', 'party', 'parade', 'train', 'penguins'];
   var LENGTH_MS = 5200;
   // The scenes that always end in fireworks, and when (ms in): as the cherry lands, as the last scoop pops, as the
   // sundaes arrive. The others have them now and then, from the start; a best time always has them.
-  var FIREWORKS_AT = { drop: 2300, bounce: 2500, truckstop: 2500, party: 1500, tall: 2700, juggle: 3600, 'catch': 1700, sprinkles: 2800, melt: 2500, rocket: 2300, dragon: 3400, lick: 3300, sundae: 3100 };
+  var FIREWORKS_AT = { drop: 2300, bounce: 2500, truckstop: 2500, party: 1500, tall: 2700, juggle: 3600, 'catch': 1700, sprinkles: 2800, melt: 2500, rocket: 2300, dragon: 3400, sundae: 3100 };
 
   var count = 0;          // for ids inside the SVGs, which must not repeat on a page
   var ending = null;      // ends the party now showing, if there is one
@@ -403,12 +402,6 @@
       var row = el('ic-row ic-slide-past');
       row.appendChild(el('ic-row-inner', birds));
       layer.appendChild(row);
-    },
-    lick: function (layer) {
-      var t = tower(1, function (i) { return i === 0 ? { cls: 'ic-with-cone ic-spinner', delay: 0 } : { cls: 'ic-drop', delay: 3200 }; });
-      t.appendChild(el('ic-tongue', ''));
-      t.appendChild(el('ic-char ic-flip ic-lean-in', '<span>🐉</span>', 'left:-300px;bottom:130px'));
-      layer.appendChild(t);
     },
     sundae: function (layer) {
       var box = el('ic-bigsundae'), c = some(FLAVOURS, 3);
