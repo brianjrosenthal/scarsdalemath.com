@@ -13,6 +13,19 @@ $scenes = [
     'truck' => ['Truck rolls by', 'The ice cream truck drives past with balloons.'],
     'truckstop' => ['Truck pulls up', 'The truck stops, scoops pop onto its roof, and it drives off.'],
     'party' => ['Ice cream party', 'Bunting, a table where sundaes pop up, a dragon and a unicorn hopping, and confetti.'],
+    'sundae' => ['Building a sundae', 'Scoops drop into a big glass, then wafers, cream and a cherry.'],
+    'tall' => ['The impossible tower', 'Ten scoops stack up, leaning further and further, then it stands straight.'],
+    'juggle' => ['Scoop juggling', 'The unicorn juggles three scoops and tosses them onto the dragon\'s cone.'],
+    'catch' => ['The catch', 'A scoop falls and the cone dashes in to catch it.'],
+    'sprinkles' => ['Sprinkle storm', 'Chocolate sauce pours over a scoop, then sprinkles rain down.'],
+    'melt' => ['Melt and freeze', 'A scoop melts and drips until a snowflake swoops by and freezes it bigger.'],
+    'parade' => ['Ice cream parade', 'The truck leads a cart and two smaller and smaller trucks.'],
+    'balloon' => ['Hot-air balloon', 'A scoop-and-cone balloon floats up and away, shedding sprinkles.'],
+    'rocket' => ['Ice cream rocket', 'A cone shakes, lifts off and is gone.'],
+    'train' => ['Scoop train', 'A little train crosses with a scoop on every car.'],
+    'dragon' => ['The dragon\'s mistake', 'The dragon cheers with fire and melts the cone; the unicorn brings a new one.'],
+    'penguins' => ['Penguin delivery', 'Penguins slide past on their bellies, each balancing a cone.'],
+    'lick' => ['The lick', 'The dragon takes one lick and the scoop spins like a top.'],
 ];
 
 header_html('End-of-level party');
