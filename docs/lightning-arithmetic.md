@@ -187,7 +187,7 @@ Everything else is practice. A round with a category or any mix is still recorde
 
 **When a skill is added, or a skill's level is changed**, the sets change: the Overall board and the board of the difficulty touched are the boards of the new lists, so they start empty, and so does the best for "All {category}". Older times stay in people's history as an ordinary mix.
 
-**Zeroing the boards.** Admin → Reset points and leaderboards (`admin/reset.php`) has "Zero out the lightning times" beside the points reset. Nothing is deleted: the moment is remembered (`settings.lightning_reset_at`) and boards and personal bests count only rounds since then. History and trophies keep everything. It is independent of the points reset.
+**Zeroing the boards.** There is no page for this any more (the admin "Reset points and leaderboards" page was removed). `LightningManagement::resetTimes()` is still there, and a reset made in the past still holds: the moment is remembered (`settings.lightning_reset_at`) and boards and personal bests count only rounds since then. History and trophies keep everything. It is independent of the points reset (`LeaderboardManagement::resetPoints()`, `settings.points_reset_at`).
 
 ## History
 
@@ -229,7 +229,7 @@ Before the migration is run on the server the site keeps working: `LightningMana
 | `www/lib/LightningUI.php` | Every lightning page and the result fragment, as HTML. |
 | `www/lib/LightningWorksheet.php`, `www/lib/fpdf/` | The PDF. |
 | `www/lightning_start_eval.php`, `www/lightning_finish_eval.php`, `www/lightning_worksheet_pdf.php` | Endpoints. |
-| `www/admin/lightning_reset_eval.php`, `www/admin/lightning_delete_eval.php` | Admin actions. |
+| `www/admin/lightning_delete_eval.php` | Admin action: take one time away. |
 | `www/lightning.js`, `www/site.css` | The round in the browser; styles. |
 | `unit-tests/tests/Unit/LightningSkillsTest.php`, `LightningManagementTest.php` | Tests. |
 

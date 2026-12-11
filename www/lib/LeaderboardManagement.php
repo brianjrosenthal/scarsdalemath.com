@@ -20,7 +20,8 @@ require_once __DIR__ . '/ActivityLog.php';
  *   - someone else solving one of your puzzles: 5 for you, once per solver
  *     per puzzle.
  *
- * An admin can zero everyone's points to start a new round (resetPoints()).
+ * Everyone's points can be zeroed to start a new round (resetPoints(); no
+ * page calls it any more, but a reset made in the past still holds).
  * Nothing is deleted: the moment of the reset is remembered, and only puzzles
  * first solved after it count. Solved ticks, explanations and trophies stay.
  *
