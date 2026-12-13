@@ -25,6 +25,13 @@ $scenes = [
     'train' => ['Scoop train', 'A little train crosses with a scoop on every car.'],
     'dragon' => ['The dragon\'s mistake', 'The dragon cheers with fire and melts the cone; the unicorn brings a new one.'],
     'penguins' => ['Penguin delivery', 'Penguins slide past on their bellies, each balancing a cone.'],
+    'crack' => ['Cracked screen', 'A cone is thrown at the screen from behind it; the glass cracks and the sprinkles shoot off as fireworks.'],
+    'firebreath' => ['Dragon fire', 'Dragons fly by, and the big one breathes a flame with the words inside it.'],
+    'unicorn' => ['The unicorn\'s words', 'A unicorn gallops across and the words appear behind it, over a rainbow.'],
+    'rainbows' => ['Rainbows everywhere', 'Rainbows grow out of every corner and edge.'],
+    'gingerbread' => ['Gingerbread village', 'Gingerbread men and women run about between gingerbread houses.'],
+    'pinata' => ['Piñata', 'A piñata swings, is hit, and candy flies everywhere.'],
+    'zoo' => ['Zoo cheer', 'Zoo animals pop up and hop, each with a thumbs up.'],
 ];
 
 header_html('End-of-level party');

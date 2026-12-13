@@ -20,6 +20,13 @@
 //   dragon     the dragon cheers with fire and melts the cone; the unicorn brings another
 //   penguins   penguins slide past on their bellies, each balancing a cone
 //   sundae     a big sundae is built: scoops into the glass, wafers, cream and a cherry
+//   crack      a cone is thrown at the screen from behind it: the glass cracks, and the sprinkles fly off as fireworks
+//   firebreath dragons fly by, and the big one breathes a flame with the words written in it
+//   unicorn    a unicorn gallops across and the words appear behind it, over a rainbow
+//   rainbows   rainbows grow out of every corner and edge
+//   gingerbread gingerbread men and women run about between gingerbread houses
+//   pinata     a piñata swings, is hit, and candy flies everywhere
+//   zoo        zoo animals pop up, hopping, each with a thumbs up
 //
 // with a few words of congratulation on top, often balloons going up, and
 // fireworks (celebrate(), in main.js) to finish most of them. Nothing here can be clicked: a click,
@@ -36,13 +43,17 @@
     'Nicely done!', 'Level done!', 'Way to go!', 'So cool!', 'Extra sprinkles for you!'
   ];
   var BEST_MESSAGES = ['A new best! Sweet!', 'Your fastest scoop yet!', 'A new best: extra sprinkles!', 'New record! Cherry on top!'];
-  var SCENES = ['drop', 'sides', 'bounce', 'truck', 'truckstop', 'party', 'tall', 'juggle', 'catch', 'sprinkles', 'melt', 'parade', 'balloon', 'rocket', 'train', 'dragon', 'penguins', 'sundae'];
+  var SCENES = ['drop', 'sides', 'bounce', 'truck', 'truckstop', 'party', 'tall', 'juggle', 'catch', 'sprinkles', 'melt', 'parade', 'balloon', 'rocket', 'train', 'dragon', 'penguins', 'sundae',
+    'crack', 'firebreath', 'unicorn', 'rainbows', 'gingerbread', 'pinata', 'zoo'];
   // The scenes that always have balloons going up as well.
-  var WITH_BALLOONS = ['truck', 'truckstop', 'party', 'parade', 'train', 'penguins'];
+  var WITH_BALLOONS = ['truck', 'truckstop', 'party', 'parade', 'train', 'penguins', 'gingerbread', 'zoo'];
+  // The scenes that never have them: they need the window to themselves.
+  var NO_BALLOONS = ['balloon', 'crack', 'firebreath', 'unicorn', 'pinata'];
   var LENGTH_MS = 5200;
   // The scenes that always end in fireworks, and when (ms in): as the cherry lands, as the last scoop pops, as the
   // sundaes arrive. The others have them now and then, from the start; a best time always has them.
-  var FIREWORKS_AT = { drop: 2300, bounce: 2500, truckstop: 2500, party: 1500, tall: 2700, juggle: 3600, 'catch': 1700, sprinkles: 2800, melt: 2500, rocket: 2300, dragon: 3400, sundae: 3100 };
+  var FIREWORKS_AT = { drop: 2300, bounce: 2500, truckstop: 2500, party: 1500, tall: 2700, juggle: 3600, 'catch': 1700, sprinkles: 2800, melt: 2500, rocket: 2300, dragon: 3400, sundae: 3100,
+    crack: 2450, unicorn: 3000, rainbows: 2800, pinata: 1550, zoo: 1900 };
 
   var count = 0;          // for ids inside the SVGs, which must not repeat on a page
   var ending = null;      // ends the party now showing, if there is one
@@ -243,6 +254,185 @@
       + '<path d="M2 24 h22 M2 46 h22 M2 68 h22 M2 90 h22" stroke="#c98f45" stroke-width="2.5"/></svg>';
   }
 
+  // A dragon drawn here (the emoji one differs from device to device and cannot flap): it faces right, and its
+  // mouth is at about (282, 64) of its 300 by 200 box.
+  function dragonSvg(colour, belly) {
+    var dark = '#17372b', spikes = '';
+    [[196, 84, -38], [208, 66, -30], [178, 100, -48], [150, 82, 0], [124, 82, 0], [100, 88, 12]].forEach(function (s) {
+      spikes += '<path d="M-8 0 L0 -17 L8 0 Z" fill="#ffb37a" stroke="' + dark + '" stroke-width="2" stroke-linejoin="round" transform="translate(' + s[0] + ' ' + s[1] + ') rotate(' + s[2] + ')"/>';
+    });
+    return '<svg viewBox="0 0 300 200" width="300" height="200" aria-hidden="true">'
+      + '<path d="M86 124 Q44 132 24 100" fill="none" stroke="' + dark + '" stroke-width="24" stroke-linecap="round"/>'
+      + '<path d="M8 110 L16 76 L42 96 Z" fill="#ffb37a" stroke="' + dark + '" stroke-width="2.5" stroke-linejoin="round"/>'
+      + '<path d="M86 124 Q44 132 24 100" fill="none" stroke="' + colour + '" stroke-width="18" stroke-linecap="round"/>'
+      + '<path d="M182 108 Q208 86 218 62" fill="none" stroke="' + dark + '" stroke-width="38" stroke-linecap="round"/>'
+      + spikes
+      + '<ellipse cx="116" cy="152" rx="12" ry="17" fill="' + colour + '" stroke="' + dark + '" stroke-width="3"/>'
+      + '<ellipse cx="166" cy="152" rx="12" ry="17" fill="' + colour + '" stroke="' + dark + '" stroke-width="3"/>'
+      + '<ellipse cx="140" cy="120" rx="62" ry="38" fill="' + colour + '" stroke="' + dark + '" stroke-width="3"/>'
+      + '<path d="M182 108 Q208 86 218 62" fill="none" stroke="' + colour + '" stroke-width="32" stroke-linecap="round"/>'
+      + '<ellipse cx="146" cy="134" rx="42" ry="20" fill="' + belly + '"/>'
+      + '<path d="M212 34 L204 12 L224 26 Z M232 30 L236 8 L246 28 Z" fill="#fff1c9" stroke="' + dark + '" stroke-width="2.5" stroke-linejoin="round"/>'
+      + '<ellipse cx="232" cy="52" rx="34" ry="25" fill="' + colour + '" stroke="' + dark + '" stroke-width="3"/>'
+      + '<ellipse cx="260" cy="60" rx="24" ry="16" fill="' + colour + '" stroke="' + dark + '" stroke-width="3"/>'
+      + '<path d="M238 44 Q250 50 244 70" fill="none" stroke="' + colour + '" stroke-width="9"/>'
+      + '<circle cx="273" cy="54" r="2.6" fill="' + dark + '"/>'
+      + '<circle cx="230" cy="44" r="10" fill="#fff" stroke="' + dark + '" stroke-width="2.5"/><circle cx="233" cy="45" r="4.5" fill="' + dark + '"/><circle cx="235" cy="43" r="1.5" fill="#fff"/>'
+      + '<path d="M246 68 Q262 78 280 66" fill="none" stroke="' + dark + '" stroke-width="3" stroke-linecap="round"/>'
+      + '<path class="ic-wing" d="M138 104 Q118 26 58 8 Q78 38 66 58 Q92 52 96 76 Q118 72 138 104 Z" fill="#ffb37a" stroke="' + dark + '" stroke-width="3" stroke-linejoin="round"/></svg>';
+  }
+
+  // The flame the words are written in: its point is on the left, at the dragon's mouth. Stretched to its box.
+  function fireSvg() {
+    var shape = 'M0 60 Q40 20 110 14 Q130 -4 160 10 Q200 -8 240 8 Q290 -6 320 12 Q370 6 380 30 Q404 44 388 60 Q404 78 380 92 Q370 114 320 108 Q290 126 240 112 Q200 128 160 110 Q130 124 110 106 Q40 100 0 60 Z';
+    return '<svg viewBox="-4 -10 412 140" preserveAspectRatio="none" aria-hidden="true">'
+      + '<path d="' + shape + '" fill="#ff8a2a" stroke="#e3263f" stroke-width="4" vector-effect="non-scaling-stroke"/>'
+      + '<path d="' + shape + '" fill="#ffe066" transform="translate(44 12) scale(.86 .8)"/></svg>';
+  }
+
+  // Cracks in the glass, from the middle of the window out past its corners: different every time.
+  function crackSvg() {
+    var rays = [], lines = '', rings = '', n = 11;
+    for (var i = 0; i < n; i++) {
+      var angle = (i + Math.random() * 0.7) * 2 * Math.PI / n, r = 0, points = [[0, 0]];
+      while (r < 820) {
+        r += 55 + Math.random() * 90;
+        angle += (Math.random() - 0.5) * 0.3;
+        points.push([Math.round(r * Math.cos(angle)), Math.round(r * Math.sin(angle))]);
+      }
+      rays.push(points);
+      lines += '<path class="ic-crack-line" pathLength="1" d="M' + points.map(function (p) { return p[0] + ' ' + p[1]; }).join('L') + '"/>';
+      if (points.length > 4) {                                      // a short crack branching off
+        var from = points[2], off = angle + (Math.random() < 0.5 ? 0.7 : -0.7), far = 70 + Math.random() * 90;
+        lines += '<path class="ic-crack-line" pathLength="1" d="M' + from[0] + ' ' + from[1] + 'L' + Math.round(from[0] + far * Math.cos(off)) + ' ' + Math.round(from[1] + far * Math.sin(off)) + '"/>';
+      }
+    }
+    [1, 2, 3].forEach(function (k) {
+      for (var i = 0; i < n; i++) {
+        var a = rays[i][k], b = rays[(i + 1) % n][k];
+        if (a && b && Math.random() < 0.75) { rings += '<path class="ic-crack-ring" d="M' + a[0] + ' ' + a[1] + 'L' + b[0] + ' ' + b[1] + '"/>'; }
+      }
+    });
+    return '<svg viewBox="-500 -500 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+      + '<g fill="none" stroke="rgba(23,55,43,.45)" stroke-width="6" stroke-linejoin="round">' + lines + rings + '</g>'
+      + '<g fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round">' + lines + rings + '</g></svg>';
+  }
+
+  function splatSvg(colour) {
+    return '<svg viewBox="0 0 300 260" width="300" height="260" aria-hidden="true">'
+      + '<path d="M150 20 Q180 -6 196 38 Q250 14 246 70 Q300 84 262 128 Q306 176 244 186 Q250 250 194 220 Q170 268 138 226 Q90 262 82 204 Q20 214 46 158 Q-10 128 44 96 Q22 36 84 50 Q104 2 150 20 Z"'
+      + ' fill="' + colour + '" stroke="rgba(0,0,0,.18)" stroke-width="3"/>'
+      + '<ellipse cx="104" cy="84" rx="26" ry="13" fill="#fff" opacity=".45" transform="rotate(-30 104 84)"/></svg>';
+  }
+
+  function rainbowSvg() {
+    var arcs = '';
+    ['#ff5e7e', '#ff9a3c', '#ffd166', '#7bdc6b', '#4db6ff', '#c86bff'].forEach(function (colour, i) {
+      var r = 94 - i * 9;
+      arcs += '<path class="ic-arc" pathLength="1" d="M' + (100 - r) + ' 104 A' + r + ' ' + r + ' 0 0 1 ' + (100 + r) + ' 104" fill="none" stroke="' + colour + '" stroke-width="9.6" style="animation-delay:inherit"/>';
+    });
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + arcs + '</svg>';
+  }
+
+  function gingerHouseSvg() {
+    var drops = '', dots = '', colours = BALLOONS;
+    for (var i = 0; i < 7; i++) { drops += '<path d="M' + (24 + i * 23) + ' 212 a9 10 0 0 1 18 0 z" fill="' + colours[i % colours.length] + '" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/>'; }
+    [[58, 76], [78, 56], [100, 76], [122, 56], [142, 76], [100, 44]].forEach(function (at, i) {
+      dots += '<circle cx="' + at[0] + '" cy="' + at[1] + '" r="6" fill="' + colours[(i + 2) % colours.length] + '" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/>';
+    });
+    return '<svg viewBox="0 0 200 222" aria-hidden="true">'
+      + '<rect x="132" y="22" width="24" height="46" fill="#a9652f" stroke="#7a4a22" stroke-width="3"/><rect x="128" y="16" width="32" height="10" rx="5" fill="#fff"/>'
+      + '<rect x="30" y="100" width="140" height="112" fill="#c27a3e" stroke="#7a4a22" stroke-width="3"/>'
+      + '<path d="M12 108 L100 18 L188 108 Z" fill="#a9652f" stroke="#7a4a22" stroke-width="3" stroke-linejoin="round"/>' + dots
+      + '<path d="M16 104 L100 20 L184 104" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<path d="M22 110 q8 12 16 0 q8 12 16 0 M146 110 q8 12 16 0 q8 12 16 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
+      + '<rect x="84" y="146" width="32" height="66" rx="16" fill="#e3263f" stroke="#fff" stroke-width="4"/><circle cx="108" cy="182" r="3" fill="#ffd166"/>'
+      + '<rect x="42" y="124" width="30" height="30" rx="5" fill="#ffe9a8" stroke="#fff" stroke-width="4"/><path d="M57 124 v30 M42 139 h30" stroke="#fff" stroke-width="3"/>'
+      + '<rect x="128" y="124" width="30" height="30" rx="5" fill="#ffe9a8" stroke="#fff" stroke-width="4"/><path d="M143 124 v30 M128 139 h30" stroke="#fff" stroke-width="3"/>'
+      + drops + '</svg>';
+  }
+
+  // A gingerbread man, or a gingerbread woman: a skirt of icing and a bow in place of the bow tie.
+  function gingerSvg(woman) {
+    var limbs = 'M50 50 V88 M38 58 L13 46 M62 58 L87 46 M43 88 L30 118 M57 88 L70 118';
+    return '<svg viewBox="0 0 100 132" aria-hidden="true">'
+      + '<path d="' + limbs + '" fill="none" stroke="#7a4a22" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<circle cx="50" cy="26" r="22" fill="#7a4a22"/>'
+      + '<path d="' + limbs + '" fill="none" stroke="#c27a3e" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<path d="M50 54 V86" stroke="#c27a3e" stroke-width="30" stroke-linecap="round"/>'
+      + '<circle cx="50" cy="26" r="19.5" fill="#c27a3e"/>'
+      + '<path d="M15 38 l7 15 M85 38 l-7 15 M23 108 l15 6 M77 108 l-15 6" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>'
+      + (woman
+        ? '<path d="M36 66 H64 L78 96 q-7 7 -14 0 q-7 7 -14 0 q-7 7 -14 0 q-7 7 -14 0 Z" fill="#ff8fab" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>'
+          + '<path d="M50 7 l-15 -8 v16 z M50 7 l15 -8 v16 z" fill="#ff5e7e" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="7" r="4" fill="#fff"/>'
+        : '<circle cx="50" cy="66" r="4" fill="#e3263f"/><circle cx="50" cy="80" r="4" fill="#4db6ff"/>'
+          + '<path d="M50 50 l-11 -6 v12 z M50 50 l11 -6 v12 z" fill="#e3263f" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>')
+      + '<circle cx="42" cy="22" r="3.2" fill="#17372b"/><circle cx="58" cy="22" r="3.2" fill="#17372b"/>'
+      + '<circle cx="36" cy="31" r="3.5" fill="#ff8fab" opacity=".7"/><circle cx="64" cy="31" r="3.5" fill="#ff8fab" opacity=".7"/>'
+      + '<path d="M41 31 q9 9 18 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>';
+  }
+
+  // A donkey piñata in stripes of paper, facing right.
+  function pinataSvg() {
+    var c = BALLOONS, out = '', n = 0;
+    var block = function (x, y, w, h, rows) {
+      var s = '';
+      for (var i = 0; i < rows; i++) { s += '<rect x="' + x + '" y="' + (y + i * h / rows) + '" width="' + w + '" height="' + (h / rows) + '" fill="' + c[(n++) % c.length] + '"/>'; }
+      return s + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="none" stroke="#17372b" stroke-width="3"/>';
+    };
+    out += block(44, 124, 18, 44, 3) + block(72, 124, 18, 44, 3) + block(112, 124, 18, 44, 3) + block(140, 124, 18, 44, 3);
+    out += block(128, 40, 32, 46, 3) + block(36, 78, 130, 50, 4) + block(124, 22, 64, 32, 2);
+    return '<svg viewBox="0 0 200 172" width="200" height="172" aria-hidden="true">'
+      + '<path d="M132 24 L128 0 L146 20 Z M152 24 L158 0 L168 22 Z" fill="' + c[1] + '" stroke="#17372b" stroke-width="3" stroke-linejoin="round"/>'
+      + '<path d="M38 84 Q14 92 16 120" fill="none" stroke="' + c[4] + '" stroke-width="8" stroke-linecap="round"/>'
+      + out + '<circle cx="170" cy="34" r="4" fill="#17372b"/><path d="M172 46 q8 3 12 -3" fill="none" stroke="#17372b" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  }
+
+  // The face of a zoo animal, smiling. Drawn here so that they all smile, which the emoji ones do not.
+  var ANIMALS = {
+    lion: { fur: '#f2b24a', light: '#ffe6b8', ears: 'round', mane: true },
+    tiger: { fur: '#ff9a3c', light: '#fff1dc', ears: 'round', stripes: '#3b2a20' },
+    zebra: { fur: '#ffffff', light: '#e9e9ee', ears: 'point', stripes: '#2b2b33' },
+    giraffe: { fur: '#ffd166', light: '#fff1c9', ears: 'point', spots: true },
+    panda: { fur: '#ffffff', light: '#ffffff', ears: 'round', earFill: '#2b2b33', patches: true },
+    monkey: { fur: '#9a6238', light: '#f3d2a8', ears: 'side', mask: true },
+    elephant: { fur: '#a9b4c6', light: '#c9d2e0', ears: 'big', trunk: true },
+    hippo: { fur: '#b79ad6', light: '#d9c6ee', ears: 'round', wide: true },
+    bear: { fur: '#a9703f', light: '#e8c9a0', ears: 'round' }
+  };
+  function animalSvg(kind) {
+    var a = ANIMALS[kind], dark = '#17372b', out = '', line = ' stroke="' + dark + '" stroke-width="3"';
+    var earFill = a.earFill || a.fur;
+    if (a.mane) { out += '<circle cx="60" cy="64" r="50" fill="#c9792b"' + line + ' stroke-dasharray="14 5"/>'; }
+    if (a.ears === 'round') { out += '<circle cx="27" cy="29" r="15" fill="' + earFill + '"' + line + '/><circle cx="93" cy="29" r="15" fill="' + earFill + '"' + line + '/>'; }
+    if (a.ears === 'side') { out += '<circle cx="16" cy="62" r="14" fill="' + a.light + '"' + line + '/><circle cx="104" cy="62" r="14" fill="' + a.light + '"' + line + '/>'; }
+    if (a.ears === 'big') { out += '<ellipse cx="17" cy="58" rx="19" ry="29" fill="' + a.fur + '"' + line + '/><ellipse cx="103" cy="58" rx="19" ry="29" fill="' + a.fur + '"' + line + '/>'; }
+    if (a.ears === 'point') { out += '<path d="M30 40 L14 14 L44 26 Z M90 40 L106 14 L76 26 Z" fill="' + a.fur + '"' + line + ' stroke-linejoin="round"/>'; }
+    if (a.spots) { out += '<path d="M48 26 V8 M72 26 V8"' + line + ' stroke-width="6" stroke-linecap="round"/><circle cx="48" cy="8" r="6" fill="#a9652f"' + line + '/><circle cx="72" cy="8" r="6" fill="#a9652f"' + line + '/>'; }
+    out += '<circle cx="60" cy="64" r="41" fill="' + a.fur + '"' + line + '/>';
+    if (a.stripes) { out += '<path d="M60 25 v13 M46 28 l3 11 M74 28 l-3 11 M21 58 h12 M22 71 h11 M99 58 h-12 M98 71 h-11" stroke="' + a.stripes + '" stroke-width="5" stroke-linecap="round"/>'; }
+    if (a.spots) { out += '<circle cx="32" cy="50" r="6" fill="#c98f45"/><circle cx="88" cy="50" r="6" fill="#c98f45"/><circle cx="60" cy="32" r="6" fill="#c98f45"/><circle cx="27" cy="74" r="5" fill="#c98f45"/><circle cx="93" cy="74" r="5" fill="#c98f45"/>'; }
+    if (a.mask) { out += '<path d="M60 36 Q44 26 34 44 Q24 64 34 84 Q46 102 60 102 Q74 102 86 84 Q96 64 86 44 Q76 26 60 36 Z" fill="' + a.light + '"/>'; }
+    if (a.patches) { out += '<ellipse cx="43" cy="56" rx="11" ry="13" fill="#2b2b33" transform="rotate(20 43 56)"/><ellipse cx="77" cy="56" rx="11" ry="13" fill="#2b2b33" transform="rotate(-20 77 56)"/>'; }
+    // the eyes, the cheeks
+    out += '<circle cx="44" cy="56" r="5.5" fill="' + (a.patches ? '#fff' : dark) + '"/><circle cx="76" cy="56" r="5.5" fill="' + (a.patches ? '#fff' : dark) + '"/>'
+      + '<circle cx="' + (a.patches ? 44 : 46) + '" cy="' + (a.patches ? 56 : 54) + '" r="' + (a.patches ? 3 : 1.8) + '" fill="' + (a.patches ? dark : '#fff') + '"/>'
+      + '<circle cx="' + (a.patches ? 76 : 78) + '" cy="' + (a.patches ? 56 : 54) + '" r="' + (a.patches ? 3 : 1.8) + '" fill="' + (a.patches ? dark : '#fff') + '"/>'
+      + '<circle cx="30" cy="72" r="6" fill="#ff8fab" opacity=".6"/><circle cx="90" cy="72" r="6" fill="#ff8fab" opacity=".6"/>';
+    if (a.trunk) {
+      out += '<path d="M40 82 Q50 96 62 90" fill="none"' + line + ' stroke-linecap="round"/>'
+        + '<path d="M60 66 Q60 96 70 104 Q80 110 86 100" fill="none" stroke="' + dark + '" stroke-width="20" stroke-linecap="round"/>'
+        + '<path d="M60 66 Q60 96 70 104 Q80 110 86 100" fill="none" stroke="' + a.fur + '" stroke-width="14" stroke-linecap="round"/>';
+    } else if (a.wide) {
+      out += '<ellipse cx="60" cy="86" rx="37" ry="22" fill="' + a.light + '"' + line + '/><circle cx="48" cy="76" r="3" fill="' + dark + '"/><circle cx="72" cy="76" r="3" fill="' + dark + '"/>'
+        + '<path d="M38 88 Q60 108 82 88" fill="none"' + line + ' stroke-linecap="round"/>';
+    } else {
+      if (!a.mask) { out += '<ellipse cx="60" cy="82" rx="23" ry="17" fill="' + a.light + '"/>'; }
+      out += '<ellipse cx="60" cy="73" rx="7" ry="4.5" fill="' + dark + '"/><path d="M60 77 v5 M43 80 Q60 100 77 80" fill="none"' + line + ' stroke-linecap="round"/>';
+    }
+    return '<svg viewBox="0 -4 120 124" aria-hidden="true">' + out + '</svg>';
+  }
+
   // ---- putting a scene together -----------------------------------------------
 
   function el(className, html, style) {
@@ -415,6 +605,79 @@
       put('ic-drop ic-cherry', cherrySvg(), 110, 356, 2800);
       put('ic-rise ic-glass', glassSvg(), 0, 0, 0);
       layer.appendChild(box);
+    },
+    crack: function (layer) {
+      var colour = pick(['#ff8fab', '#9be3c0', '#8fa8ff', '#ffe066', '#ffb37a']);
+      layer.appendChild(el('ic-crack', crackSvg()));
+      var hit = el('ic-smash');
+      hit.appendChild(el('ic-splat', splatSvg(colour)));
+      hit.appendChild(el('ic-smash-cone', '<div class="ic-smash-scoop">' + scoopSvg(colour) + '</div><div class="ic-smash-wafer">' + coneSvg() + '</div>'));
+      for (var i = 0; i < 44; i++) {
+        var angle = Math.random() * 2 * Math.PI, from = Math.random() * 105, far = 26 + Math.random() * 34;
+        hit.appendChild(el('ic-spark', '<i style="background:' + pick(BALLOONS) + ';rotate:' + Math.round(Math.random() * 180) + 'deg"></i>',
+          'left:' + Math.round(from * Math.cos(angle)) + 'px;top:' + Math.round(from * Math.sin(angle) * 0.85) + 'px;--dx:' + (far * Math.cos(angle)).toFixed(1) + 'vmin;--dy:'
+          + (far * Math.sin(angle)).toFixed(1) + 'vmin;animation-delay:' + Math.round(900 + Math.random() * 250) + 'ms'));
+      }
+      layer.appendChild(hit);
+    },
+    firebreath: function (layer, words) {
+      [['#8fa8ff', '#dfe6ff', 46, 300, 0.42], ['#ff8fab', '#ffe1e9', 62, 1500, 0.55], ['#c86bff', '#f0dcff', 8, 2500, 0.36]].forEach(function (d) {
+        layer.appendChild(el('ic-flyby', '<div class="ic-dragon ic-hover" style="transform-origin:0 0;scale:' + d[4] + '">' + dragonSvg(d[0], d[1]) + '</div>',
+          'top:' + d[2] + 'vh;animation-delay:' + d[3] + 'ms'));
+      });
+      var visit = el('ic-breath');
+      var inner = el('ic-breath-inner', '<div class="ic-dragon ic-hover">' + dragonSvg('#5cc46a', '#d9f2a5') + '</div><div class="ic-flame-words">' + fireSvg() + '<b></b></div>');
+      inner.querySelector('b').textContent = words;
+      visit.appendChild(inner);
+      layer.appendChild(visit);
+      return true;                                                // the words are in the flame
+    },
+    unicorn: function (layer, words) {
+      var box = el('ic-message ic-drawn', '<div class="ic-draw-box"><span></span><div class="ic-trail"></div><div class="ic-pen"><b>🦄</b></div></div>');
+      box.querySelector('span').textContent = words;
+      [12, 30, 50, 70, 88].forEach(function (left, n) {
+        box.firstChild.appendChild(el('ic-glint', '✨', 'left:' + left + '%;top:' + (n % 2 ? -34 : 62) + 'px;animation-delay:' + (1000 + left * 20) + 'ms'));
+      });
+      layer.appendChild(box);
+      return true;
+    },
+    rainbows: function (layer) {
+      // Where the middle of each rainbow's foot is (% of the window), how wide it is (vmin), how it is turned, and when.
+      [[50, 100, 96, 0, 0], [0, 100, 64, 45, 250], [100, 100, 64, -45, 500], [0, 0, 58, 135, 800], [100, 0, 58, -135, 1050],
+        [0, 50, 44, 90, 1350], [100, 50, 44, -90, 1550], [50, 0, 50, 180, 1800]].forEach(function (r) {
+        layer.appendChild(el('ic-rainbow', rainbowSvg(), 'left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + 'vmin;rotate:' + r[3] + 'deg;animation-delay:' + r[4] + 'ms'));
+      });
+    },
+    gingerbread: function (layer) {
+      var runner = function (i) {
+        var left = i % 2 === 1;
+        return el('ic-runner' + (left ? ' ic-run-left' : ''), '<div class="ic-jog" style="animation-delay:-' + (i * 90) + 'ms">' + gingerSvg(i % 3 !== 0) + '</div>',
+          'bottom:' + [6, 54, 2, 40, 14, 60][i] + 'px;width:' + [92, 70, 84, 66, 96, 62][i] + 'px;animation-duration:' + [2600, 3300, 2200, 3600, 2900, 3100][i]
+          + 'ms;animation-delay:' + [0, 300, 900, 1300, 1700, 600][i] + 'ms');
+      };
+      [1, 3, 5].forEach(function (i) { layer.appendChild(runner(i)); });          // these three run behind the houses
+      [14, 50, 86].forEach(function (left, n) {
+        layer.appendChild(el('ic-house', gingerHouseSvg(), 'left:' + left + '%;animation-delay:' + (n * 160) + 'ms'));
+      });
+      [0, 2, 4].forEach(function (i) { layer.appendChild(runner(i)); });
+    },
+    pinata: function (layer) {
+      layer.appendChild(el('ic-pinata', '<div class="ic-pinata-swing"><div class="ic-rope"></div><div class="ic-pinata-body">' + pinataSvg() + '</div></div>'));
+      layer.appendChild(el('ic-stick', '<div></div>'));
+      var sweets = ['🍬', '🍭', '🍫', '🍬', '🍭', '🧁', '🍩', '🍪', '🍦'];
+      for (var i = 0; i < 48; i++) {
+        layer.appendChild(el('ic-candy', '<span style="animation-delay:inherit;animation-duration:inherit">' + pick(sweets) + '</span>',
+          '--dx:' + Math.round(-50 + Math.random() * 100) + 'vw;--up:' + Math.round(2 + Math.random() * 30) + 'vh;--spin:' + Math.round(-500 + Math.random() * 1000)
+          + 'deg;font-size:' + Math.round(30 + Math.random() * 30) + 'px;animation-delay:' + Math.round(1500 + Math.random() * 180) + 'ms;animation-duration:' + Math.round(1700 + Math.random() * 1200) + 'ms'));
+      }
+    },
+    zoo: function (layer) {
+      var row = el('ic-zoo');
+      some(Object.keys(ANIMALS), 6).forEach(function (animal, n) {
+        row.appendChild(el('ic-animal', '<div class="ic-animal-hop" style="animation-delay:' + (700 + n * 130) + 'ms">' + animalSvg(animal)
+          + '<b style="animation-delay:' + (500 + n * 150) + 'ms"><i style="animation-delay:-' + (n * 90) + 'ms">👍</i></b></div>', 'animation-delay:' + (n * 150) + 'ms'));
+      });
+      layer.appendChild(row);
     }
   };
 
@@ -433,14 +696,17 @@
     layer.setAttribute('aria-hidden', 'true');
     // Scenes are drawn for a window about 760 px tall and 420 px wide; smaller ones get them smaller.
     layer.style.setProperty('--ic-scale', Math.min(1, window.innerHeight / 760, window.innerWidth / 420).toFixed(2));
+    // The dragon and its flame of words are about 900 px across.
+    layer.style.setProperty('--ic-fit', Math.min(1.5, window.innerWidth / 900).toFixed(2));
     var truck = WITH_BALLOONS.indexOf(scene) >= 0;
+    var words = pick(options.best ? BEST_MESSAGES : MESSAGES), said = false;
     if (still) {
       layer.appendChild(tower(3, function () { return { cls: '', delay: 0 }; }));
     } else {
-      if (truck || (scene !== 'balloon' && Math.random() < 0.5)) { balloons(layer, truck ? 9 : 7); }
-      build[scene](layer);
+      if (truck || (NO_BALLOONS.indexOf(scene) < 0 && Math.random() < 0.5)) { balloons(layer, truck ? 9 : 7); }
+      said = build[scene](layer, words);                          // true: the scene has shown the words itself
     }
-    layer.appendChild(el('ic-message', '<span></span>')).firstChild.textContent = pick(options.best ? BEST_MESSAGES : MESSAGES);
+    if (!said) { layer.appendChild(el('ic-message', '<span></span>')).firstChild.textContent = words; }
     document.body.appendChild(layer);
     var timers = [];
     if (!still && typeof celebrate === 'function') {
