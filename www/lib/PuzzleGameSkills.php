@@ -64,14 +64,14 @@ final class PuzzleGameSkills {
         'pz_factors' => ['title' => 'Factors and multiples', 'trick' => '"The biggest that divides both" is the greatest common factor. "The first time they match up" is the least common multiple.'],
         'pz_counting' => ['title' => 'Counting', 'trick' => 'When you make one choice and then another, multiply the numbers of choices. When the order does not matter, divide out the repeats.'],
         'pz_venn' => ['title' => 'Venn diagrams', 'trick' => 'Draw two overlapping circles and fill in the overlap first. People in both groups are counted twice if you just add the two groups.'],
+        'pz_cryptarithms' => ['title' => 'Cryptarithms', 'trick' => 'Each letter is one digit, different letters are different digits, and no number starts with 0. Start where a carry forces a digit.'],
+        'pz_remainders' => ['title' => 'Remainders', 'trick' => 'The remainder is what is left after taking out as many whole groups as you can. Things that repeat (clocks, days) only care about the remainder.'],
         'pz_divisibility' => ['title' => 'Divisibility rules', 'trick' => 'By 3 or 9: add the digits. By 4: look at the last two digits. By 6: it must pass the tests for both 2 and 3.'],
         'pz_primes' => ['title' => 'Primes', 'trick' => 'A prime has exactly two factors, 1 and itself. The primes to 50: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47.'],
-        'pz_remainders' => ['title' => 'Remainders', 'trick' => 'The remainder is what is left after taking out as many whole groups as you can. Things that repeat (clocks, days) only care about the remainder.'],
         'pz_triangular' => ['title' => 'Triangular numbers', 'trick' => '1 + 2 + 3 + … + n = n × (n + 1) ÷ 2. Handshakes among n people: n × (n − 1) ÷ 2.'],
         'pz_equations' => ['title' => 'Equations', 'trick' => 'Work backwards: undo the last thing that was done first.'],
         'pz_work' => ['title' => 'Work problems', 'trick' => 'Think about how much of the job each one does in ONE hour, add those, and see how many hours the whole job takes.'],
         'pz_puzzles' => ['title' => 'Puzzles', 'trick' => 'Read it twice. Try a small case, draw a picture, or work backwards from the end.'],
-        'pz_cryptarithms' => ['title' => 'Cryptarithms', 'trick' => 'Each letter is one digit, different letters are different digits, and no number starts with 0. Start where a carry forces a digit.'],
     ];
 
     private const NAMES = ['Ava', 'Ben', 'Cal', 'Dia', 'Eli', 'Fay', 'Gus', 'Hana', 'Ivy', 'Jack', 'Kai', 'Lena', 'Max', 'Nora', 'Omar', 'Priya', 'Quinn', 'Rosa', 'Sam', 'Tess', 'Uma', 'Vik', 'Wren', 'Zoe'];
