@@ -792,6 +792,412 @@ final class BcCalcTest extends TestCase
         return 0.5 * $this->integral(static fn(float $t): float => $r($t) ** 2, $limits[0], $limits[1]);
     }
 
+    // ---- the rest of the calculus unit ------------------------------------------------
+
+    /** A formula in θ as the site's own reader of mathematics understands it: "2√3 + 4 cos θ", "(−sin θ) sin θ + (1 + cos θ) cos θ". */
+    private function f(string $formula): callable
+    {
+        $formula = strtr($formula, ['[' => '(', ']' => ')']);
+        $this->assertNotNull(MathAnswer::value($formula, ['theta' => 0.7]), "cannot read '$formula'");
+        return static fn(float $t): float => (float)MathAnswer::value($formula, ['theta' => $t]);
+    }
+
+    private function val(string $text): float
+    {
+        $value = MathAnswer::value($text);
+        $this->assertNotNull($value, "cannot read the number '$text'");
+        return (float)$value;
+    }
+
+    /** The derivative of $f at $t, by a central difference. */
+    private function d(callable $f, float $t): float
+    {
+        return ($f($t + 1e-5) - $f($t - 1e-5)) / 2e-5;
+    }
+
+    /** x and y along r = $r(θ). @return array{0:callable,1:callable} */
+    private function xy(callable $r): array
+    {
+        return [static fn(float $t): float => $r($t) * cos($t), static fn(float $t): float => $r($t) * sin($t)];
+    }
+
+    /** One number: typed, or the one of five choices that comes to $truth. */
+    private function valueIs(array $p, float $truth, float $within = 1e-6): void
+    {
+        if ($this->isTyped($p)) {
+            $this->assertEqualsWithDelta($truth, $this->val($p['show']), $within, $p['prompt']);
+            $this->typedValue($p, $this->val($p['show']));
+            return;
+        }
+        $this->onlyTheMarkedOne($p, fn(string $c): bool => abs($this->val($c) - $truth) < $within);
+    }
+
+    /** A list of angles: typed, or the one of five choices that lists exactly these ticks. @param int[] $ticks */
+    private function anglesAre(array $p, array $ticks): void
+    {
+        sort($ticks);
+        $this->assertNotSame([], $ticks, $p['prompt']);
+        if ($this->isTyped($p)) {
+            $this->typedAngles($p, array_map(static fn(int $t): float => $t * M_PI / 360, $ticks));
+            return;
+        }
+        $this->onlyTheMarkedOne($p, fn(string $c): bool => $this->listed($c) === $ticks);
+    }
+
+    /** "½ ∫ from π/6 to 5π/6 of [(3 sin θ)² − (1 + sin θ)²] dθ": what it comes to. */
+    private function integralOffered(string $c): float
+    {
+        $this->assertSame(1, preg_match('/^(½ |2 )?∫ from (\S+) to (\S+) of (.+) dθ$/u', $c, $i), "cannot read '$c'");
+        return ['' => 1, '½ ' => 0.5, '2 ' => 2][$i[1]] * $this->integral($this->f($i[4]), $this->number($i[2]), $this->number($i[3]));
+    }
+
+    /** How far the region inside r = $r(θ) reaches along the ray at θ (a negative r is drawn on the ray opposite). */
+    private function reach(callable $r): callable
+    {
+        return static fn(float $t): float => max($r($t), -$r($t + M_PI), 0.0);
+    }
+
+    public function testDerivativesAndTangentLinesAgreeWithDifferenceQuotients(): void
+    {
+        $angles = [0.3, 1.1, 2.9, 4.4];
+        $kinds = $this->each('polar_dr', function (array $p, array $l) use ($angles): void {
+            if (preg_match('/^What is dr\/dθ for r = (.+)\?$/u', $l[0], $m) === 1) {
+                $r = $this->f($m[1]);
+                $this->onlyTheMarkedOne($p, function (string $c) use ($r, $angles): bool {
+                    $offered = $this->f($c);
+                    return array_filter($angles, fn(float $t): bool => abs($offered($t) - $this->d($r, $t)) > 1e-6) === [];
+                });
+                return;
+            }
+            $this->assertSame(1, preg_match('/^For r = (.+), what is dr\/dθ at θ = (.+)\?$/u', $l[0], $m), $l[0]);
+            $this->valueIs($p, $this->d($this->f($m[1]), $this->number($m[2])));
+        });
+        $this->assertEqualsCanonicalizing(['formula', 'value', 'value typed'], $kinds);
+
+        $kinds = $this->each('polar_dxdy', function (array $p, array $l) use ($angles): void {
+            if (preg_match('/^For a polar curve r = f\(θ\), with r′ = dr\/dθ, which is d([xy])\/dθ\?$/u', $l[0], $m) === 1) {
+                $r = static fn(float $t): float => 2 + sin($t);
+                $t = 0.7;
+                $truth = $this->d($this->xy($r)[$m[1] === 'x' ? 0 : 1], $t);
+                $this->onlyTheMarkedOne($p, function (string $c) use ($r, $t, $truth): bool {
+                    $e = strtr($c, ['r′' => '$d', 'sin θ' => '*sin($t)', 'cos θ' => '*cos($t)', '−' => '-']);
+                    $e = (string)preg_replace('/(?<![$a-z])r/', '$r', $e);
+                    return abs(eval('$d = ' . cos($t) . '; $r = ' . $r($t) . '; $t = ' . $t . '; return ' . $e . ';') - $truth) < 1e-6;
+                });
+                return;
+            }
+            if (preg_match('/^For r = (.+), which is ([xy]) as a function of θ\?$/u', $l[0], $m) === 1) {
+                $truth = $this->xy($this->f($m[1]))[$m[2] === 'x' ? 0 : 1];
+                $this->onlyTheMarkedOne($p, function (string $c) use ($truth, $angles): bool {
+                    $offered = $this->f($c);
+                    return array_filter($angles, static fn(float $t): bool => abs($offered($t) - $truth($t)) > 1e-9) === [];
+                });
+                return;
+            }
+            if (preg_match('/^For r = (.+), which is d([xy])\/dθ\? \(Use/u', $l[0], $m) === 1) {
+                $part = $this->xy($this->f($m[1]))[$m[2] === 'x' ? 0 : 1];
+                $this->onlyTheMarkedOne($p, function (string $c) use ($part, $angles): bool {
+                    $offered = $this->f($c);
+                    return array_filter($angles, fn(float $t): bool => abs($offered($t) - $this->d($part, $t)) > 1e-6) === [];
+                });
+                return;
+            }
+            $this->assertSame(1, preg_match('/^For r = (.+), what is d([xy])\/dθ at θ = (.+)\?$/u', $l[0], $m), $l[0]);
+            $this->valueIs($p, $this->d($this->xy($this->f($m[1]))[$m[2] === 'x' ? 0 : 1], $this->number($m[3])));
+        });
+        $this->assertEqualsCanonicalizing(['formula x', 'formula y', 'xy', 'product rule', 'value x', 'value y', 'value x typed', 'value y typed'], $kinds);
+
+        $kinds = $this->each('polar_tangent', function (array $p, array $l): void {
+            $this->assertSame(1, preg_match('/r = (.+) at θ = ([^?.]+)[?.]/u', $l[0], $m), $l[0]);
+            [$x, $y] = $this->xy($this->f($m[1]));
+            $t = $this->number($m[2]);
+            [$x0, $y0, $dx, $dy] = [$x($t), $y($t), $this->d($x, $t), $this->d($y, $t)];
+            $this->assertGreaterThan(1e-6, hypot($x0, $y0), 'not at the pole: ' . $l[0]);
+            $this->assertGreaterThan(1e-6, hypot($dx, $dy), 'the curve is moving there: ' . $l[0]);
+            if (str_starts_with($l[0], 'Where is the curve')) {
+                $this->onlyTheMarkedOne($p, function (string $c) use ($x0, $y0): bool {
+                    $this->assertSame(1, preg_match('/^\((.+), (.+)\)$/u', $c, $at), $c);
+                    return abs($this->val($at[1]) - $x0) < 1e-6 && abs($this->val($at[2]) - $y0) < 1e-6;
+                });
+                return;
+            }
+            $vertical = abs($dx) < 1e-6;
+            // Whether a line, as "y = ..." or "x = ...", is the tangent: through the point, and in the direction of travel.
+            $isTangent = function (string $line) use ($x0, $y0, $dx, $dy, $vertical): bool {
+                $this->assertSame(1, preg_match('/^([xy]) = (.+)$/u', $line, $e), "cannot read the line '$line'");
+                if ($e[1] === 'x') {
+                    return $vertical && abs($this->val($e[2]) - $x0) < 1e-6;
+                }
+                $at = static fn(float $x): float => (float)MathAnswer::value($e[2], ['x' => $x]);
+                return !$vertical && abs($at($x0) - $y0) < 1e-6 && abs(($at($x0 + 1) - $at($x0)) - $dy / $dx) < 1e-5 && abs(($at($x0 + 3) - $at($x0)) - 3 * $dy / $dx) < 1e-5;
+            };
+            if ($this->isTyped($p)) {
+                $this->assertTrue($isTangent($p['show']), $l[0] . ' -> ' . $p['show']);
+                $n = static fn(float $v): string => sprintf('(%.10f)', $v);
+                if ($vertical) {
+                    $this->typedIs($p, 'x = ' . $n($x0), ['x = ' . $n($x0 + 0.5), 'y = ' . $n($x0), 'x = ' . $n(-$x0 - 1), 'r = ' . $n($x0)]);
+                } else {
+                    $slope = $dy / $dx;
+                    $this->typedIs($p, 'y - ' . $n($y0) . ' = ' . $n($slope) . '(x - ' . $n($x0) . ')',
+                        ['y = ' . $n($slope) . 'x + ' . $n($y0 - $slope * $x0 + 0.5), 'y = ' . $n($slope + 0.3) . 'x + ' . $n($y0 - ($slope + 0.3) * $x0), 'x = ' . $n($x0), 'y = ' . $n($y0 + 1)]);
+                }
+                return;
+            }
+            $this->onlyTheMarkedOne($p, $isTangent);
+        });
+        $this->assertEqualsCanonicalizing(['point', 'line', 'horizontal', 'vertical', 'line typed', 'horizontal typed', 'vertical typed'], $kinds);
+    }
+
+    public function testHorizontalAndVerticalTangentsAreFoundByLookingAtEveryAngle(): void
+    {
+        $kinds = $this->each('polar_flat', function (array $p, array $l): void {
+            if (preg_match('/^To find where a polar curve has a (horizontal|vertical) tangent line/u', $l[0], $m) === 1) {
+                $this->assertSame($m[1] === 'horizontal' ? 'dy/dθ = 0, at angles where dx/dθ ≠ 0' : 'dx/dθ = 0, at angles where dy/dθ ≠ 0', $this->marked($p));
+                $this->assertCount(5, array_unique($p['choices']));
+                return;
+            }
+            $this->assertSame(1, preg_match('/r = (.+?)(?:,| have)/u', $l[0], $m), $l[0]);
+            [$x, $y] = $this->xy($this->f($m[1]));
+            $horizontal = str_contains($l[0], 'horizontal') || str_contains($l[0], 'dy/dθ = 0');
+            [$zero, $other] = $horizontal ? [$y, $x] : [$x, $y];
+            // No zero of the derivative falls between two half-degrees: it changes sign only across one.
+            $before = $this->d($zero, 0.5 * M_PI / 3600);
+            for ($j = 1; $j < 7200; $j++) {
+                $now = $this->d($zero, ($j + 0.5) * M_PI / 3600);
+                $this->assertTrue($before * $now > 0 || $j % 10 === 0, $l[0] . ': a zero that is no special angle, near ' . $j / 10 . ' ticks');
+                $before = $now;
+            }
+            $zeros = [];
+            $tangent = [];
+            for ($i = 0; $i < self::TURN; $i++) {
+                $t = $i * M_PI / 360;
+                if (abs($this->d($zero, $t)) < 1e-6) {
+                    $zeros[] = $i;
+                    // Where both derivatives are 0, the tangent is what the slope tends to.
+                    if (abs($this->d($other, $t)) > 1e-6 || abs($this->d($zero, $t + 1e-3)) < 0.05 * abs($this->d($other, $t + 1e-3))) {
+                        $tangent[] = $i;
+                    }
+                }
+            }
+            if (str_contains($l[0], '= 0?')) {
+                $this->anglesAre($p, $zeros);
+            } elseif (str_starts_with($l[0], 'For how many')) {
+                $this->assertSame((string)count($tangent), $p['answer'], $l[0]);
+            } else {
+                $this->anglesAre($p, $tangent);
+            }
+        });
+        foreach (['which equation horizontal', 'which equation vertical', 'derivative zero', 'horizontal', 'vertical', 'horizontal cusp', 'vertical cusp', 'count horizontal', 'count vertical', 'horizontal typed', 'vertical typed'] as $kind) {
+            $this->assertContains($kind, $kinds);
+        }
+    }
+
+    /** "(0, π/2), (π, 3π/2) and (7π/4, 2π)": which of the 720 half-degree steps of a turn (each named by its middle) lie in them. @return bool[] */
+    private function inIntervals(string $text): array
+    {
+        $this->assertGreaterThanOrEqual(1, preg_match_all('/\(([^,()]+), ([^,()]+)\)/u', $text, $all, PREG_SET_ORDER), "cannot read '$text'");
+        $in = array_fill(0, self::TURN, false);
+        foreach ($all as $m) {
+            for ($i = $this->tickOf($this->number($m[1])); $i < $this->tickOf($this->number($m[2])); $i++) {
+                $in[$i] = true;
+            }
+        }
+        return $in;
+    }
+
+    private function tickOf(float $radians): int
+    {
+        $this->assertEqualsWithDelta(round($radians * 360 / M_PI), $radians * 360 / M_PI, 1e-6);
+        return (int)round($radians * 360 / M_PI);
+    }
+
+    /** Of the intervals offered, only the marked ones are exactly where the distance from the pole to r = $r(θ) is growing. */
+    private function growingOnlyWhereMarked(array $p, callable $r): void
+    {
+        $distance = static fn(float $t): float => abs($r($t));
+        $truth = [];
+        for ($i = 0; $i < self::TURN; $i++) {
+            $truth[] = $this->d($distance, ($i + 0.5) * M_PI / 360) > 0;
+        }
+        $this->onlyTheMarkedOne($p, fn(string $c): bool => $this->inIntervals($c) === $truth);
+    }
+
+    public function testDistanceFromThePoleAndParticleMotion(): void
+    {
+        $kinds = $this->each('polar_distance', function (array $p, array $l): void {
+            $this->assertSame(1, preg_match('/r = (.+?)(?: reaches| farthest| is farthest| increasing)/u', $l[0], $m), $l[0]);
+            $r = $this->f($m[1]);
+            $most = max(array_map(static fn(int $i): float => abs($r($i * M_PI / 3600)), range(0, 7199)));
+            $where = array_values(array_filter(range(0, self::TURN - 1), static fn(int $i): bool => abs(abs($r($i * M_PI / 360)) - $most) < 1e-9));
+            if (str_starts_with($l[0], 'What is the greatest distance')) {
+                $this->assertEqualsWithDelta($most, (float)$p['answer'], 1e-9, $l[0]);
+            } elseif (str_starts_with($l[0], 'At which values')) {
+                $this->anglesAre($p, $where);
+            } elseif (str_starts_with($l[0], 'Which point')) {
+                $this->onlyTheMarkedOne($p, function (string $c) use ($r, $where): bool {
+                    $this->assertSame(1, preg_match('/^\((.+), (.+)\)$/u', $c, $at), $c);
+                    foreach ($where as $i) {
+                        $t = $i * M_PI / 360;
+                        if (hypot($r($t) * cos($t) - $this->val($at[1]), $r($t) * sin($t) - $this->val($at[2])) < 1e-6) {
+                            return true;
+                        }
+                    }
+                    return false;
+                });
+            } else {
+                $this->assertStringStartsWith('On which intervals of θ in (0, 2π) is the distance from the pole', $l[0]);
+                $this->growingOnlyWhereMarked($p, $r);
+            }
+        });
+        $this->assertEqualsCanonicalizing(['greatest', 'farthest', 'farthest typed', 'farthest point', 'increasing'], $kinds);
+
+        $signs = ['r > 0 and dr/dθ > 0, so it is moving away from the pole', 'r > 0 and dr/dθ < 0, so it is moving toward the pole',
+                  'r < 0 and dr/dθ < 0, so it is moving away from the pole', 'r < 0 and dr/dθ > 0, so it is moving toward the pole', 'dr/dθ = 0, so it is doing neither just then'];
+        $kinds = $this->each('polar_motion', function (array $p, array $l) use ($signs): void {
+            if (preg_match('/When is it moving (AWAY FROM|TOWARD) the pole\?$/u', $l[0], $m) === 1) {
+                $this->assertSame($m[1] === 'TOWARD' ? 'When r and dr/dθ have opposite signs' : 'When r and dr/dθ have the same sign', $this->marked($p));
+                $this->assertCount(5, array_unique($p['choices']));
+                return;
+            }
+            $this->assertSame(1, preg_match('/^A particle moves along r = (.+) so that θ = t\.$/u', $l[0], $m), $l[0]);
+            $r = $this->f($m[1]);
+            if (str_contains($l[1], 'on which intervals')) {
+                $this->growingOnlyWhereMarked($p, $r);
+                return;
+            }
+            $this->assertSame(1, preg_match('/^At θ = ([^,]+), /u', $l[1], $at), $l[1]);
+            $t = $this->number($at[1]);
+            [$r0, $dr0] = [$r($t), $this->d($r, $t)];
+            if (str_contains($l[1], 'which way is it moving')) {
+                [$x, $y] = $this->xy($r);
+                [$dx, $dy] = [$this->d($x, $t), $this->d($y, $t)];
+                $this->assertGreaterThan(1e-6, min(abs($dx), abs($dy)), $l[0] . ' ' . $l[1]);
+                $this->assertSame(($dx < 0 ? 'Left' : 'Right') . ' and ' . ($dy > 0 ? 'up' : 'down'), $this->marked($p), $l[0] . ' ' . $l[1]);
+                $this->assertSame(['Left and up', 'Left and down', 'Right and up', 'Right and down', 'It is not moving'], $p['choices']);
+            } elseif (str_contains($l[1], 'at what rate')) {
+                $this->assertGreaterThan(1e-6, abs($r0));
+                $this->valueIs($p, $this->d(static fn(float $u): float => abs($r($u)), $t));
+            } else {
+                $this->assertGreaterThan(1e-6, abs($r0));
+                $this->assertSame($signs, $p['choices']);
+                $this->assertSame($signs[abs($dr0) < 1e-6 ? 4 : ($r0 > 0 ? ($dr0 > 0 ? 0 : 1) : ($dr0 < 0 ? 2 : 3))], $this->marked($p), $l[0] . ' ' . $l[1]);
+            }
+        });
+        foreach (['rule away', 'rule toward', 'away intervals', 'direction', 'rate', 'rate typed', 'signs 0', 'signs 1', 'signs 2', 'signs 3', 'signs 4'] as $kind) {
+            $this->assertContains($kind, $kinds);
+        }
+    }
+
+    public function testPetalsLoopsAndRegionsBetweenCurvesAgreeWithNumericIntegrals(): void
+    {
+        $kinds = $this->each('polar_petal', function (array $p, array $l): void {
+            $this->assertSame(1, preg_match('/the rose r = (.+)\?$/u', $l[0], $m), $l[0]);
+            $r = $this->f($m[1]);
+            if (str_starts_with($l[0], 'Which values of θ trace exactly one whole petal')) {
+                $this->onlyTheMarkedOne($p, function (string $c) use ($r): bool {
+                    $this->assertSame(1, preg_match('/^(.+) ≤ θ ≤ (.+)$/u', $c, $e), $c);
+                    [$lo, $hi] = [$this->number($e[1]), $this->number($e[2])];
+                    if (abs($r($lo)) > 1e-9 || abs($r($hi)) > 1e-9) {
+                        return false;       // a petal starts and ends at the pole
+                    }
+                    for ($j = 1; $j < 1000; $j++) {
+                        if ($r($lo + ($hi - $lo) * $j / 1000) * $r(($lo + $hi) / 2) <= 1e-12) {
+                            return false;   // and does not pass through it on the way
+                        }
+                    }
+                    return true;
+                });
+                return;
+            }
+            $zeros = array_values(array_filter(range(0, self::TURN), static fn(int $i): bool => abs($r($i * M_PI / 360)) < 1e-9));
+            $petal = 0.5 * $this->integral(static fn(float $t): float => $r($t) ** 2, $zeros[0] * M_PI / 360, $zeros[1] * M_PI / 360);
+            if (str_starts_with($l[0], 'Which integral')) {
+                $this->onlyTheMarkedOne($p, fn(string $c): bool => abs($this->integralOffered($c) - $petal) < 1e-6);
+            } elseif (str_starts_with($l[0], 'What is the total area')) {
+                $reach = $this->reach($r);
+                $this->valueIs($p, 0.5 * $this->integral(static fn(float $t): float => $reach($t) ** 2, 0, 2 * M_PI, 36000), 1e-5);
+            } else {
+                $this->assertStringStartsWith('What is the area of one petal', $l[0]);
+                $this->valueIs($p, $petal);
+            }
+        });
+        foreach (['petal limits sin', 'petal limits cos', 'set up', 'one petal', 'one petal typed', 'whole rose odd', 'whole rose even'] as $kind) {
+            $this->assertContains($kind, $kinds);
+        }
+
+        $kinds = $this->each('polar_loop', function (array $p, array $l): void {
+            $this->assertSame(1, preg_match('/limaçon r = (.+?)(?: has| but|\?)/u', $l[0], $m), $l[0]);
+            $r = $this->f($m[1]);
+            $zeros = array_values(array_filter(range(0, self::TURN - 1), static fn(int $i): bool => abs($r($i * M_PI / 360)) < 1e-9));
+            $this->assertCount(2, $zeros, $l[0]);
+            // The inner loop is drawn while r is negative, the outer while it is positive.
+            $inner = 0.5 * $this->integral(static fn(float $t): float => min($r($t), 0.0) ** 2, 0, 2 * M_PI, 36000);
+            $outer = 0.5 * $this->integral(static fn(float $t): float => max($r($t), 0.0) ** 2, 0, 2 * M_PI, 36000);
+            $this->assertGreaterThan(0.01, $inner);
+            if (str_contains($l[0], 'pass through the pole')) {
+                $this->anglesAre($p, $zeros);
+            } elseif (str_starts_with($l[0], 'Which integral gives the area of the inner loop')) {
+                $this->onlyTheMarkedOne($p, fn(string $c): bool => abs($this->integralOffered($c) - $inner) < 1e-5);
+            } elseif (str_contains($l[0], 'but outside its inner loop')) {
+                $this->valueIs($p, $outer - $inner, 1e-5);
+            } elseif (str_contains($l[0], 'enclosed by the outer loop')) {
+                $this->valueIs($p, $outer, 1e-5);
+            } else {
+                $this->assertStringStartsWith('What is the area of the inner loop', $l[0]);
+                $this->valueIs($p, $inner, 1e-5);
+            }
+        });
+        foreach (['zeros', 'zeros typed', 'set up', 'inner loop', 'inner loop typed', 'outer loop', 'between loops'] as $kind) {
+            $this->assertContains($kind, $kinds);
+        }
+
+        // The region "inside r = A and outside r = B" or "inside both", measured ray by ray from how far each curve reaches.
+        $region = function (string $line): array {
+            $this->assertSame(1, preg_match('/inside (both )?r = (.+?) and (outside )?r = (.+?)(?:, for θ from (\S+) to ([^\s?]+))?[?,]/u', $line, $m), $line);
+            $this->assertTrue(($m[1] === 'both ') !== (($m[3] ?? '') === 'outside '), $line);
+            [$A, $B] = [$this->f($m[2]), $this->f($m[4])];
+            [$a, $b] = [$this->reach($A), $this->reach($B)];
+            [$from, $to] = ($m[5] ?? '') !== '' ? [$this->number($m[5]), $this->number($m[6])] : [0.0, 2 * M_PI];
+            $area = $m[1] === 'both '
+                ? 0.5 * $this->integral(static fn(float $t): float => min($a($t), $b($t)) ** 2, $from, $to, 72000)
+                : 0.5 * $this->integral(static fn(float $t): float => max(0.0, $a($t) ** 2 - $b($t) ** 2), $from, $to, 72000);
+            return [$area, $A, $B];
+        };
+
+        $kinds = $this->each('polar_between', function (array $p, array $l) use ($region): void {
+            if (str_starts_with($l[0], 'An outer polar curve')) {
+                $this->assertSame('½ ∫ (R² − r²) dθ', $this->marked($p));
+                $this->assertCount(5, array_unique($p['choices']));
+                return;
+            }
+            [$area, $A, $B] = $region($l[0]);
+            for ($i = 0; $i < 720; $i++) {
+                $this->assertGreaterThanOrEqual(-1e-9, abs($A($i * M_PI / 360)) - abs($B($i * M_PI / 360)), 'the curves do not cross: ' . $l[0]);
+            }
+            if (str_starts_with($l[0], 'Which integral')) {
+                $this->onlyTheMarkedOne($p, fn(string $c): bool => abs($this->integralOffered($c) - $area) < 1e-5);
+            } else {
+                $this->valueIs($p, $area, 1e-5);
+            }
+        });
+        $this->assertEqualsCanonicalizing(['formula', 'set up', 'value', 'value typed'], $kinds);
+
+        $kinds = $this->each('polar_cross', function (array $p, array $l) use ($region): void {
+            [$area, $A, $B] = $region($l[0]);
+            $this->assertGreaterThan(0.01, $area);
+            if (str_starts_with($l[0], 'To find the region')) {
+                $this->anglesAre($p, array_values(array_filter(range(0, self::TURN - 1), static fn(int $i): bool => abs($A($i * M_PI / 360) - $B($i * M_PI / 360)) < 1e-9)));
+            } elseif (str_starts_with($l[0], 'Which integral')) {
+                $this->onlyTheMarkedOne($p, fn(string $c): bool => abs($this->integralOffered($c) - $area) < 1e-4);
+            } else {
+                $this->valueIs($p, $area, 1e-4);
+            }
+        });
+        foreach (['cross', 'cross typed', 'set up', 'outside', 'outside typed', 'inside both', 'inside both typed'] as $kind) {
+            $this->assertContains($kind, $kinds);
+        }
+    }
+
     // ---- who gets it, and the pages -----------------------------------------------------
 
     public function testATwelfthGraderIsOfferedTheReviewAndEveryLevelIsOpen(): void
@@ -802,7 +1208,7 @@ final class BcCalcTest extends TestCase
         $this->assertSame(['amc', 'g6'], PuzzleGameManagement::curriculaFor($user($this->dean)));
 
         $this->assertSame(BcCalcPuzzles::levels(), PuzzleGameSkills::levels('bc'));
-        $this->assertCount(18, BcCalcPuzzles::SKILLS);
+        $this->assertCount(28, BcCalcPuzzles::SKILLS);
         $this->assertSame(array_keys(BcCalcPuzzles::SKILLS), array_keys(BcCalcPuzzles::LESSONS), 'a lesson for every level, in the same order');
         foreach (BcCalcPuzzles::SKILLS as $key => $skill) {
             $this->assertSame('bc', PuzzleGameSkills::curriculumOf($key));
@@ -820,7 +1226,7 @@ final class BcCalcTest extends TestCase
 
         $map = PuzzleGameUI::gameHtml('/eve', $this->eve->id, 0, 'bc');
         $this->assertStringContainsString('<b>Ad Hoc BC Calculus Review.</b>', $map);
-        $this->assertStringContainsString('18 levels', $map);
+        $this->assertStringContainsString('28 levels', $map);
         $this->assertStringNotContainsString('Not open yet', $map);
         $this->assertStringContainsString('href="/eve/puzzle-game/?set=bc">Ad Hoc BC Calculus Review</a>', PuzzleGameUI::gameHtml('/eve', $this->eve->id));
         $this->assertStringContainsString('Unit 1: Solving trig equations', $map);
