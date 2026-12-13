@@ -436,7 +436,7 @@ final class FirstGradePuzzlesTest extends TestCase
         $this->assertStringContainsString('data-penalty="60" data-goal="5">', $other);
         $this->assertStringContainsString('pencil and paper', $other);
         $this->assertStringNotContainsString('data-pg-speak', $other);
-        $this->assertStringContainsString('every wrong answer adds 1 minute', PuzzleGameUI::gameHtml('/dean', $this->dean->id));
+        $this->assertStringContainsString('The first wrong answer at a puzzle adds 20 seconds, and each one after it 1 minute.', PuzzleGameUI::gameHtml('/dean', $this->dean->id));
 
         $result = ['skills' => 'p1_pattern_shapes', 'time_ms' => 40000, 'elapsed_ms' => 40000, 'wrong' => 2, 'guest' => false, 'saved' => true,
                    'round_id' => 1, 'is_best' => true, 'previous_best_ms' => null, 'place' => 1, 'trophies' => []];

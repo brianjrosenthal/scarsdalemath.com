@@ -13,9 +13,12 @@ Puzzles and Cryptarithms, draw from banks written out in the code.
 ## The rules of a level
 
 - Solve 5 puzzles (`PuzzleGameSkills::ROUND_GOAL`) against the clock; 3 (`HARD_ROUND_GOAL`) on the levels of the AMC curriculum's Stages 4 and 5, where one problem can take minutes. Ask `PuzzleGameSkills::goalFor($skill)`.
-- 3 tries at each puzzle (`TRIES`). Every wrong answer adds 1 minute
-  (`PuzzleGameManagement::WRONG_PENALTY_MS`), also when the puzzle is then
-  solved.
+- 3 tries at each puzzle (`TRIES`). The first wrong answer at a puzzle adds
+  20 seconds (`PuzzleGameManagement::FIRST_MISS_PENALTY_MS`) and each one
+  after it 1 minute (`WRONG_PENALTY_MS`), also when the puzzle is then
+  solved. A puzzle with one try (five choices) so costs 20 seconds. The round
+  keeps the sum (`penalty_ms`); a curriculum with a smaller penalty of its own
+  (third grade: 15 seconds) charges that every time.
 - After the third wrong answer the answer is shown and a different puzzle
   takes its place: it is always five right answers that finish a level.
 - Something typed that is not a number costs nothing.

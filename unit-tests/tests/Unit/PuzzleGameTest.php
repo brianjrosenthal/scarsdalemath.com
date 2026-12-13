@@ -288,28 +288,29 @@ final class PuzzleGameTest extends TestCase
         $first = $round['prompt'];
 
         // Something that is not a number costs nothing.
-        $this->assertSame(['status' => 'unread', 'right' => 0, 'wrong' => 0], PuzzleGameManagement::answer($this->eve, $round['token'], 'no idea', $store, 1005.0));
+        $this->assertSame(['status' => 'unread', 'right' => 0, 'wrong' => 0, 'penalty_ms' => 0], PuzzleGameManagement::answer($this->eve, $round['token'], 'no idea', $store, 1005.0));
 
-        // Two wrong answers: the same puzzle, fewer tries, and never the answer.
+        // Two wrong answers: the same puzzle, fewer tries, and never the answer. The first costs 20 seconds, the next a minute.
         $reply = PuzzleGameManagement::answer($this->eve, $round['token'], self::WRONG, $store, 1010.0);
-        $this->assertSame(['status' => 'wrong', 'tries_left' => 2, 'right' => 0, 'wrong' => 1], $reply);
+        $this->assertSame(['status' => 'wrong', 'tries_left' => 2, 'added_ms' => 20000, 'right' => 0, 'wrong' => 1, 'penalty_ms' => 20000], $reply);
         $reply = PuzzleGameManagement::answer($this->eve, $round['token'], self::WRONG, $store, 1020.0);
-        $this->assertSame(['status' => 'wrong', 'tries_left' => 1, 'right' => 0, 'wrong' => 2], $reply);
+        $this->assertSame(['status' => 'wrong', 'tries_left' => 1, 'added_ms' => 60000, 'right' => 0, 'wrong' => 2, 'penalty_ms' => 80000], $reply);
         $this->assertSame($first, $store['puzzle_game_round']['puzzle']['prompt']);
 
         // The third: the answer is shown, and another puzzle takes its place. Nothing has been solved.
         $shown = $this->rightAnswer($store);
         $reply = PuzzleGameManagement::answer($this->eve, $round['token'], self::WRONG, $store, 1030.0);
-        $this->assertSame(['status', 'answer', 'prompt', 'tries', 'right', 'wrong'], array_keys($reply));
-        $this->assertSame(['out', $shown, 0, 3], [$reply['status'], $reply['answer'], $reply['right'], $reply['wrong']]);
+        $this->assertSame(['status', 'answer', 'added_ms', 'prompt', 'tries', 'right', 'wrong', 'penalty_ms'], array_keys($reply));
+        $this->assertSame(['out', $shown, 0, 3, 60000, 140000], [$reply['status'], $reply['answer'], $reply['right'], $reply['wrong'], $reply['added_ms'], $reply['penalty_ms']]);
         $this->assertNotSame($first, $reply['prompt']);
         $this->assertSame($reply['prompt'], $store['puzzle_game_round']['puzzle']['prompt']);
 
         // Right on the second try at the next one: the try count starts again for each puzzle.
         PuzzleGameManagement::answer($this->eve, $round['token'], self::WRONG, $store, 1040.0);
         $reply = PuzzleGameManagement::answer($this->eve, $round['token'], $this->rightAnswer($store), $store, 1050.0);
-        $this->assertSame(['status', 'prompt', 'tries', 'right', 'wrong'], array_keys($reply));
-        $this->assertSame(['right', 1, 4], [$reply['status'], $reply['right'], $reply['wrong']]);
+        $this->assertSame(['status', 'prompt', 'tries', 'right', 'wrong', 'penalty_ms'], array_keys($reply));
+        // (the first miss at the new puzzle is 20 seconds again)
+        $this->assertSame(['right', 1, 4, 160000], [$reply['status'], $reply['right'], $reply['wrong'], $reply['penalty_ms']]);
         $this->assertSame(2, PuzzleGameManagement::answer($this->eve, $round['token'], self::WRONG, $store, 1055.0)['tries_left']);
 
         // Somebody else, or a made-up token, cannot answer it.
@@ -322,19 +323,20 @@ final class PuzzleGameTest extends TestCase
             }
         }
 
-        // Four more right answers finish it: five solved in all, five wrong answers, 100 seconds on the clock.
+        // Four more right answers finish it: five solved in all, five wrong answers (three first misses at 20 seconds, two
+        // more at a minute), 100 seconds on the clock.
         for ($i = 2; $i <= 4; $i++) {
             $this->assertSame($i, PuzzleGameManagement::answer($this->eve, $round['token'], $this->rightAnswer($store), $store, 1060.0)['right']);
         }
         $reply = PuzzleGameManagement::answer($this->eve, $round['token'], $this->rightAnswer($store), $store, 1100.0);
         $this->assertSame('done', $reply['status']);
         $result = $reply['result'];
-        $this->assertSame([$levels[0], 100000 + 5 * 60000, 100000, 5, true, true, 1], [
-            $result['skills'], $result['time_ms'], $result['elapsed_ms'], $result['wrong'], $result['saved'], $result['is_best'], $result['place'],
+        $this->assertSame([$levels[0], 100000 + 3 * 20000 + 2 * 60000, 100000, 5, 180000, true, true, 1], [
+            $result['skills'], $result['time_ms'], $result['elapsed_ms'], $result['wrong'], $result['penalty_ms'], $result['saved'], $result['is_best'], $result['place'],
         ]);
         $this->assertArrayNotHasKey('puzzle_game_round', $store);
         $row = pdo()->query('SELECT skills, skill_count, is_all, time_ms, wrong_count FROM lightning_rounds')->fetch();
-        $this->assertSame([$levels[0], 1, 0, 400000, 5], [$row['skills'], (int)$row['skill_count'], (int)$row['is_all'], (int)$row['time_ms'], (int)$row['wrong_count']]);
+        $this->assertSame([$levels[0], 1, 0, 280000, 5], [$row['skills'], (int)$row['skill_count'], (int)$row['is_all'], (int)$row['time_ms'], (int)$row['wrong_count']]);
         $this->assertSame(['pzgame_first'], array_column($result['trophies'], 'key'));
 
         // A puzzle is not handed out twice in a round.
@@ -420,7 +422,7 @@ final class PuzzleGameTest extends TestCase
         $this->assertStringContainsString('<h1>Puzzle Game</h1>', $map);
         $this->assertStringContainsString('Level 1 of 22', $map);
         $this->assertStringContainsString('href="/eve/puzzle-game/?level=1">Start</a>', $map);
-        $this->assertStringContainsString('every wrong answer adds 1 minute', $map);
+        $this->assertStringContainsString('The first wrong answer at a puzzle adds 20 seconds, and each one after it 1 minute.', $map);
         $this->assertSame(21, substr_count($map, 'Not open yet'));
         $this->assertStringContainsString('It opens when you have finished level 1', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 5));
         $this->assertStringContainsString('There is no level 23', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 23));

@@ -120,7 +120,9 @@ final class PuzzleGameUI {
 
     /** "1 minute", "20 seconds". */
     private static function span(int $ms): string {
-        return $ms % 60000 === 0 ? intdiv($ms, 60000) . (intdiv($ms, 60000) === 1 ? ' minute' : ' minutes') : intdiv($ms, 1000) . ' seconds';
+        $minutes = intdiv($ms, 60000);
+        $seconds = intdiv($ms % 60000, 1000);
+        return implode(' ', array_filter([$minutes > 0 ? $minutes . ($minutes === 1 ? ' minute' : ' minutes') : '', $seconds > 0 || $minutes === 0 ? $seconds . ' seconds' : '']));
     }
 
     /** What wrong answers cost in a curriculum, as a sentence; '' when they cost nothing. $oneTry: a puzzle answered by choosing, which gets one try. */
@@ -309,7 +311,7 @@ final class PuzzleGameUI {
                     ? 'No wrong answers!'
                     : ($penalty > 0
                         ? 'That includes ' . ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ': +'
-                            . ($added % 60000 === 0 ? self::span($added) : LightningUI::timeLabel($added)) . '.'
+                            . self::span($added) . '.'
                         : ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ' on the way.')) . '</p>';
         $guest = !empty($result['guest']);
         $nextOpen = false;
