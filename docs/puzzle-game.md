@@ -241,14 +241,34 @@ where things are drawn (which mark the dot or the water line sits on).
 `bc` ("Ad Hoc BC Calculus Review", `www/lib/BcCalcPuzzles.php`, keys start
 `bc_`): review sets for a BC Calculus class, a unit at a time. It is offered
 to 12th grade beside AMC 8–10 (`ALSO_FOR_GRADE`); every level is open. So
-far 18 levels in three units (`UNITS`): solving trig equations (special
+far 28 levels in three units (`UNITS`): solving trig equations (special
 angles, negative values, the general solution with k, tangent's period,
 multiple angles, counting solutions, equations that factor, inverse
 functions), polar coordinates (to and from rectangular, other names for a
 point, converting equations, families of curves and counting a rose's
 petals, limaçons and cardioids, where curves meet), and the calculus of polar
-curves (slope, area, arc length). Each level has a lesson (`LESSONS`), shown
-by the same learn page as the AMC lessons.
+curves, thirteen levels: dr/dθ; dx/dθ and dy/dθ; slope; tangent lines;
+horizontal and vertical tangents; distance from the pole (the farthest point,
+where it is increasing); particle motion (toward or away from the pole, left
+or right, up or down); area (sectors, whole curves); rose petals; the inner
+loop of a limaçon; area between two curves that do not cross; area between
+curves that do; arc length. Each level has a lesson (`LESSONS`), shown by the
+same learn page as the AMC lessons.
+
+- **The calculus levels** share a few helpers: a curve is `curveOf(a, b, fn,
+  n)` (r = a + b·fn(nθ), with its derivative as text and as a function); a
+  number is written exactly by `nice()` / `exactText()` and a problem whose
+  answer cannot be is thrown away and made again; `tickZeros()` finds the
+  zeros of a function on the 720 ticks and gives up on a curve whose zeros are
+  not all special angles. At the cusp of a cardioid dx/dθ and dy/dθ are both
+  0: such an angle is left out of "horizontal tangents" when the tangent
+  there is vertical, and the problem is not asked at all when it would be
+  horizontal (the answer is open to argument). Areas like π − 3√3/2 are
+  `[p, q, s, t, rad]` (`piPlus()`), from a table that the generator checks
+  against a numeric integral every time (`LogicException` if they differ).
+  `fourOf()` puts the instructive wrong answers (the other loop, the whole
+  turn that counts the inner loop twice, the cusp left in) ahead of the
+  random ones.
 
 - **Angles are whole numbers of "ticks"**, 720 to a turn, and a set of
   solutions is the set of ticks it covers. Right and wrong answers are built
@@ -269,7 +289,9 @@ by the same learn page as the AMC lessons.
 - **Graphs** (`BcCalcFigures`) are plotted from the formula and are exact.
 - **Tests**: `BcCalcTest` solves every problem again by brute force (every
   half-degree of a turn for the trig, sampled curves, difference quotients
-  and numeric integrals for the rest) and checks that of the five answers
+  and numeric integrals for the rest; a region between two curves is measured
+  ray by ray from how far each curve reaches, knowing nothing of where they
+  cross) and checks that of the five answers
   only the marked one is right, or that a typed answer is taken written
   another way and not when it is a little off. It has caught wrong "wrong
   answers" that happened to be right, so run it on a few seeds

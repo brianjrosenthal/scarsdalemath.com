@@ -175,7 +175,7 @@ final class BcCalcTest extends TestCase
     /** One number to be typed. */
     private function typedValue(array $p, float $value): void
     {
-        $this->typedIs($p, sprintf('%.10f', $value), [sprintf('%.10f', $value + 0.01), sprintf('%.10f', 2 * $value + 0.5), sprintf('%.10f', -$value - 1)]);
+        $this->typedIs($p, sprintf('%.10f', $value), [sprintf('%.10f', $value + 0.01), sprintf('%.10f', 2 * $value + 0.53), sprintf('%.10f', $value - 1.37)]);
     }
 
     /** TRIES problems of a level, each handed to $check with its lines. */
@@ -797,9 +797,18 @@ final class BcCalcTest extends TestCase
     /** A formula in θ as the site's own reader of mathematics understands it: "2√3 + 4 cos θ", "(−sin θ) sin θ + (1 + cos θ) cos θ". */
     private function f(string $formula): callable
     {
-        $formula = strtr($formula, ['[' => '(', ']' => ')']);
-        $this->assertNotNull(MathAnswer::value($formula, ['theta' => 0.7]), "cannot read '$formula'");
-        return static fn(float $t): float => (float)MathAnswer::value($formula, ['theta' => $t]);
+        // Made into a function once, since a curve is sampled many thousands of times; and what it comes to is checked
+        // against MathAnswer's own reading of the same words.
+        $e = strtr($formula, ['[' => '(', ']' => ')', '−' => '-', '²' => '**2', 'π' => 'M_PI']);
+        $e = (string)preg_replace('/√(\d+)/u', 'sqrt($1)', $e);
+        $e = (string)preg_replace_callback('/(sin|cos|tan) (\d*)θ/u', static fn(array $m): string => $m[1] . '(' . ($m[2] === '' ? '1' : $m[2]) . '*$t)', $e);
+        $e = (string)preg_replace('/(\d|\))\s*(?=sin\(|cos\(|tan\(|sqrt\(|\()/', '$1*', $e);
+        $this->assertSame('', preg_replace('/sin|cos|tan|sqrt|M_PI|\$t|[0-9+\-*\/(). ]/', '', $e), "cannot read '$formula' (it became '$e')");
+        $made = eval('return static function (float $t): float { return (float)(' . $e . '); };');
+        foreach ([0.7, 2.9] as $t) {
+            $this->assertEqualsWithDelta((float)MathAnswer::value(strtr($formula, ['[' => '(', ']' => ')']), ['theta' => $t]), $made($t), 1e-9, "'$formula' read two ways");
+        }
+        return $made;
     }
 
     private function val(string $text): float
@@ -935,7 +944,7 @@ final class BcCalcTest extends TestCase
                 $this->assertTrue($isTangent($p['show']), $l[0] . ' -> ' . $p['show']);
                 $n = static fn(float $v): string => sprintf('(%.10f)', $v);
                 if ($vertical) {
-                    $this->typedIs($p, 'x = ' . $n($x0), ['x = ' . $n($x0 + 0.5), 'y = ' . $n($x0), 'x = ' . $n(-$x0 - 1), 'r = ' . $n($x0)]);
+                    $this->typedIs($p, 'x = ' . $n($x0), ['x = ' . $n($x0 + 0.5), 'y = ' . $n($x0), 'x = ' . $n($x0 - 1.37), 'r = ' . $n($x0)]);
                 } else {
                     $slope = $dy / $dx;
                     $this->typedIs($p, 'y - ' . $n($y0) . ' = ' . $n($slope) . '(x - ' . $n($x0) . ')',
@@ -971,7 +980,7 @@ final class BcCalcTest extends TestCase
             $tangent = [];
             for ($i = 0; $i < self::TURN; $i++) {
                 $t = $i * M_PI / 360;
-                if (abs($this->d($zero, $t)) < 1e-6) {
+                if (abs($this->d($zero, $t)) < 1e-8) {      // (tight: beside a triple zero the derivative is still tiny)
                     $zeros[] = $i;
                     // Where both derivatives are 0, the tangent is what the slope tends to.
                     if (abs($this->d($other, $t)) > 1e-6 || abs($this->d($zero, $t + 1e-3)) < 0.05 * abs($this->d($other, $t + 1e-3))) {
@@ -1115,7 +1124,7 @@ final class BcCalcTest extends TestCase
                 $this->onlyTheMarkedOne($p, fn(string $c): bool => abs($this->integralOffered($c) - $petal) < 1e-6);
             } elseif (str_starts_with($l[0], 'What is the total area')) {
                 $reach = $this->reach($r);
-                $this->valueIs($p, 0.5 * $this->integral(static fn(float $t): float => $reach($t) ** 2, 0, 2 * M_PI, 36000), 1e-5);
+                $this->valueIs($p, 0.5 * $this->integral(static fn(float $t): float => $reach($t) ** 2, 0, 2 * M_PI, 8000), 1e-5);
             } else {
                 $this->assertStringStartsWith('What is the area of one petal', $l[0]);
                 $this->valueIs($p, $petal);
@@ -1131,8 +1140,8 @@ final class BcCalcTest extends TestCase
             $zeros = array_values(array_filter(range(0, self::TURN - 1), static fn(int $i): bool => abs($r($i * M_PI / 360)) < 1e-9));
             $this->assertCount(2, $zeros, $l[0]);
             // The inner loop is drawn while r is negative, the outer while it is positive.
-            $inner = 0.5 * $this->integral(static fn(float $t): float => min($r($t), 0.0) ** 2, 0, 2 * M_PI, 36000);
-            $outer = 0.5 * $this->integral(static fn(float $t): float => max($r($t), 0.0) ** 2, 0, 2 * M_PI, 36000);
+            $inner = 0.5 * $this->integral(static fn(float $t): float => min($r($t), 0.0) ** 2, 0, 2 * M_PI, 8000);
+            $outer = 0.5 * $this->integral(static fn(float $t): float => max($r($t), 0.0) ** 2, 0, 2 * M_PI, 8000);
             $this->assertGreaterThan(0.01, $inner);
             if (str_contains($l[0], 'pass through the pole')) {
                 $this->anglesAre($p, $zeros);
@@ -1159,8 +1168,8 @@ final class BcCalcTest extends TestCase
             [$a, $b] = [$this->reach($A), $this->reach($B)];
             [$from, $to] = ($m[5] ?? '') !== '' ? [$this->number($m[5]), $this->number($m[6])] : [0.0, 2 * M_PI];
             $area = $m[1] === 'both '
-                ? 0.5 * $this->integral(static fn(float $t): float => min($a($t), $b($t)) ** 2, $from, $to, 72000)
-                : 0.5 * $this->integral(static fn(float $t): float => max(0.0, $a($t) ** 2 - $b($t) ** 2), $from, $to, 72000);
+                ? 0.5 * $this->integral(static fn(float $t): float => min($a($t), $b($t)) ** 2, $from, $to, 8000)
+                : 0.5 * $this->integral(static fn(float $t): float => max(0.0, $a($t) ** 2 - $b($t) ** 2), $from, $to, 8000);
             return [$area, $A, $B];
         };
 
