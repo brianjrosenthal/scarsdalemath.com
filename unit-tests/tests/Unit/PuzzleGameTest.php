@@ -70,6 +70,18 @@ final class PuzzleGameTest extends TestCase
         $this->assertSame('3/4', PuzzleGameSkills::normalize(' 6/8 '));
         $this->assertSame('14500', PuzzleGameSkills::normalize('14,500'));
         $this->assertSame('', PuzzleGameSkills::normalize('lots'));
+        // Words after a number are ignored; words alone, or before it, are still not a number.
+        $this->assertSame('5', PuzzleGameSkills::normalize('5 miles'));
+        $this->assertSame('12', PuzzleGameSkills::normalize('12cm'));
+        $this->assertSame('3/4', PuzzleGameSkills::normalize('6/8 of a cup'));
+        $this->assertSame('4.5', PuzzleGameSkills::normalize('$4.50 each.'));
+        $this->assertSame('-3', PuzzleGameSkills::normalize('−3 degrees'));
+        $this->assertSame('90', PuzzleGameSkills::normalize('90°'));
+        $this->assertSame('1500', PuzzleGameSkills::normalize('1,500 mL'));
+        $this->assertSame('', PuzzleGameSkills::normalize('about 5'));
+        $this->assertSame('', PuzzleGameSkills::normalize('five miles'));
+        $this->assertTrue(PuzzleGameSkills::isRight(['prompt' => 'How far?', 'answer' => '5'], '5 miles'));
+        $this->assertFalse(PuzzleGameSkills::isRight(['prompt' => 'How far?', 'answer' => '5'], '6 miles'));
     }
 
     /** Every way of putting digits for the letters of a cryptarithm that makes it true: letter => digit, one array each. */

@@ -315,7 +315,12 @@ final class PuzzleGameSkills {
 
     /** What was typed, as an answer is kept: "$4.50" and "4.5" are the same, and so are "6/8" and "3/4". '' if it is not a number. */
     public static function normalize(string $raw): string {
-        return LightningSkills::normalizeNumber(str_replace(['$', '¢', '%'], '', $raw));
+        $raw = str_replace(['$', '¢', '%', '°'], '', $raw);
+        // Words after the number are not part of it: "5 miles", "12 cm", "3/4 of a cup" are 5, 12 and 3/4.
+        if (preg_match('/^([^\p{L}]*\d[^\p{L}]*?)\s*\p{L}.*$/su', $raw, $m) === 1) {
+            $raw = $m[1];
+        }
+        return LightningSkills::normalizeNumber($raw);
     }
 
     /**
