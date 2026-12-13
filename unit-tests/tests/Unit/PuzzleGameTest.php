@@ -440,7 +440,7 @@ final class PuzzleGameTest extends TestCase
         $this->assertStringContainsString('No wrong answers!', $html);
         $this->assertStringContainsString('Level 1 complete!', $html);
         $this->assertStringContainsString('href="/eve/puzzle-game/?level=2">Next level: Decimals</a>', $html);
-        $this->assertStringContainsString('3 wrong answers: +3 minutes.', PuzzleGameUI::resultHtml('/eve', ['wrong' => 3, 'time_ms' => 380000] + $result, $this->eve->id));
+        $this->assertStringContainsString('3 wrong answers: +1 minute 40 seconds.', PuzzleGameUI::resultHtml('/eve', ['wrong' => 3, 'time_ms' => 300000, 'penalty_ms' => 100000] + $result, $this->eve->id));
         $map = PuzzleGameUI::gameHtml('/eve', $this->eve->id);
         $this->assertStringContainsString('<b>3:20.0</b>', $map);
         $this->assertStringContainsString('>Play again</a>', $map);

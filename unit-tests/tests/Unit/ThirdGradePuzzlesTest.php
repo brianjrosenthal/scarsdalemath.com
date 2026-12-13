@@ -533,7 +533,7 @@ final class ThirdGradePuzzlesTest extends TestCase
         $this->assertStringContainsString('That includes 2 wrong answers: +30 seconds.', $html);
         $this->assertStringContainsString('Every wrong answer adds 15 seconds.', PuzzleGameUI::boardHtml('/eve', $this->eve->id));
         // The fourth grade set still counts in minutes.
-        $this->assertStringContainsString('Every wrong answer adds 1 minute.', PuzzleGameUI::boardHtml('/dean', $this->dean->id));
+        $this->assertStringContainsString('The first wrong answer at a puzzle adds 20 seconds, and each one after it 1 minute.', PuzzleGameUI::boardHtml('/dean', $this->dean->id));
         $this->assertStringContainsString('>Third grade puzzles</a>', PuzzleGameUI::gameHtml('', 0));
     }
 }
