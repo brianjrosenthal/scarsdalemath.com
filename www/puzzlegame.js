@@ -41,7 +41,11 @@ function setupPuzzleGame(root) {
   var speakButton = root.querySelector('[data-pg-speak]');
   var canSpeak = !!(speakButton && window.speechSynthesis && window.SpeechSynthesisUtterance);
   var goal = parseInt(root.getAttribute('data-goal'), 10) || 5;
-  var penaltyWords = penaltyMs === 0 ? '' : ' +' + (penaltyMs === 60000 ? '1 minute' : (penaltyMs / 1000) + ' seconds') + '.';
+  // What a wrong answer has just added, as the server says it ("added_ms": less for the first miss at a puzzle).
+  function penaltyWords(reply) {
+    var ms = typeof reply.added_ms === 'number' ? reply.added_ms : penaltyMs;
+    return ms === 0 ? '' : ' +' + (ms === 60000 ? '1 minute' : (ms / 1000) + ' seconds') + '.';
+  }
 
   var round = null;       // {token, right, wrong, startedAt, ticker, waiting (the puzzle to show after "Next puzzle"), busy}
 
@@ -64,7 +68,7 @@ function setupPuzzleGame(root) {
   }
 
   function drawClock() {
-    if (round) clockEl.textContent = puzzleGameTimeLabel(Date.now() - round.startedAt + round.wrong * penaltyMs);
+    if (round) clockEl.textContent = puzzleGameTimeLabel(Date.now() - round.startedAt + round.penaltyMs);
   }
 
   function drawCount() {
@@ -169,7 +173,7 @@ function setupPuzzleGame(root) {
     post(root.getAttribute('data-start-url'), { skill: root.getAttribute('data-skill') }).then(function (reply) {
       if (!reply.ok) throw new Error(reply.message || 'That did not work. Please try again.');
       endRound();
-      round = { token: reply.token, right: 0, wrong: 0, startedAt: Date.now(), ticker: null, waiting: null, busy: false, choosing: false };
+      round = { token: reply.token, right: 0, wrong: 0, penaltyMs: 0, startedAt: Date.now(), ticker: null, waiting: null, busy: false, choosing: false };
       round.ticker = setInterval(drawClock, 100);
       show('play');
       showPuzzle(reply, false);
@@ -194,11 +198,12 @@ function setupPuzzleGame(root) {
       if (window.contestStrip) window.contestStrip(reply.contest_strip);     // a team competition's scores, in the header
       round.right = reply.right;
       round.wrong = reply.wrong;
+      round.penaltyMs = typeof reply.penalty_ms === 'number' ? reply.penalty_ms : reply.wrong * penaltyMs;
       if (reply.status === 'unread') {
         say(round.choosing ? 'Choose one of the answers.' : (round.hint ? 'That could not be read. Type it ' + round.hint + '.' : 'Type a number, like 12, 4.5 or 3/4.'), 'wrong');
         if (!round.choosing) input.select();
       } else if (reply.status === 'wrong') {
-        say('Not that.' + penaltyWords + ' ' + (reply.tries_left === 1 ? 'One try left.' : reply.tries_left + ' tries left.'), 'wrong');
+        say('Not that.' + penaltyWords(reply) + ' ' + (reply.tries_left === 1 ? 'One try left.' : reply.tries_left + ' tries left.'), 'wrong');
         card.classList.remove('shake');
         void card.offsetWidth;
         card.classList.add('shake');
@@ -206,7 +211,7 @@ function setupPuzzleGame(root) {
         input.focus();
       } else if (reply.status === 'out') {
         // Out of tries: the answer, and a button to go on to the puzzle that takes this one's place.
-        say('Not that.' + penaltyWords + ' The answer was ' + reply.answer + '.', 'wrong');
+        say('Not that.' + penaltyWords(reply) + ' The answer was ' + reply.answer + '.', 'wrong');
         round.waiting = reply;
         answerRow.hidden = true;
         if (keysEl) keysEl.hidden = true;

@@ -118,23 +118,38 @@ final class PuzzleGameUI {
         return self::h(PuzzleGameSkills::info($skill)['title'] ?? '');
     }
 
+    /** "1 minute", "20 seconds". */
+    private static function span(int $ms): string {
+        return $ms % 60000 === 0 ? intdiv($ms, 60000) . (intdiv($ms, 60000) === 1 ? ' minute' : ' minutes') : intdiv($ms, 1000) . ' seconds';
+    }
+
+    /** What wrong answers cost in a curriculum, as a sentence; '' when they cost nothing. $oneTry: a puzzle answered by choosing, which gets one try. */
+    private static function penaltyWords(string $set, bool $oneTry = false): string {
+        $full = PuzzleGameSkills::penaltyMsIn($set, PuzzleGameManagement::WRONG_PENALTY_MS);
+        $first = min(PuzzleGameManagement::FIRST_MISS_PENALTY_MS, $full);
+        if ($full <= 0) {
+            return '';
+        }
+        return $first === $full || $oneTry ? 'Every wrong answer adds ' . self::span($first) . '.'
+            : 'The first wrong answer at a puzzle adds ' . self::span($first) . ', and each one after it ' . self::span($full) . '.';
+    }
+
     /** "Solve 5 puzzles. You get 3 tries at each one, and every wrong answer adds 1 minute..." For a mixed set: one try, five choices. For a curriculum with rules of its own (first grade), those. */
     private static function rulesHtml(bool $mixed = false, int $goal = PuzzleGameSkills::ROUND_GOAL, string $set = PuzzleGameSkills::DEFAULT_CURRICULUM): string {
         $own = PuzzleGameSkills::CURRICULA[$set];
         if (isset($own['penalty_ms']) || isset($own['tries'])) {
             $tries = $own['tries'] ?? PuzzleGameSkills::TRIES;
-            $penalty = PuzzleGameSkills::penaltyMsIn($set, PuzzleGameManagement::WRONG_PENALTY_MS);
+            $words = self::penaltyWords($set);
             return 'Solve ' . ($own['goal'] ?? $goal) . ' puzzles against the clock. You get ' . $tries . ' tries at each one.'
-                 . ($penalty > 0 ? ' Every wrong answer adds ' . intdiv($penalty, 1000) . ' seconds.' : '')
+                 . ($words !== '' ? ' ' . $words : '')
                  . ' After ' . $tries . ' wrong answers you are shown the answer and get a different puzzle instead.';
         }
-        $minute = intdiv(PuzzleGameManagement::WRONG_PENALTY_MS, 60000);
         if ($mixed) {
             return 'Solve ' . $goal . ' problems against the clock. Each has five answers to choose from, and you get one try: a wrong answer adds '
-                 . $minute . ' minute, shows you the right one, and gives you a different problem instead.';
+                 . self::span(PuzzleGameManagement::FIRST_MISS_PENALTY_MS) . ', shows you the right one, and gives you a different problem instead.';
         }
         return 'Solve ' . $goal . ' puzzles against the clock. You get ' . PuzzleGameSkills::TRIES
-             . ' tries at each one, and every wrong answer adds ' . $minute . ' minute. After '
+             . ' tries at each one. ' . self::penaltyWords($set) . ' After '
              . PuzzleGameSkills::TRIES . ' wrong answers you are shown the answer and get a different puzzle instead.';
     }
 
@@ -287,14 +302,14 @@ final class PuzzleGameUI {
         $mixed = !empty(PuzzleGameSkills::info($key)['mixed']);
         $wrong = (int)$result['wrong'];
         $penalty = PuzzleGameManagement::penaltyMsFor($key);
-        $minutes = intdiv($wrong * $penalty, 60000);
+        $added = (int)($result['penalty_ms'] ?? $wrong * $penalty);
         $html = '<p class="lt-result-label">Level ' . $number . ': ' . self::title($key) . '</p>'
               . '<p class="lt-result-time">' . LightningUI::timeLabel((int)$result['time_ms']) . '</p>'
               . '<p>' . ($wrong === 0
                     ? 'No wrong answers!'
                     : ($penalty > 0
                         ? 'That includes ' . ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ': +'
-                            . ($wrong * $penalty % 60000 === 0 ? $minutes . ($minutes === 1 ? ' minute.' : ' minutes.') : intdiv($wrong * $penalty, 1000) . ' seconds.')
+                            . ($added % 60000 === 0 ? self::span($added) : LightningUI::timeLabel($added)) . '.'
                         : ($wrong === 1 ? '1 wrong answer' : $wrong . ' wrong answers') . ' on the way.')) . '</p>';
         $guest = !empty($result['guest']);
         $nextOpen = false;
@@ -364,7 +379,6 @@ final class PuzzleGameUI {
         $param = self::param($viewerId, $set);
         $levels = PuzzleGameSkills::levels($set);
         $html = '<h1>Puzzle Levels</h1>' . $tabsHtml . LightningUI::notSavedYetHtml() . self::curriculumTabsHtml($basePath, $viewerId, $set, true);
-        $minute = intdiv(PuzzleGameSkills::penaltyMsIn($set, PuzzleGameManagement::WRONG_PENALTY_MS), 60000);
 
         if ($level >= 1 && $level <= count($levels)) {
             $key = $levels[$level - 1];
@@ -388,8 +402,7 @@ final class PuzzleGameUI {
                         : LightningUI::boardRowsHtml($boards[$key], $basePath, $viewerId, false, 'lt-mini') . '<p class="small"><a href="' . self::h($url) . '">Top ten</a></p>')
                    . '</li>';
         }
-        $penalty = PuzzleGameSkills::penaltyMsIn($set, PuzzleGameManagement::WRONG_PENALTY_MS);
-        return $html . '</ul><p class="small">A board shows each person\'s best time.'
-             . ($minute > 0 ? ' Every wrong answer adds ' . $minute . ' minute.' : ($penalty > 0 ? ' Every wrong answer adds ' . intdiv($penalty, 1000) . ' seconds.' : '')) . '</p>';
+        $words = self::penaltyWords($set);
+        return $html . '</ul><p class="small">A board shows each person\'s best time.' . ($words !== '' ? ' ' . $words : '') . '</p>';
     }
 }

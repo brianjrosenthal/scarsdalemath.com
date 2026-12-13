@@ -13,8 +13,9 @@ require_once __DIR__ . '/LightningManagement.php';
  * kind. Each puzzle gets PuzzleGameSkills::TRIES tries; after the last wrong
  * one its answer is shown and another puzzle takes its place, so it is
  * always ROUND_GOAL right answers that end the level. The time is the
- * SERVER's clock from start to finish plus WRONG_PENALTY_MS for every wrong
- * answer.
+ * SERVER's clock from start to finish plus a penalty for every wrong
+ * answer: FIRST_MISS_PENALTY_MS for the first one at a puzzle, and
+ * WRONG_PENALTY_MS for each one after it at the same puzzle.
  *
  * Unlike a lightning round, every answer is sent here to be checked
  * (answer()): the browser never holds an answer, not even hashed, and is
@@ -33,8 +34,10 @@ require_once __DIR__ . '/LightningManagement.php';
  */
 final class PuzzleGameManagement {
 
-    /** Added to a level's time for every wrong answer. */
+    /** Added to a level's time for a wrong answer at a puzzle already missed once. */
     public const WRONG_PENALTY_MS = 60000;
+    /** Added for the first wrong answer at a puzzle (never more than the curriculum's own penalty). */
+    public const FIRST_MISS_PENALTY_MS = 20000;
     /** A level started longer ago than this can no longer be finished. */
     public const ROUND_EXPIRES_SECONDS = 7200;
     /** Nobody solves five puzzles faster than this; a quicker finish is refused. */
@@ -87,6 +90,11 @@ final class PuzzleGameManagement {
         return PuzzleGameSkills::penaltyMsIn((string)PuzzleGameSkills::curriculumOf($skill), self::WRONG_PENALTY_MS);
     }
 
+    /** What the first wrong answer at a puzzle adds: FIRST_MISS_PENALTY_MS, or the level's usual penalty if that is less. */
+    public static function firstPenaltyMsFor(string $skill): int {
+        return min(self::FIRST_MISS_PENALTY_MS, self::penaltyMsFor($skill));
+    }
+
     /** What the browser is told about the puzzle now showing: its words, its drawing and its choices if it has them, and how many tries it gets. Never its answer. */
     private static function shown(array $puzzle): array {
         return ['prompt' => $puzzle['prompt'], 'tries' => (int)($puzzle['tries'] ?? PuzzleGameSkills::TRIES)]
@@ -126,6 +134,7 @@ final class PuzzleGameManagement {
             'started' => $now ?? microtime(true),
             'right' => 0,           // puzzles solved
             'wrong' => 0,           // wrong answers in all
+            'penalty_ms' => 0,      // what they have added to the time
             'tries' => 0,           // wrong answers at the puzzle now showing
             'dealt' => 1,
             'puzzle' => PuzzleGameSkills::unseenPuzzle($skill, $seen),
@@ -138,12 +147,12 @@ final class PuzzleGameManagement {
     /**
      * Check an answer to the puzzle now showing. 'status' says what happened:
      *   'unread' what was typed is not a number (or not one of the choices): nothing counted, try again
-     *   'wrong'  not it: a penalty, and 'tries_left' more tries at the same puzzle
+     *   'wrong'  not it: a penalty ('added_ms'), and 'tries_left' more tries at the same puzzle
      *   'out'    not it, and that was the last try: 'answer' is the answer, and 'prompt' (with 'choices' and 'tries',
      *            as start() gives them) the puzzle that takes its place
      *   'right'  solved: 'prompt' (and so on) is the next puzzle
      *   'done'   solved, and that was the last one needed: the level is over, with the keys of 'result' below
-     * Always there: 'right' (solved so far) and 'wrong' (wrong answers so far).
+     * Always there: 'right' (solved so far), 'wrong' (wrong answers so far) and 'penalty_ms' (what they have added).
      * When done, 'result' is what the level came to: skills, time_ms, elapsed_ms, wrong, guest, and
      * what LightningManagement::recordRound() gives (saved, is_best, previous_best_ms, place, trophies, round_id).
      *
@@ -160,7 +169,7 @@ final class PuzzleGameManagement {
             throw new InvalidArgumentException('That level was started too long ago. Start it again.');
         }
         $skill = (string)$round['skill'];
-        $state = static fn(array $r): array => ['right' => (int)$r['right'], 'wrong' => (int)$r['wrong']];
+        $state = static fn(array $r): array => ['right' => (int)$r['right'], 'wrong' => (int)$r['wrong'], 'penalty_ms' => (int)($r['penalty_ms'] ?? 0)];
 
         $tries = (int)($round['puzzle']['tries'] ?? PuzzleGameSkills::TRIES);
         if (PuzzleGameSkills::read($round['puzzle'], $given) === '') {
@@ -168,11 +177,14 @@ final class PuzzleGameManagement {
         }
 
         if (!PuzzleGameSkills::isRight($round['puzzle'], $given)) {
+            // The first miss at a puzzle costs less than the ones after it.
+            $added = (int)$round['tries'] === 0 ? self::firstPenaltyMsFor($skill) : self::penaltyMsFor($skill);
+            $round['penalty_ms'] = (int)($round['penalty_ms'] ?? 0) + $added;
             $round['wrong']++;
             $round['tries']++;
             if ($round['tries'] < $tries) {
                 $store[self::STORE_KEY] = $round;
-                return ['status' => 'wrong', 'tries_left' => $tries - $round['tries']] + $state($round);
+                return ['status' => 'wrong', 'tries_left' => $tries - $round['tries'], 'added_ms' => $added] + $state($round);
             }
             // Out of tries: show the answer, and put another puzzle in its place.
             $answer = (string)$round['puzzle']['show'];
@@ -184,7 +196,7 @@ final class PuzzleGameManagement {
             $round['dealt']++;
             $round['puzzle'] = PuzzleGameSkills::unseenPuzzle($skill, $round['seen']);
             $store[self::STORE_KEY] = $round;
-            return ['status' => 'out', 'answer' => $answer] + self::shown($round['puzzle']) + $state($round);
+            return ['status' => 'out', 'answer' => $answer, 'added_ms' => $added] + self::shown($round['puzzle']) + $state($round);
         }
 
         $round['right']++;
@@ -203,9 +215,10 @@ final class PuzzleGameManagement {
             throw new InvalidArgumentException('That was too fast to be true, so it does not count.');
         }
         $wrong = (int)$round['wrong'];
-        $timeMs = $elapsedMs + $wrong * self::penaltyMsFor($skill);
+        $penaltyMs = (int)($round['penalty_ms'] ?? 0);
+        $timeMs = $elapsedMs + $penaltyMs;
         $result = [
-            'skills' => $skill, 'time_ms' => $timeMs, 'elapsed_ms' => $elapsedMs, 'wrong' => $wrong, 'guest' => $ctx === null,
+            'skills' => $skill, 'time_ms' => $timeMs, 'elapsed_ms' => $elapsedMs, 'wrong' => $wrong, 'penalty_ms' => $penaltyMs, 'guest' => $ctx === null,
             'saved' => false, 'round_id' => 0, 'is_best' => false, 'previous_best_ms' => null, 'place' => null, 'trophies' => [],
         ];
         if ($ctx !== null) {
