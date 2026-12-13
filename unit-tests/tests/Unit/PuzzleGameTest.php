@@ -46,7 +46,8 @@ final class PuzzleGameTest extends TestCase
         sort($sortedLevels);
         $this->assertSame(array_values(array_diff($topics, ['shortcuts'])), $sortedLevels);
         $this->assertCount(22, $levels);
-        $this->assertSame(['puzzles', 'cryptarithms'], array_slice($levels, -2), 'the two bank levels come last');
+        $this->assertSame(['cryptarithms', 'remainders'], array_slice($levels, 14, 2), 'Cryptarithms is level 15 and Remainders level 16');
+        $this->assertSame('puzzles', $levels[21]);
 
         foreach (PuzzleGameSkills::SKILLS as $key => $skill) {
             $this->assertFalse(LightningSkills::isSkill($key));
@@ -419,7 +420,7 @@ final class PuzzleGameTest extends TestCase
 
         // A guest plays any level, and nothing is saved.
         $before = (int)pdo()->query('SELECT COUNT(*) FROM lightning_rounds')->fetchColumn();
-        $guest = $this->play(null, 'pz_cryptarithms', 90.0);
+        $guest = $this->play(null, 'pz_puzzles', 90.0);
         $this->assertSame([90000, false, true], [$guest['time_ms'], $guest['saved'], $guest['guest']]);
         $this->assertSame($before, (int)pdo()->query('SELECT COUNT(*) FROM lightning_rounds')->fetchColumn());
         $html = PuzzleGameUI::resultHtml('', $guest, 0);
@@ -466,7 +467,7 @@ final class PuzzleGameTest extends TestCase
         $guestMap = PuzzleGameUI::gameHtml('', 0);
         $this->assertStringContainsString('without signing in', $guestMap);
         $this->assertSame(22, substr_count($guestMap, '>Play</a>'));
-        $this->assertStringContainsString('<h1>Level 22: Cryptarithms</h1>', PuzzleGameUI::gameHtml('', 0, 22));
+        $this->assertStringContainsString('<h1>Level 22: Puzzles</h1>', PuzzleGameUI::gameHtml('', 0, 22));
 
         $this->assertSame(['page' => 'puzzle_game'], SiteResolver::parseSitePath('puzzle-game/'));
         $this->assertSame(['page' => 'puzzle_game_levels'], SiteResolver::parseSitePath('puzzle-game/levels'));
