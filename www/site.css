@@ -426,6 +426,9 @@ button.big-button:disabled { opacity: .6; cursor: default; }
 .lt-skill-best { font-weight: 700; color: var(--ink); white-space: nowrap; }
 
 .lt-status { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 .6rem; color: var(--muted); font-weight: 700; }
+.pg-time { display: inline-flex; align-items: baseline; gap: .7rem; }
+.pg-time-toggle { border: 0; background: none; padding: 0; font: inherit; font-weight: 400; font-size: .85rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.pg-time-toggle:hover { color: var(--ink); }
 .lt-clock { font-family: 'DM Serif Text', Georgia, serif; font-weight: 400; font-size: 1.9rem; color: var(--ink); font-variant-numeric: tabular-nums; }
 .lt-card { border: 2px solid var(--ink); border-radius: 1rem; padding: 1.6rem clamp(.8rem, 4vw, 2rem) 1.2rem; text-align: center; background: var(--soft); }
 .lt-card.shake { animation: answer-shake .35s; }

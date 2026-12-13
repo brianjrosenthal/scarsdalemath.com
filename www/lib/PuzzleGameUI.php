@@ -270,7 +270,9 @@ final class PuzzleGameUI {
              . '<a class="big-button plain" href="' . self::h($all) . '">All levels</a></p>'
              . '<p class="lt-error" data-pg-error role="alert"></p></div>'
              . '<div class="lt-play" data-pg-play hidden>'
-             . '<p class="lt-status"><span data-pg-count></span><span class="lt-clock" data-pg-clock>0.0 s</span></p>'
+             . '<p class="lt-status"><span data-pg-count></span><span class="pg-time"><span class="lt-clock" data-pg-clock>0.0 s</span>'
+             // The clock can be put out of sight (puzzlegame.js remembers the choice on this device); the time is still kept, and shown at the end.
+             . '<button type="button" class="pg-time-toggle" data-pg-time-toggle aria-pressed="false">Hide the time</button></span></p>'
              . '<form class="lt-card pg-card" data-pg-card autocomplete="off">'
              . '<p class="pg-prompt" data-pg-prompt></p>'
              // read the puzzle aloud, for a child who cannot read it yet: puzzlegame.js shows the button where the browser can speak

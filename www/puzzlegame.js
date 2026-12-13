@@ -47,6 +47,26 @@ function setupPuzzleGame(root) {
     return ms === 0 ? '' : ' +' + (ms === 60000 ? '1 minute' : (ms / 1000) + ' seconds') + '.';
   }
 
+  // "Hide the time": the clock out of sight while playing. The time is still kept, and the result shows it. Remembered on this device.
+  var timeToggle = root.querySelector('[data-pg-time-toggle]');
+  var timeHidden = false;
+  try { timeHidden = window.localStorage.getItem('pgHideTime') === '1'; } catch (e) { /* no storage: it just is not remembered */ }
+  function drawTimeToggle() {
+    clockEl.hidden = timeHidden;
+    if (timeToggle) {
+      timeToggle.textContent = timeHidden ? 'Show the time' : 'Hide the time';
+      timeToggle.setAttribute('aria-pressed', timeHidden ? 'true' : 'false');
+    }
+  }
+  if (timeToggle) {
+    timeToggle.addEventListener('click', function () {
+      timeHidden = !timeHidden;
+      try { window.localStorage.setItem('pgHideTime', timeHidden ? '1' : '0'); } catch (e) { /* as above */ }
+      drawTimeToggle();
+    });
+  }
+  drawTimeToggle();
+
   var round = null;       // {token, right, wrong, startedAt, ticker, waiting (the puzzle to show after "Next puzzle"), busy}
 
   function show(which) {
