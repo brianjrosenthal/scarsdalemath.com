@@ -134,7 +134,7 @@ final class ParentsTest extends TestCase
 
         // Looking for a parent finds the grown-ups of every class, not students, and not the parents the child has.
         $found = array_column(ClassManagement::searchParents($this->teacher, '', $mika), 'name');
-        $this->assertSame(['Pat Test', 'Tess Tester'], array_values(array_intersect($found, ['Pat Test', 'Tess Tester', 'Yara Test', 'Mika Test', 'Zed Test'])));
+        $this->assertSame(['Pat Test', 'Tess User'], array_values(array_intersect($found, ['Pat Test', 'Tess User', 'Yara Test', 'Mika Test', 'Zed Test'])));
         $this->assertSame(['Yara Test'], array_column(ClassManagement::searchParents($this->teacher, 'yar'), 'name'));
         $this->assertSame('Harbor School · parent', ClassManagement::searchParents($this->teacher, 'yar')[0]['detail']);
         try {

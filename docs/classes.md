@@ -36,8 +36,11 @@ class: it cannot add anyone or set a password.
 - A teacher can be a parent too: an account whose grade is "Teacher", or that teaches a class, has the same
   "Children" card on its page (an admin fills it in for someone who teaches a class, since a teacher cannot
   change another teacher), and gets "My Children" once it has a child.
-- The same link is made from the other side: a student's page has a "Parents" card with "Add a parent"
-  (the class's parents and teachers whose accounts the viewer may change) and "Remove".
+- The same link is made from the other side: a student's page has a "Parents" card with "Add a parent" and
+  "Remove". The dialog finds any parent or teacher in the system by name, whatever their class
+  (`manage/parent_search_ajax.php`, `ClassManagement::searchParents()`), or takes the name and password of a
+  parent who has no account yet, who is then made in the student's class and linked. Linking and unlinking
+  need only the right to manage the student (a teacher of the student's class, or an admin), not the parent.
 - A parent's header has "My Children" (`/manage/children.php`): everything each
   child has done, with times, a tab per child, the child who played most
   recently first (`LightningUI::workHtml()`, `LightningManagement::lastRoundAt()`).
