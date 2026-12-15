@@ -713,9 +713,10 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringStartsWith($right . ' (', $reply['answer']);
         $this->assertCount(5, $reply['choices']);
 
-        // Its counts and trophies are its own; the grade 4 game's are untouched.
+        // Its counts and trophies are its own. The grade 4 game's are untouched but for Clever computation,
+        // which is a level of both sets (PuzzleGameSkills::SAME_LEVEL) and so is finished in both.
         $counts = TrophyManagement::countsFor($this->eve->id);
-        $this->assertSame([5, count(AmcSkills::SKILLS), 3, 14, 1, 0, 0, 0], [
+        $this->assertSame([5, count(AmcSkills::SKILLS), 3, 14, 1, 1, 0, 0], [
             $counts['amc_levels'], $counts['amc_levels_of'], $counts['amc_stage_1'], $counts['amc_stage_1_of'], $counts['amc_stage_2'],
             $counts['pzgame_levels'], $counts['lightning_rounds'], $counts['algebra_levels'],
         ]);

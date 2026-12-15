@@ -365,6 +365,172 @@ How it is put together:
   them. The banks are checked for shape only: **nothing checks a bank's
   answers, so work a new question out twice.**
 
+## Multi-skill problems (the end of the 4th–6th Grade Puzzles)
+
+After its 23 one-skill levels, `g4` has twenty levels of problems that each
+take two steps with two different skills of the earlier levels, the way
+contest problems do (Math Olympiads, MOEMS Division E). They are
+`MixedSkillsPuzzles` (`www/lib/MixedSkillsPuzzles.php`, keys `pz_mix_01` to
+`pz_mix_20`, joined to the end of `PuzzleGameSkills::SKILLS`), and the level
+map shows them under three headings after "One skill at a time": Easy (7
+levels), Medium (7) and Hard (6). The levels rise in difficulty from a
+comfortable two-step problem to the last problem of a contest.
+
+- **A level is a difficulty, not a kind of problem.** It has six TYPES of
+  problem, each combining different skills; a type is a problem's `'kind'`,
+  so a round of five has five different types.
+- **The types are in five classes**, four levels to a class (`MixedSkillsA`
+  for levels 1 to 4, ... `MixedSkillsE` for 17 to 20), each using the trait
+  `MixedSkillsCore`. A class has `TYPES` (`name => ['level', 'skills',
+  'about']`) and a `t_{name}()` for each, which returns `['prompt',
+  'answer' (a whole number), 'given']`, or null to be asked again.
+- **Every answer is a whole number**, typed.
+- **Almost every type is made from numbers drawn at random.** The few whose
+  numbers cannot vary (the full cryptarithms, some prime puzzles) are banks
+  of at least eight questions each, never fewer than three.
+- **Tests**: `MixedSkillsTest` checks the twenty levels as a whole, and each
+  class has a test (`MixedSkillsATest` ..., sharing `MixedSkillsChecks`;
+  `MIX_SEED=7` for another seed) that works every answer out again another
+  way, by brute force or by playing the story out, and checks `'given'`
+  against the words on the page. A new type needs an entry there.
+
+The types, in order of difficulty:
+
+**Multi-skill problems: Easy** (levels 1 to 7)
+
+| Level | Type | Skills combined | The two steps |
+|---|---|---|---|
+| 1 | `perimeter_to_area` | Area and perimeter + Equations and working backwards | From the perimeter and one side of a rectangle to the other side, then the area. |
+| 1 | `mean_median` | Mean, median and mode + Equations and working backwards | From the mean of five numbers to the one that is missing, then the median of all five. |
+| 1 | `unit_price_change` | Decimals and money + Rates | From the price of a few to the price of one and of another number, then the change in cents. |
+| 1 | `pages_per_hour` | Rates + Converting units | Turn hours into minutes, then scale a rate given for a few minutes. |
+| 1 | `term_difference` | Arithmetic sequences + Clever computation | Find the step of a pattern, then count the steps between two far-off terms instead of finding them. |
+| 1 | `even_factors` | Factors and multiples + Counting | List the factors of a number in pairs, then count the even (or odd) ones. |
+| 2 | `ribbon_pieces` | Measurement + Converting units + Remainders | Turn meters into centimeters, then divide with a remainder: the pieces, or what is left over. |
+| 2 | `ratio_difference` | Ratios + Equations and working backwards | From a ratio and a difference to the size of one part, then the total. |
+| 2 | `speed_minutes` | Distance, speed and time + Converting units | Turn minutes into a fraction of an hour (or back), then use distance = speed × time. |
+| 2 | `fraction_of_what_is_left` | Fractions + Equations and working backwards | A fraction of the money, then a fraction of what is LEFT, forwards or working backwards. |
+| 2 | `primes_in_range` | Primes + Clever computation | Find the primes between two numbers, then add them cleverly. |
+| 2 | `multiples_between` | Divisibility rules + Counting | Find the first and the last multiple in a range, then count from one to the other. |
+| 3 | `mean_next_score` | Mean, median and mode + Equations and working backwards | From a mean to a total, then the score that brings the total to what the new mean needs. |
+| 3 | `tiles_for_floor` | Area and perimeter + Converting units | Turn meters into centimeters, then count the tiles along each side and multiply. |
+| 3 | `weeks_and_days` | Remainders + Measurement | Days of the week repeat every 7: a remainder gives the day, or the last date that falls on it. |
+| 3 | `multiples_of_either` | Counting + Divisibility rules | Count the multiples of each number, then take away the ones counted twice. |
+| 3 | `fraction_of_class` | Fractions + Ratios | The rest of the group is the other fraction: find one part, then the whole or the difference. |
+| 3 | `consecutive_sum` | Clever computation + Mean, median and mode | The middle of consecutive numbers is their mean: divide the sum, then step out to the end. |
+| 4 | `percent_then_fraction` | Percents + Fractions | From a percent of a number back to the number, then a fraction of it. |
+| 4 | `ages_mean_difference` | Mean, median and mode + Equations and working backwards | From the mean of the ages to their sum, then a sum and a difference give each age. |
+| 4 | `handshakes_and_more` | Triangular numbers + Counting | Count the handshakes among the children (1 + 2 + …), then add the ones with the adults. |
+| 4 | `sequence_multiples` | Arithmetic sequences + Divisibility rules | Find the first multiple in a pattern and how often they come, then count them in the first terms. |
+| 4 | `venn_fractions` | Venn diagrams + Fractions | The two fractions overlap by the fraction in both: find it, then the whole group from the number in both. |
+| 4 | `coins_value` | Decimals and money + Equations and working backwards | Suppose every coin is the smaller kind, then make up the missing cents by swapping coins. |
+| 5 | `sides_in_ratio` | Area and perimeter + Ratios | From the ratio of the sides and the perimeter of a rectangle to its sides, then its area. |
+| 5 | `mean_of_sequence` | Mean, median and mode + Arithmetic sequences | Find the last number of a pattern that goes up by the same step, then the mean (the middle of the first and the last). |
+| 5 | `same_remainder` | Remainders + Factors and multiples | The same remainder for two divisors: a common multiple plus the remainder, the first one past a given number. |
+| 5 | `walking_toward` | Distance, speed and time + Equations and working backwards | Two people walk toward each other: when they meet (the speeds add), then how far one has walked. |
+| 5 | `ratio_to_percent` | Ratios + Percents | A ratio turned into a percent of the whole, or a percent turned into a ratio to find the other group. |
+| 5 | `digit_sum_count` | Counting + Digits and cryptarithms | Count the numbers whose digits have a given sum, difference or product by listing them in order. |
+| 6 | `half_and_more` | Fractions + Equations and working backwards | Half and a few more are given away, twice: work backwards from what is left. |
+| 6 | `two_primes` | Primes + Factors and multiples | Two primes with an odd sum (one must be 2) or a given product (factor it), then their product or sum. |
+| 6 | `l_shape` | Area and perimeter + Rates | The area or the perimeter of an L-shaped room (a rectangle with a corner cut out), then the cost at a price per meter. |
+| 6 | `speeds_in_ratio` | Ratios + Distance, speed and time | Speeds in a ratio: the other rider's distance in the same time, or how far apart they are after some hours. |
+| 6 | `numbers_from_digits` | Counting + Divisibility rules | Count the three-digit numbers made from given digits that are even, odd or multiples of 5: choose the last digit first. |
+| 6 | `replaced_number` | Mean, median and mode + Equations and working backwards | One number of a list is replaced and the mean changes: the change in the total gives the new (or the old) number. |
+| 7 | `class_average` | Mean, median and mode + Ratios | The mean of two groups of different sizes put together, or one group's mean from the mean of the whole class. |
+| 7 | `sum_of_odds` | Arithmetic sequences + Clever computation | How many odd numbers there are, then their sum as a square (1 + 3 + 5 + ... = n × n), or the other way round. |
+| 7 | `missing_digit` | Divisibility rules + Digits and cryptarithms | The digit that makes a number divisible by 9, by 3, by 6, or by both 3 and 4: one rule, or two rules at once. |
+| 7 | `venn_percent` | Venn diagrams + Percents | Percents of a class turned into numbers of students, then a Venn diagram for neither or exactly one. |
+| 7 | `consecutive_product` | Equations and working backwards + Clever computation | Consecutive numbers from their sum (the middle is the mean), then the product of the smallest and the largest. |
+| 7 | `bells_together` | Factors and multiples + Converting units | The least common multiple of two periods, then how many times it fits into a stretch given in a larger unit. |
+
+**Multi-skill problems: Medium** (levels 8 to 14)
+
+| Level | Type | Skills combined | The two steps |
+|---|---|---|---|
+| 8 | `square_tiles` | Factors and multiples + Area and perimeter | The largest square tile for a floor (greatest common factor) or the smallest square made of tiles (least common multiple), then how many tiles. |
+| 8 | `up_then_down` | Percents + Decimals and money | A price goes up by a percent, then the new price goes down by a percent: the price in cents, or the change. |
+| 8 | `there_and_back` | Distance, speed and time + Mean, median and mode | Out at one speed and back at another: the time of each part, then total distance over total time. |
+| 8 | `repeating_pattern` | Remainders + Counting | A pattern repeats: divide to find the whole repeats and the beads left over, then count one color in both. |
+| 8 | `painters` | Work problems + Fractions | Two workers' rates added as fractions of the job per hour, then the time in minutes (after one has worked alone for an hour, in the harder kind). |
+| 8 | `smallest_fence` | Area and perimeter + Factors and multiples + Counting | Every rectangle of a given area from its factor pairs, then the smallest perimeter, the spread of perimeters, or how many there are. |
+| 9 | `removed_number` | Mean, median and mode + Equations and working backwards | From two means to two totals, then the number that was taken away is their difference. |
+| 9 | `three_part_ratio` | Ratios + Equations and working backwards | From the difference between two shares of a three-part ratio to one part, then to another share or the total. |
+| 9 | `square_and_rectangle` | Area and perimeter + Equations and working backwards | From a rectangle to the square with the same perimeter, then the difference of the two areas. |
+| 9 | `odd_number_of_factors` | Factors and multiples + Counting | Only squares have an odd number of factors (only squares of primes have three); then count them in a range. |
+| 9 | `digit_sum_extremes` | Digits and cryptarithms + Divisibility rules | The divisibility rule fixes the last digits, then the digit sum is shared out to make the number as small or as large as possible. |
+| 9 | `alone_then_together` | Work problems + Fractions | The fraction of a job done by one person alone, then the time two people take for the rest. |
+| 10 | `consecutive_odds` | Arithmetic sequences + Equations and working backwards | From the sum of consecutive odd or even numbers to the middle, then to the ends or their product. |
+| 10 | `percent_equals_percent` | Percents + Ratios | A percent of one number equal to a percent of another gives their ratio; the sum or difference then gives the numbers. |
+| 10 | `reversed_sum` | Digits and cryptarithms + Divisibility rules | A two-digit number plus its reverse is 11 times its digit sum; then list the numbers with that digit sum. |
+| 10 | `head_start` | Distance, speed and time + Rates | The distance of a head start, then the time to close it at the difference of the two speeds. |
+| 10 | `shaded_triangle` | Area and perimeter + Fractions | Fractions of the sides of a rectangle give a triangle; its area is taken from the rectangle's. |
+| 10 | `primes_and_parity` | Primes + Logic | An odd sum or difference of two primes means one of them is 2; then find the other and combine them. |
+| 11 | `two_remainders` | Remainders + Factors and multiples | Find a number with two different remainders, then step by the LCM of the divisors past a bound. |
+| 11 | `sequence_from_two_terms` | Arithmetic sequences + Equations and working backwards | From two numbers of an arithmetic pattern to its step, then to a far number or the first. |
+| 11 | `workers_and_days` | Rates + Ratios | From workers, days and output to what one worker does in a day, then scale both the workers and the days. |
+| 11 | `venn_with_neither` | Venn diagrams + Equations and working backwards | Take away those who do neither, find the overlap, then those who do only one. |
+| 11 | `back_to_the_price` | Percents + Equations and working backwards | From a sale price back to the full price, then to the saving or to the price at another discount. |
+| 11 | `terms_then_sum` | Arithmetic sequences + Clever computation | Count the numbers in an arithmetic list from its first and last, then add them by pairing. |
+| 12 | `all_the_rectangles` | Area and perimeter + Factors and multiples + Counting | List the factor pairs of an area, then compare the perimeters of the rectangles they make. |
+| 12 | `handshakes_backwards` | Triangular numbers + Equations and working backwards | From a number of handshakes back to the number of people, then the handshakes after more arrive. |
+| 12 | `minus_reversed` | Digits and cryptarithms + Equations and working backwards | A number minus its reverse is 9 times the difference of its digits; with their sum, find both digits. |
+| 12 | `arrival_time` | Distance, speed and time + Converting units | Distance and speed give a driving time in hours and minutes, then clock arithmetic past noon. |
+| 12 | `five_numbers` | Mean, median and mode + Logic | The mean gives the total and the median fixes the middle; make the other three as small as they can be. |
+| 12 | `gcf_and_lcm` | Factors and multiples + Equations and working backwards | The product of two numbers is their GCF times their LCM; divide by the number that is known. |
+| 13 | `heads_and_legs` | Equations and working backwards + Logic | Two kinds of thing, how many there are and how many legs (wheels, points, seats) in all: suppose they were all one kind, then trade. |
+| 13 | `page_digits` | Counting + Arithmetic sequences | The digits used to number the pages of a book: count the one-, two- and three-digit page numbers, then add up (or work back to the last page). |
+| 13 | `repeating_decimal_digit` | Decimals and money + Remainders | A repeating decimal: the remainder of the place by the length of the block finds the digit (or the sum of the first digits). |
+| 13 | `unit_fractions` | Fractions + Factors and multiples | The missing unit fraction in a sum or a difference: a common denominator, then simplify to 1 over a whole number. |
+| 13 | `upstream_downstream` | Distance, speed and time + Equations and working backwards | A boat with and against the current: the two speeds from distance and time, then the boat and the current from their sum and difference. |
+| 13 | `weighted_scores` | Percents + Mean, median and mode | Tests with different numbers of questions: turn percents into questions right, then find the percent of them all. |
+| 14 | `squares_in_a_grid` | Counting + Area and perimeter | Squares of every size in a grid: how many places a square of each size fits, then add (or pick out one area). |
+| 14 | `trailing_zeros` | Factors and multiples + Primes | Zeros at the end of a product: count the factors of 5 and of 2, and each pair makes a 10. |
+| 14 | `sum_of_multiples` | Arithmetic sequences + Remainders + Factors and multiples | Find the first and last number of the kind asked for and how many there are, then add the arithmetic sequence. |
+| 14 | `ages_in_ratio` | Ratios + Equations and working backwards | Two ages in one ratio now and in another some years away: the difference of the ages never changes. |
+| 14 | `painted_cube` | Counting + Measurement | A painted block cut into unit cubes: where the cubes with two, one or no painted faces are, then how many. |
+| 14 | `tap_and_drain` | Work problems + Rates | One tap runs alone for a while, then a drain or a second tap is opened: the fraction filled so far, then the combined rate for the rest. |
+
+**Multi-skill problems: Hard** (levels 15 to 20)
+
+| Level | Type | Skills combined | The two steps |
+|---|---|---|---|
+| 15 | `contains_a_digit` | Counting + Digits and cryptarithms | How many numbers have a certain digit (count the ones that do not, and subtract), or how often the digit is written (place by place). |
+| 15 | `consecutive_addends` | Arithmetic sequences + Factors and multiples | A number as a sum of consecutive numbers: the middle of the run is the mean, so the lengths that work come from the factors. |
+| 15 | `remainder_of_a_big_sum` | Remainders + Clever computation | The remainder of a big product, power or sum: take the remainders of the pieces first, or find the pattern that repeats. |
+| 15 | `path_around` | Area and perimeter + Decimals and money | A path all round a rectangle: the outer area minus the inner, then the cost at a price with cents. |
+| 15 | `ways_to_pay` | Counting + Decimals and money | The ways to pay an amount with two or three kinds of coin: an organized list by the number of the biggest coin. |
+| 15 | `two_speeds_same_distance` | Distance, speed and time + Fractions | A fraction of a trip at one speed and the rest at another: the time of each part, then the total time or the true average speed. |
+| 16 | `exactly_three_factors` | Primes + Factors and multiples | Numbers with exactly three factors are the squares of primes (with four: a prime cubed or two primes multiplied), then count or add them. |
+| 16 | `digits_and_divisibility` | Digits and cryptarithms + Divisibility rules | Two missing digits and two divisibility rules: one rule fixes the end of the number, the other the sum of its digits. |
+| 16 | `sum_reaches_target` | Arithmetic sequences + Equations and working backwards | How many terms of an arithmetic sequence must be added to reach or pass a total: estimate with the sum formula, then check each side. |
+| 16 | `after_the_transfer` | Ratios + Equations and working backwards | A ratio before and after one person gives the other some: the total does not change, so put both ratios in the same number of parts. |
+| 16 | `most_and_least_overlap` | Venn diagrams + Logic | The fewest and the most who can be in both groups (or in all three): push the groups apart, then stack them. |
+| 16 | `calendar_arithmetic` | Remainders + Measurement | Count the days across the months to a later date, then use the remainder by 7 to find a weekday there. |
+| 17 | `digit_sum_of_a_range` | Counting + Clever computation | Count how often each digit is written in the ones and in the tens place, then add them up place by place. |
+| 17 | `ages_from_a_product` | Factors and multiples + Logic | List the ways three ages can multiply to the product, then use the sum and the clue to leave one. |
+| 17 | `snail_in_a_well` | Equations and working backwards + Logic | Find the gain of a full day and night, then see that the last day has no slide back. |
+| 17 | `clock_hands` | Measurement + Fractions | Place the minute hand, then move the hour hand the right fraction of the way to the next hour. |
+| 17 | `three_workers` | Work problems + Equations and working backwards | Add the three pairs' rates to get twice the rate of all three, then take a pair away for one alone. |
+| 17 | `palindromes` | Counting + Divisibility rules | Turn a divisibility rule into a condition on the digits of a palindrome, then count the choices. |
+| 18 | `last_digit_of_a_power` | Remainders + Arithmetic sequences | Find the cycle of ones digits of the powers, then use the exponent's remainder to find its place in the cycle. |
+| 18 | `number_of_factors` | Primes + Factors and multiples | Break the number into primes, then count its factors from the powers of each prime. |
+| 18 | `trains_passing` | Distance, speed and time + Converting units | Change kilometers per hour to meters per second, then use the whole distance the train must cover, its own length included. |
+| 18 | `staircase_shape` | Area and perimeter + Clever computation | Find the size of the shape from its area, then see that its perimeter is that of the rectangle round it. |
+| 18 | `groups_and_means` | Mean, median and mode + Ratios | Compare each group's mean with the overall mean to get the ratio of the groups, then share the total in that ratio. |
+| 18 | `tank_and_weights` | Fractions + Equations and working backwards | The difference of the two weights is a fraction of the contents; find the contents, then the empty weight. |
+| 19 | `three_remainders` | Remainders + Factors and multiples | Use the least common multiple for the remainders that agree, then step through those numbers until the last condition fits. |
+| 19 | `grid_paths` | Counting + Logic | Count the routes to a corner and from it on by adding along the grid, then multiply (and subtract to avoid it). |
+| 19 | `largest_with_property` | Digits and cryptarithms + Divisibility rules | Start from the largest number with different digits, then adjust the last digits to pass the divisibility rule. |
+| 19 | `alternating_sum` | Arithmetic sequences + Clever computation | Pair the terms so every pair is the same, then count the pairs from the sequence. |
+| 19 | `profit_and_discount` | Percents + Equations and working backwards | Take a percent of a price, then a percent of the new price, and compare the result with the start. |
+| 19 | `figure_patterns` | Triangular numbers + Arithmetic sequences | Find the rule for the nth figure, then use it backwards or add the figures up. |
+| 20 | `prime_puzzles` | Primes + Logic | Use odd and even to see that one prime must be 2 (or list the candidates), then use the other clue. |
+| 20 | `couples_handshakes` | Counting + Triangular numbers | Count all the pairs of people, then take away the pairs that do not shake hands. |
+| 20 | `candles_and_tanks` | Rates + Equations and working backwards | Write what is left of each after a time from its rate, then find the time when one is a multiple of the other. |
+| 20 | `overlapping_squares` | Area and perimeter + Fractions | From one square and its fraction get the overlap, from that the other square, then add without counting the overlap twice. |
+| 20 | `full_cryptarithm` | Digits and cryptarithms + Logic | Find the carries first, then work out every letter of the sum. |
+| 20 | `consecutive_and_factors` | Factors and multiples + Arithmetic sequences + Triangular numbers | Count the multiples of a prime, of its square and so on among 1 to n; or find the pattern in the triangular numbers. |
+
 ## Hard Algebra II
 
 `ha2` ("Hard Algebra II", `www/lib/HardAlgebra2Puzzles.php`, keys start

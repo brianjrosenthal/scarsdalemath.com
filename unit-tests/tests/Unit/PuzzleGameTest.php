@@ -449,7 +449,7 @@ final class PuzzleGameTest extends TestCase
 
         // A guest plays any level, and nothing is saved.
         $before = (int)pdo()->query('SELECT COUNT(*) FROM lightning_rounds')->fetchColumn();
-        $guest = $this->play(null, 'pz_puzzles', 90.0);
+        $guest = $this->play(null, 'pz_mix_20', 90.0);
         $this->assertSame([90000, false, true], [$guest['time_ms'], $guest['saved'], $guest['guest']]);
         $this->assertSame($before, (int)pdo()->query('SELECT COUNT(*) FROM lightning_rounds')->fetchColumn());
         $html = PuzzleGameUI::resultHtml('', $guest, 0);

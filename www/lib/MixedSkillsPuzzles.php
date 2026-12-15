@@ -3,9 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/MixedSkillsCore.php';
 foreach (MixedSkillsPuzzles::CLASSES as $mixClass) {
-    if (is_file(__DIR__ . '/' . $mixClass . '.php')) {      // DEV: while the classes are being written
-        require_once __DIR__ . '/' . $mixClass . '.php';
-    }
+    require_once __DIR__ . '/' . $mixClass . '.php';
 }
 unset($mixClass);
 
@@ -99,9 +97,6 @@ final class MixedSkillsPuzzles {
         if (self::$byLevel === null) {
             self::$byLevel = [];
             foreach (self::CLASSES as $class) {
-                if (!class_exists($class, false)) {         // DEV: while the classes are being written
-                    continue;
-                }
                 foreach ($class::TYPES as $name => $type) {
                     self::$byLevel[$type['level']][$name] = $class;
                 }
