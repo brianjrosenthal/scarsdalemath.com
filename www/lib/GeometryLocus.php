@@ -2,13 +2,13 @@
 declare(strict_types=1);
 
 /**
- * Units 9 and 10 of "Honors Geometry: Hardest Parts" (GeometryPuzzles):
+ * Units 9 and 11 of "Honors Geometry: Hardest Parts" (GeometryPuzzles):
  * locus and construction, and a little probability. The basic loci and the
  * constructions (what the steps make, and why they work) are in
  * GeometryBanks. Made here: loci and circles on the coordinate plane,
  * compound loci (how many points satisfy two conditions at once), the
- * parabola as a locus, the four centers of a triangle with numbers, and
- * "or" in probability. Each carries 'given', from which the tests count or
+ * parabola as a locus, and "or" in probability (the four centers of a
+ * triangle are in GeometryCenters). Each carries 'given', from which the tests count or
  * measure the answer again.
  */
 trait GeometryLocus {
@@ -205,54 +205,6 @@ trait GeometryLocus {
         $x = 2 * $q * self::r(1, 3);
         return self::typed('point on the parabola', 'A parabola has focus ' . self::pt(0, $q) . ' and directrix y = ' . self::signed(-$q) . ". A point on it has x-coordinate $x. What is its y-coordinate?", intdiv($x * $x, 4 * $q), null,
             ['locus' => 'parabola point', 'q' => $q, 'x' => $x]);
-    }
-
-    private static function gen_const_centers(): ?array {
-        $kind = self::r(1, 9);
-        if ($kind <= 4) {
-            return self::bank('geo_const_centers');
-        }
-        if ($kind === 5) {
-            // The centroid is the average of the vertices.
-            $g = [self::r(-4, 5), self::r(-4, 5)];
-            $a = [self::r(-8, 8), self::r(-8, 8)];
-            $b = [self::r(-8, 8), self::r(-8, 8)];
-            $c = [3 * $g[0] - $a[0] - $b[0], 3 * $g[1] - $a[1] - $b[1]];
-            if (max(abs($c[0]), abs($c[1])) > 12 || ($b[0] - $a[0]) * ($c[1] - $a[1]) === ($b[1] - $a[1]) * ($c[0] - $a[0])) {
-                return null;
-            }
-            $mid = [intdiv($a[0] + $b[0], 2), intdiv($a[1] + $b[1], 2)];
-            return self::mc('centroid', 'A triangle has vertices ' . self::pt(...$a) . ', ' . self::pt(...$b) . ' and ' . self::pt(...$c) . '. Where is its centroid?', self::pt(...$g),
-                [self::pt($a[0] + $b[0] + $c[0], $a[1] + $b[1] + $c[1]), self::pt(...$mid), self::pt($g[1], $g[0]), self::pt($g[0] + 1, $g[1]), self::pt($g[0], $g[1] - 1), self::pt(-$g[0], -$g[1]), self::pt(0, 0)], null,
-                ['center' => 'centroid', 'points' => [$a, $b, $c]]);
-        }
-        if ($kind === 6) {
-            $third = self::r(2, 9);
-            [$text, $answer] = self::pick([
-                ['A median of a triangle is ' . 3 * $third . ' long. How far is the centroid from the VERTEX at the end of that median?', 2 * $third],
-                ['A median of a triangle is ' . 3 * $third . ' long. How far is the centroid from the MIDPOINT of the side at the end of that median?', $third],
-                ['The centroid of a triangle is ' . 2 * $third . ' from a vertex, measured along the median from that vertex. How long is that median?', 3 * $third],
-            ]);
-            return self::typed('two to one', $text, $answer, null, ['center' => 'two to one', 'third' => $third]);
-        }
-        [$p, $q, $c] = self::pick([[6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [7, 24, 25], [12, 16, 20], [3, 4, 5], [20, 21, 29]]);
-        if ($kind === 7) {
-            if ($c % 2 === 1) {
-                return self::typed('circumradius', "A right triangle has legs $p and $q. What is the radius of its circumscribed circle?", (string)($c / 2), null, ['center' => 'circumradius', 'legs' => [$p, $q]]);
-            }
-            return self::typed('circumradius', "A right triangle has legs $p and $q. What is the radius of its circumscribed circle?", intdiv($c, 2), null, ['center' => 'circumradius', 'legs' => [$p, $q]]);
-        }
-        if ($kind === 8) {
-            // The inscribed circle of a right triangle: r = (a + b − c)/2.
-            return self::typed('inradius', "A right triangle has legs $p and $q. What is the radius of its inscribed circle?", intdiv($p + $q - $c, 2), null, ['center' => 'inradius', 'legs' => [$p, $q]]);
-        }
-        // The circumcenter of a right triangle is the midpoint of its hypotenuse.
-        [$u, $v] = [2 * self::r(1, 5), 2 * self::r(1, 5)];
-        [$h, $k] = [self::r(-4, 4), self::r(-4, 4)];
-        return self::mc('circumcenter of a right triangle', 'A triangle has vertices ' . self::pt($h, $k) . ', ' . self::pt($h + $u, $k) . ' and ' . self::pt($h, $k + $v) . '. Where is its circumcenter?',
-            self::pt($h + intdiv($u, 2), $k + intdiv($v, 2)),
-            [self::pt($h, $k), self::pt($h + $u, $k + $v), self::pt($h + intdiv($u, 2), $k), self::pt($h, $k + intdiv($v, 2)), self::pt($h + intdiv($u, 2) + 1, $k + intdiv($v, 2)), self::pt($k + intdiv($v, 2), $h + intdiv($u, 2))], null,
-            ['center' => 'circumcenter', 'points' => [[$h, $k], [$h + $u, $k], [$h, $k + $v]]]);
     }
 
     // ---- probability --------------------------------------------------------------

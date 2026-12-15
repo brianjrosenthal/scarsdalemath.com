@@ -12,6 +12,7 @@ require_once __DIR__ . '/GeometryCircles.php';
 require_once __DIR__ . '/GeometrySolids.php';
 require_once __DIR__ . '/GeometryCoordinates.php';
 require_once __DIR__ . '/GeometryLocus.php';
+require_once __DIR__ . '/GeometryCenters.php';
 
 /**
  * "Honors Geometry: Hardest Parts" ('geo' in PuzzleGameSkills::CURRICULA):
@@ -45,6 +46,7 @@ final class GeometryPuzzles {
     use GeometrySolids;
     use GeometryCoordinates;
     use GeometryLocus;
+    use GeometryCenters;
 
     public const PREFIX = 'geo_';
 
@@ -59,6 +61,7 @@ final class GeometryPuzzles {
         'solids' => 'Solid geometry',
         'coordinates' => 'Coordinate geometry',
         'locus' => 'Locus and construction',
+        'centers' => 'The four centers of a triangle',
         'probability' => 'Probability',
     ];
 
@@ -170,8 +173,19 @@ final class GeometryPuzzles {
             'trick' => 'A parabola is the set of points equidistant from a point (the focus) and a line (the directrix). Its vertex is halfway between them. With focus (0, p) and directrix y = −p it is x² = 4py; with focus (p, 0) and directrix x = −p it is y² = 4px.'],
         'geo_const_basic' => ['unit' => 'locus', 'title' => 'Basic constructions and why they work',
             'trick' => 'Every construction has a reason. Copying and bisecting an angle: SSS. The perpendicular bisector: two points each equidistant from the endpoints determine it. A parallel line: copy an angle, so that corresponding angles are congruent.'],
-        'geo_const_centers' => ['unit' => 'locus', 'title' => 'Altitudes, medians, dividing a segment, and the four centers',
-            'trick' => 'Perpendicular bisectors meet at the circumcenter (equidistant from the vertices). Angle bisectors meet at the incenter (equidistant from the sides). Medians meet at the centroid, two thirds of the way from each vertex. Altitudes meet at the orthocenter.'],
+        'geo_const_centers' => ['unit' => 'locus', 'title' => 'Constructing altitudes, medians and the circles of a triangle; dividing a segment',
+            'trick' => 'A median needs a midpoint: construct the perpendicular bisector of the side. An altitude is the perpendicular from a vertex to the LINE of the opposite side. To divide a segment into n congruent parts, mark n equal lengths on a ray and draw parallels. Two lines are enough to find any center.'],
+
+        'geo_center_circum' => ['unit' => 'centers', 'title' => 'The circumcenter',
+            'trick' => 'Where the perpendicular bisectors of the sides meet. It is equidistant from the three VERTICES, so it is the center of the circle through them. Acute: inside. Right: the midpoint of the hypotenuse (radius half the hypotenuse). Obtuse: outside. ∠BOC = 2 · ∠A.'],
+        'geo_center_in' => ['unit' => 'centers', 'title' => 'The incenter',
+            'trick' => 'Where the angle bisectors meet. It is equidistant from the three SIDES, so it is the center of the inscribed circle, and always inside. Area = ½ · r · perimeter. Right triangle: r = (a + b − c)/2. The two tangent segments from a vertex are congruent. ∠BIC = 90° + ½∠A.'],
+        'geo_center_centroid' => ['unit' => 'centers', 'title' => 'The centroid',
+            'trick' => 'Where the medians meet: the balance point, always inside. It is two thirds of the way from each vertex to the opposite midpoint (2 : 1). On the coordinate plane it is the average of the three vertices. The medians cut the triangle into six triangles of equal area.'],
+        'geo_center_ortho' => ['unit' => 'centers', 'title' => 'The orthocenter',
+            'trick' => 'Where the altitudes (or the lines they lie on) meet. Acute: inside. Right: at the vertex of the right angle. Obtuse: outside. ∠BHC = 180° − ∠A. Side × its altitude is the same for all three sides: twice the area.'],
+        'geo_center_mix' => ['unit' => 'centers', 'title' => 'The four centers together',
+            'trick' => 'Perpendicular bisectors: circumcenter (vertices). Angle bisectors: incenter (sides). Medians: centroid (2 : 1). Altitudes: orthocenter. Only the incenter and the centroid are always inside. In an equilateral triangle all four are one point; otherwise the circumcenter, centroid and orthocenter lie on one line.'],
 
         'geo_prob_or' => ['unit' => 'probability', 'title' => '"Or" and the counting principle',
             'trick' => 'P(A or B) = P(A) + P(B) − P(A and B): take away what was counted twice. If A and B cannot both happen, there is nothing to take away. For choices made one after another, multiply the numbers of ways.'],

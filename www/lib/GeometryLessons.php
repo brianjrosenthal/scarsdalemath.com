@@ -208,8 +208,40 @@ final class GeometryLessons {
             ['Why does the angle bisector construction work?', ['An arc centered at the vertex B meets the sides at X and Y: BX = BY.', 'Equal arcs from X and Y meet at Z: XZ = YZ.', 'BZ = BZ. So △BXZ ≅ △BYZ by SSS, and ∠XBZ ≅ ∠YBZ by CPCTC.'], 'SSS, then CPCTC'],
         ],
         'geo_const_centers' => [
-            ['The four centers', ['Circumcenter: perpendicular bisectors; equidistant from the vertices; center of the circle through them.', 'Incenter: angle bisectors; equidistant from the sides; center of the inscribed circle.', 'Centroid: medians; two thirds of the way from each vertex to the opposite midpoint.', 'Orthocenter: altitudes.'], 'Two lines are enough to locate each'],
             ['Dividing a segment AB into 3 congruent parts', ['Draw any ray from A and mark off three equal lengths on it with the compass.', 'Join the third mark to B.', 'Through the other two marks construct lines parallel to that one: they cut AB into three congruent parts.'], 'Parallel lines cut transversals proportionally'],
+            ['Circumscribing a circle about a triangle', ['Construct the perpendicular bisectors of two sides.', 'Where they meet is the circumcenter: it is equally far from all three vertices.', 'Put the compass point there, open it to a vertex, and draw.'], 'Two perpendicular bisectors, radius to a vertex'],
+            ['Inscribing a circle in a triangle', ['Bisect two of the angles. Where the bisectors meet is the incenter.', 'The radius is NOT the distance to a vertex: construct the perpendicular from the incenter to a side.', 'Open the compass to the foot of that perpendicular and draw.'], 'Two angle bisectors, then a perpendicular for the radius'],
+        ],
+        // ---- the four centers ----
+        'geo_center_circum' => [
+            ['Find the circumcenter of the triangle with vertices (0, 0), (8, 0) and (0, 6)', ['The sides along the axes meet at a right angle, so this is a right triangle with hypotenuse from (8, 0) to (0, 6).', 'The circumcenter of a right triangle is the midpoint of its hypotenuse: (4, 3).', 'Check: (4, 3) is 5 from each vertex. The radius is 5, half the hypotenuse.'], '(4, 3)'],
+            ['Find the circumcenter of the triangle with vertices (4, 5), (5, −2) and (−2, −3)', ['Look for the point equally far from all three: its distance squared to each must agree.', 'Try (1, 1): 3² + 4² = 25, 4² + 3² = 25, 3² + 4² = 25.', 'Without a guess: write the perpendicular bisectors of two sides and solve for where they meet.'], '(1, 1), and the radius is 5'],
+            ['O is the circumcenter of acute triangle ABC and ∠BAC = 70°. Find ∠BOC and ∠OBC', ['∠BAC is inscribed in the circumscribed circle, and ∠BOC is the central angle on the same arc: 2 · 70° = 140°.', 'OB = OC, so △OBC is isosceles: its base angles are (180° − 140°)/2.'], '∠BOC = 140°, ∠OBC = 20°'],
+            ['The radius of the circle about an equilateral triangle of side 12', ['The altitude is 6√3.', 'In an equilateral triangle the circumcenter is also the centroid: two thirds of the way down the altitude.', '⅔ · 6√3 = 4√3.'], '4√3'],
+        ],
+        'geo_center_in' => [
+            ['A triangle has sides 13, 14 and 15 and area 84. Find the radius of its inscribed circle', ['Join the incenter to the three vertices: three triangles, each with a side as base and r as height.', 'So the area is ½ · r · (13 + 14 + 15) = 21r.', '21r = 84.'], 'r = 4'],
+            ['The radius of the circle inscribed in a right triangle with legs 5 and 12', ['The hypotenuse is 13.', 'For a right triangle, r = (a + b − c)/2 = (5 + 12 − 13)/2.', 'Or by area: 30 = ½ · r · 30.'], 'r = 2'],
+            ['The inscribed circle of △ABC touches AB at D. AB = 7, BC = 9, CA = 6. Find AD', ['Tangent segments from one point are congruent. Call them x from A, y from B, z from C.', 'x + y = 7, y + z = 9, z + x = 6. Add: 2(x + y + z) = 22, so x + y + z = 11.', 'x = 11 − 9 = 2. In general AD = (AB + AC − BC)/2.'], 'AD = 2'],
+            ['I is the incenter of △ABC and ∠A = 50°. Find ∠BIC', ['∠B + ∠C = 130°, and BI and CI bisect them: the two angles of △BIC at B and C add to 65°.', '∠BIC = 180° − 65°.', 'In general ∠BIC = 90° + ½∠A.'], '115°'],
+        ],
+        'geo_center_centroid' => [
+            ['Find the centroid of the triangle with vertices (1, 2), (7, 4) and (4, −9)', ['Average the x-coordinates: (1 + 7 + 4)/3 = 4.', 'Average the y-coordinates: (2 + 4 − 9)/3 = −1.'], '(4, −1)'],
+            ['Two vertices are (2, 5) and (−4, 1), and the centroid is (1, 1). Find the third vertex', ['The three x-coordinates add to 3 · 1 = 3: x = 3 − 2 + 4 = 5.', 'The three y-coordinates add to 3 · 1 = 3: y = 3 − 5 − 1 = −3.'], '(5, −3)'],
+            ['G is the centroid, M the midpoint of BC, AG = 3x − 2 and GM = x + 1. Find AM', ['AG = 2 · GM: 3x − 2 = 2x + 2, so x = 4.', 'AG = 10 and GM = 5.'], 'AM = 15'],
+            ['Why the six small triangles have equal areas', ['A median splits a triangle into two triangles with equal bases and the same height: equal areas.', 'Apply that to △GBC with its median from G, and to the whole triangle with each median.', 'The six areas come out equal, so each is a sixth of the whole, and △GBC is a third.'], 'Each is one sixth'],
+        ],
+        'geo_center_ortho' => [
+            ['Find the orthocenter of the triangle with vertices (−2, 0), (4, 0) and (1, 3)', ['The side from (−2, 0) to (4, 0) is horizontal, so the altitude from (1, 3) is the vertical line x = 1.', 'The side from (4, 0) to (1, 3) has slope −1, so the altitude from (−2, 0) has slope 1: y = x + 2.', 'They meet where x = 1: y = 3. That is the vertex (1, 3) itself, so the angle there is a right angle.'], '(1, 3): a right triangle, as its slopes 1 and −1 show'],
+            ['Find the orthocenter of the triangle with vertices (0, 0), (6, 0) and (2, 4)', ['The altitude from (2, 4) to the horizontal side is x = 2.', 'The side from (6, 0) to (2, 4) has slope −1, so the altitude from (0, 0) is y = x.', 'They meet at (2, 2).'], '(2, 2)'],
+            ['H is the orthocenter of acute triangle ABC and ∠A = 65°. Find ∠BHC', ['Let the altitudes from B and C meet AC and AB at E and F. Quadrilateral AFHE has right angles at E and F.', 'So ∠FHE = 360° − 90° − 90° − 65° = 115°, and ∠BHC is vertical to it.'], '115° = 180° − ∠A'],
+            ['The altitude to a side of length 12 is 5. Find the altitude to a side of length 10', ['Twice the area is 12 · 5 = 60, whichever side is the base.', '10 · h = 60.'], 'h = 6'],
+        ],
+        'geo_center_mix' => [
+            ['The four centers', ['Circumcenter: perpendicular bisectors; equidistant from the vertices; center of the circle through them.', 'Incenter: angle bisectors; equidistant from the sides; center of the inscribed circle.', 'Centroid: medians; two thirds of the way from each vertex to the opposite midpoint.', 'Orthocenter: altitudes.'], 'Two lines are enough to locate each'],
+            ['Where each one is', ['Incenter and centroid: always inside.', 'Circumcenter: inside (acute), midpoint of the hypotenuse (right), outside (obtuse).', 'Orthocenter: inside (acute), vertex of the right angle (right), outside (obtuse).'], 'Only the circumcenter and the orthocenter can leave the triangle'],
+            ['A right triangle with legs 18 and 24: how far apart are its centers?', ['The hypotenuse is 30. The orthocenter H is the vertex of the right angle; the circumcenter O is the midpoint of the hypotenuse.', 'OH is the median to the hypotenuse: 15.', 'The centroid G is on that median, two thirds of the way from H: GH = 10 and OG = 5.'], 'OH = 15, GH = 10, OG = 5 (always GH = 2 · OG)'],
+            ['An equilateral triangle with altitude 9', ['All four centers are one point, on every altitude, two thirds of the way from the vertex.', 'It is 6 from each vertex (the radius of the circumscribed circle) and 3 from each side (the radius of the inscribed circle).'], 'R = 6, r = 3'],
         ],
         // ---- probability ----
         'geo_prob_or' => [

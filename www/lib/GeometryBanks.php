@@ -16,7 +16,7 @@ require_once __DIR__ . '/GeometryBanksMore.php';
 final class GeometryBanks {
 
     public const BANKS = self::LOGIC + GeometryBanksMore::SYSTEMS + GeometryBanksMore::AXIOMS + GeometryBanksMore::TRIANGLES + GeometryBanksMore::QUADS
-                       + GeometryBanksMore::CIRCLES + GeometryBanksMore::SOLIDS + GeometryBanksMore::COORDINATES + GeometryBanksMore::LOCUS;
+                       + GeometryBanksMore::CIRCLES + GeometryBanksMore::SOLIDS + GeometryBanksMore::COORDINATES + GeometryBanksMore::LOCUS + GeometryBanksMore::CENTERS;
 
     private const LOGIC = [
         'geo_logic_forms' => [

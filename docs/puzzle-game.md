@@ -305,7 +305,7 @@ start `geo_`): the parts of a high school honors geometry course that are
 hardest for someone who has already taken an ordinary one, for a student
 getting ready to place out of the course. Its units follow Scarsdale High
 School's Math 424 curriculum guide. It is offered to 7th to 12th grade beside
-AMC 8–10 (`ALSO_FOR_GRADE`); every level is open. 51 levels in ten units
+AMC 8–10 (`ALSO_FOR_GRADE`); every level is open. 56 levels in eleven units
 (`UNITS`):
 
 1. **Logic** (8): converse, inverse and contrapositive; the laws by name
@@ -328,8 +328,12 @@ AMC 8–10 (`ALSO_FOR_GRADE`); every level is open. 51 levels in ten units
 8. **Coordinate geometry** (4): lines of a triangle, proofs with numbers and
    area, proofs with variables, the inscribed angle proved with coordinates.
 9. **Locus and construction** (6): the basic loci, loci on the coordinate
-   plane, compound loci, the parabola, basic constructions, the four centers.
-10. **Probability** (1): "or" and the counting principle. (Permutations are
+   plane, compound loci, the parabola, basic constructions, constructing
+   altitudes, medians and the circles of a triangle.
+10. **The four centers of a triangle** (5, `GeometryCenters`): the
+    circumcenter, the incenter, the centroid, the orthocenter, and all four
+    together (which also draws problems from the other four levels).
+11. **Probability** (1): "or" and the counting principle. (Permutations are
     left to the AMC levels.)
 
 How it is put together:

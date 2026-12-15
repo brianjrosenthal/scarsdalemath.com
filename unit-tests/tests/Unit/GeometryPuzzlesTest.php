@@ -88,7 +88,7 @@ final class GeometryPuzzlesTest extends TestCase
     public function testEveryLevelHasALessonAndWellFormedProblems(): void
     {
         $this->assertSame(GeometryPuzzles::levels(), PuzzleGameSkills::levels('geo'));
-        $this->assertCount(51, GeometryPuzzles::SKILLS);
+        $this->assertCount(56, GeometryPuzzles::SKILLS);
         $this->assertSame(array_keys(GeometryPuzzles::SKILLS), array_keys(GeometryLessons::LESSONS), 'a lesson for every level, in the same order');
         foreach (GeometryPuzzles::SKILLS as $key => $skill) {
             $this->assertStringStartsWith('geo_', $key);
@@ -1639,44 +1639,6 @@ final class GeometryPuzzlesTest extends TestCase
             }
         });
 
-        $this->each('const_centers', function (array $p, array $l) use ($dist, $point): void {
-            $g = $p['given'] ?? [];
-            switch ($g['center'] ?? '') {
-                case 'centroid':
-                    // Where two medians cross.
-                    [$a, $b, $c] = $g['points'];
-                    $mid = static fn(array $s, array $t): array => [($s[0] + $t[0]) / 2, ($s[1] + $t[1]) / 2];
-                    $cross = $this->meet($a, $mid($b, $c), $b, $mid($a, $c));
-                    $marked = $point($this->marked($p));
-                    $this->assertEqualsWithDelta($cross[0], $marked[0], 1e-9, $l[0]);
-                    $this->assertEqualsWithDelta($cross[1], $marked[1], 1e-9, $l[0]);
-                    break;
-                case 'two to one':
-                    $this->assertContains((int)$p['answer'], [$g['third'], 2 * $g['third'], 3 * $g['third']]);
-                    $this->assertSame(str_contains($l[0], 'VERTEX') ? 2 * $g['third'] : (str_contains($l[0], 'MIDPOINT') ? $g['third'] : 3 * $g['third']), (int)$p['answer']);
-                    break;
-                case 'circumradius':
-                    [$a, $b] = $g['legs'];
-                    // The midpoint of the hypotenuse is equally far from all three vertices.
-                    $m = [$a / 2, $b / 2];
-                    $this->assertEqualsWithDelta($dist($m, [0, 0]), $dist($m, [$a, 0]), 1e-9);
-                    $this->assertEqualsWithDelta($dist($m, [0, 0]), (float)$p['answer'], 1e-9);
-                    break;
-                case 'inradius':
-                    // The circle about (r, r) touches both legs; it touches the hypotenuse when its distance from it is r too.
-                    [$a, $b] = $g['legs'];
-                    $r = (float)$p['answer'];
-                    $this->assertEqualsWithDelta($r, abs($b * $r + $a * $r - $a * $b) / hypot($a, $b), 1e-9, $l[0]);
-                    break;
-                case 'circumcenter':
-                    $this->onlyTheMarkedOne($p, function (string $c) use ($g, $dist, $point): bool {
-                        $q = $point($c);
-                        return abs($dist($q, $g['points'][0]) - $dist($q, $g['points'][1])) < 1e-9 && abs($dist($q, $g['points'][0]) - $dist($q, $g['points'][2])) < 1e-9;
-                    });
-                    break;
-            }
-        });
-
         $kinds = $this->each('prob_or', function (array $p, array $l): void {
             $g = $p['given'];
             $answer = (float)MathAnswer::value((string)$p['answer']);
@@ -1726,6 +1688,285 @@ final class GeometryPuzzlesTest extends TestCase
         $this->assertEqualsCanonicalizing(['multiples', 'dice', 'cards', 'formula', 'mutually exclusive', 'counting principle'], $kinds);
     }
 
+    // ---- the four centers: each found again from its definition -------------------------------------
+
+    /** Where the perpendicular bisectors of AB and AC cross. */
+    private function circumcenterOf(array $a, array $b, array $c): array
+    {
+        $bisector = static function (array $s, array $t): array {
+            $m = [($s[0] + $t[0]) / 2, ($s[1] + $t[1]) / 2];
+            return [$m, [$m[0] - ($t[1] - $s[1]), $m[1] + ($t[0] - $s[0])]];
+        };
+        return $this->meet(...$bisector($a, $b), ...$bisector($a, $c));
+    }
+
+    /** Where the altitudes from A and from B cross. */
+    private function orthocenterOf(array $a, array $b, array $c): array
+    {
+        return $this->meet($a, [$a[0] - ($c[1] - $b[1]), $a[1] + ($c[0] - $b[0])], $b, [$b[0] - ($c[1] - $a[1]), $b[1] + ($c[0] - $a[0])]);
+    }
+
+    /** Where the bisectors of the angles at A and at B cross. */
+    private function incenterOf(array $a, array $b, array $c): array
+    {
+        $toward = static function (array $from, array $s, array $t): array {
+            [$ds, $dt] = [hypot($s[0] - $from[0], $s[1] - $from[1]), hypot($t[0] - $from[0], $t[1] - $from[1])];
+            return [$from[0] + ($s[0] - $from[0]) / $ds + ($t[0] - $from[0]) / $dt, $from[1] + ($s[1] - $from[1]) / $ds + ($t[1] - $from[1]) / $dt];
+        };
+        return $this->meet($a, $toward($a, $b, $c), $b, $toward($b, $a, $c));
+    }
+
+    /** Where the medians from A and from B cross. */
+    private function centroidOf(array $a, array $b, array $c): array
+    {
+        return $this->meet($a, [($b[0] + $c[0]) / 2, ($b[1] + $c[1]) / 2], $b, [($a[0] + $c[0]) / 2, ($a[1] + $c[1]) / 2]);
+    }
+
+    /** A(0, 0), B(AB, 0) and C above the x-axis, from the three sides. */
+    private function triangleWithSides(float $ab, float $bc, float $ca): array
+    {
+        $x = ($ab * $ab + $ca * $ca - $bc * $bc) / (2 * $ab);
+        return [[0.0, 0.0], [$ab, 0.0], [$x, sqrt($ca * $ca - $x * $x)]];
+    }
+
+    /** A(0, 0), B(1, 0) and C above the x-axis, from the angles at A and B in degrees. */
+    private function triangleWithAngles(float $atA, float $atB): array
+    {
+        return [[0.0, 0.0], [1.0, 0.0], $this->meet([0.0, 0.0], [cos(deg2rad($atA)), sin(deg2rad($atA))], [1.0, 0.0], [1.0 - cos(deg2rad($atB)), sin(deg2rad($atB))])];
+    }
+
+    /** The angle PQR, at Q, in degrees. */
+    private function angleP(array $p, array $q, array $r): float
+    {
+        $dot = ($p[0] - $q[0]) * ($r[0] - $q[0]) + ($p[1] - $q[1]) * ($r[1] - $q[1]);
+        return rad2deg(acos($dot / (hypot($p[0] - $q[0], $p[1] - $q[1]) * hypot($r[0] - $q[0], $r[1] - $q[1]))));
+    }
+
+    /** The distance from P to the line through S and T. */
+    private function toLine(array $p, array $s, array $t): float
+    {
+        return abs(($t[0] - $s[0]) * ($p[1] - $s[1]) - ($t[1] - $s[1]) * ($p[0] - $s[0])) / hypot($t[0] - $s[0], $t[1] - $s[1]);
+    }
+
+    private function areaOf(array $a, array $b, array $c): float
+    {
+        return abs(($b[0] - $a[0]) * ($c[1] - $a[1]) - ($b[1] - $a[1]) * ($c[0] - $a[0])) / 2;
+    }
+
+    /** Whether P is strictly inside triangle ABC: the three triangles it makes with the sides fill it exactly, and none is flat. */
+    private function inside(array $p, array $a, array $b, array $c): bool
+    {
+        $parts = [$this->areaOf($p, $a, $b), $this->areaOf($p, $b, $c), $this->areaOf($p, $c, $a)];
+        return abs(array_sum($parts) - $this->areaOf($a, $b, $c)) < 1e-9 && min($parts) > 1e-9;
+    }
+
+    public function testTheFourCentersAreFoundAgainFromTheirDefinitions(): void
+    {
+        $dist = static fn(array $a, array $b): float => hypot($a[0] - $b[0], $a[1] - $b[1]);
+        $point = function (string $text): array {
+            $this->assertSame(1, preg_match('/^\((−?\d+), (−?\d+)\)$/u', $text, $m), "cannot read the point '$text'");
+            return [(float)str_replace('−', '-', $m[1]), (float)str_replace('−', '-', $m[2])];
+        };
+        $mid = static fn(array $s, array $t): array => [($s[0] + $t[0]) / 2, ($s[1] + $t[1]) / 2];
+        $check = function (array $p, array $l) use ($dist, $point, $mid): void {
+            $g = $p['given'] ?? [];
+            $why = $p['prompt'];
+            switch ($g['center'] ?? '') {
+                case '':
+                    $this->assertStringStartsWith('which center, ', $p['kind'], 'only the "which center is P" questions have nothing to measure');
+                    break;
+                case 'circumcenter':
+                    $this->onlyTheMarkedOne($p, function (string $c) use ($g, $dist, $point): bool {
+                        $q = $point($c);
+                        return abs($dist($q, $g['points'][0]) - $dist($q, $g['points'][1])) < 1e-9 && abs($dist($q, $g['points'][0]) - $dist($q, $g['points'][2])) < 1e-9;
+                    });
+                    break;
+                case 'circumradius points':
+                    $o = $this->circumcenterOf(...$g['points']);
+                    $this->assertEqualsWithDelta($dist($o, $g['points'][2]), (float)$p['answer'], 1e-9, $why);
+                    $this->assertStringContainsString('is (' . str_replace('-', '−', round($o[0]) . ', ' . round($o[1])) . ')', $why);
+                    break;
+                case 'circumradius':
+                    [$a, $b] = $g['legs'];
+                    $o = $this->circumcenterOf([0, 0], [$a, 0], [0, $b]);
+                    $this->assertEqualsWithDelta($dist($o, [0, 0]), (float)$p['answer'], 1e-9, $why);
+                    break;
+                case 'circum angle':
+                    // B and C on a circle about the origin with the arc between them 2α, and A in the middle of the other arc.
+                    $on = static fn(float $degrees): array => [cos(deg2rad($degrees)), sin(deg2rad($degrees))];
+                    [$a, $b, $c] = [$on(180 + $g['alpha']), $on(0), $on(2 * $g['alpha'])];
+                    $this->assertEqualsWithDelta($g['alpha'], $this->angleP($b, $a, $c), 1e-9, 'the triangle has the angle given');
+                    $this->assertLessThan(90, max($this->angleP($a, $b, $c), $this->angleP($a, $c, $b)), 'and is acute');
+                    $o = $this->circumcenterOf($a, $b, $c);
+                    $this->assertEqualsWithDelta($g['ask'] === 'BOC' ? $this->angleP($b, $o, $c) : $this->angleP($o, $b, $c), (float)$p['answer'], 1e-7, $why);
+                    $this->assertStringContainsString('∠' . $g['ask'], $why);
+                    break;
+                case 'where':
+                    [$atA, $atB, $atC] = $g['angles'];
+                    $this->assertSame(180, $atA + $atB + $atC);
+                    $this->assertStringContainsString("{$atA}°, {$atB}° and {$atC}°", $why);
+                    $t = $this->triangleWithAngles($atA, $atB);
+                    $x = $g['which'] === 'circumcenter' ? $this->circumcenterOf(...$t) : $this->orthocenterOf(...$t);
+                    $this->assertStringContainsString($g['which'], $why);
+                    $largest = array_search(max($g['angles']), $g['angles'], true);
+                    $others = array_values(array_diff_key($t, [$largest => true]));
+                    $expected = $dist($x, $t[$largest]) < 1e-9 ? 'At the vertex of the largest angle'
+                        : ($dist($x, $mid(...$others)) < 1e-9 ? 'At the midpoint of the longest side' : ($this->inside($x, ...$t) ? 'Inside the triangle' : 'Outside the triangle'));
+                    $this->assertSame($expected, $this->marked($p), $why);
+                    break;
+                case 'equilateral':
+                    $t = $this->triangleWithSides($g['side'], $g['side'], $g['side']);
+                    $o = $this->circumcenterOf(...$t);
+                    $this->answerIs($p, $g['ask'] === 'R' ? $dist($o, $t[0]) : $this->toLine($o, $t[0], $t[1]));
+                    $this->assertStringContainsString($g['ask'] === 'R' ? 'circumscribed' : 'inscribed', $why);
+                    break;
+                case 'inradius':
+                    [$a, $b] = $g['legs'];
+                    $t = [[0, 0], [$a, 0], [0, $b]];
+                    $this->assertEqualsWithDelta($this->toLine($this->incenterOf(...$t), $t[1], $t[2]), (float)$p['answer'], 1e-9, $why);
+                    break;
+                case 'inradius area':
+                    $t = $this->triangleWithSides(...$g['sides']);
+                    $this->assertEqualsWithDelta($this->areaOf(...$t), $g['area'], 1e-9, 'the area given is the area of a triangle with those sides: ' . $why);
+                    $i = $this->incenterOf(...$t);
+                    $this->assertEqualsWithDelta($this->toLine($i, $t[0], $t[1]), $this->toLine($i, $t[1], $t[2]), 1e-9);
+                    $this->assertEqualsWithDelta($this->toLine($i, $t[0], $t[1]), (float)MathAnswer::value((string)$p['answer']), 1e-9, $why);
+                    break;
+                case 'area inradius':
+                    $t = $this->triangleWithSides(...$g['sides']);
+                    $r = $this->toLine($this->incenterOf(...$t), $t[0], $t[1]);
+                    $this->assertEqualsWithDelta(round($r), $r, 1e-9);
+                    $this->assertMatchesRegularExpression('/ is ' . (int)round($r) . '\./', $why, 'the radius given is the one that triangle has');
+                    $this->assertEqualsWithDelta($this->areaOf(...$t), (float)$p['answer'], 1e-9, $why);
+                    break;
+                case 'in angle':
+                    [$atA, $atB, $atC] = $g['angles'];
+                    $this->assertSame(180, $atA + $atB + $atC);
+                    $t = $this->triangleWithAngles($atA, $atB);
+                    $this->assertEqualsWithDelta($this->angleP($t[1], $this->incenterOf(...$t), $t[2]), (float)$p['answer'], 1e-7, $why);
+                    $this->assertTrue(str_contains($why, "∠BAC = {$atA}°") || (str_contains($why, "∠ABC = {$atB}°") && str_contains($why, "∠ACB = {$atC}°")), $why);
+                    break;
+                case 'tangent length':
+                    [$ab, $bc, $ca] = $g['sides'];
+                    $this->assertStringContainsString("AB = $ab, BC = $bc and CA = $ca", $why);
+                    $t = $this->triangleWithSides($ab, $bc, $ca);
+                    // D is the foot of the perpendicular from the incenter to AB, which is the x-axis.
+                    $this->assertEqualsWithDelta($this->incenterOf(...$t)[0], (float)$p['answer'], 1e-9, $why);
+                    break;
+                case 'incenter':
+                    $this->onlyTheMarkedOne($p, function (string $c) use ($g, $point): bool {
+                        $q = $point($c);
+                        [$a, $b, $c3] = $g['points'];
+                        $d = [$this->toLine($q, $a, $b), $this->toLine($q, $b, $c3), $this->toLine($q, $c3, $a)];
+                        return max($d) - min($d) < 1e-9 && $this->inside($q, $a, $b, $c3);
+                    });
+                    break;
+                case 'centroid':
+                    $cross = $this->centroidOf(...$g['points']);
+                    $marked = $point($this->marked($p));
+                    $this->assertEqualsWithDelta($cross[0], $marked[0], 1e-9, $why);
+                    $this->assertEqualsWithDelta($cross[1], $marked[1], 1e-9, $why);
+                    break;
+                case 'third vertex':
+                    $this->onlyTheMarkedOne($p, function (string $c) use ($g, $point, $dist): bool {
+                        $third = $point($c);
+                        if ($this->areaOf($g['a'], $g['b'], $third) < 1e-9) {
+                            return false;
+                        }
+                        return $dist($this->centroidOf($g['a'], $g['b'], $third), $g['g']) < 1e-9;
+                    });
+                    break;
+                case 'two to one':
+                    $t = $g['third'];
+                    $expected = str_ends_with($why, 'How long is that median?') ? 3 * $t : (str_contains($why, 'from the MIDPOINT of the side at the end') ? $t : 2 * $t);
+                    $this->assertSame($expected, (int)$p['answer'], $why);
+                    $this->assertMatchesRegularExpression('/ is (' . $t . '|' . 2 * $t . '|' . 3 * $t . ') /', $why);
+                    break;
+                case 'centroid distance':
+                    $this->assertEqualsWithDelta($dist($this->centroidOf(...$g['points']), $g['points'][0]), (float)$p['answer'], 1e-9, $why);
+                    break;
+                case 'centroid area':
+                    [$a, $b, $c] = [[0.0, 0.0], [4.0, 0.0], [1.0, 3.0]];
+                    $gg = $this->centroidOf($a, $b, $c);
+                    $part = ['third' => str_contains($why, '△GAB') ? $this->areaOf($gg, $a, $b) : $this->areaOf($gg, $b, $c), 'sixth' => $this->areaOf($gg, $b, $mid($b, $c)), 'half' => $this->areaOf($a, $b, $mid($b, $c))][$g['part']];
+                    $this->assertEqualsWithDelta($g['area'] * $part / $this->areaOf($a, $b, $c), (float)$p['answer'], 1e-9, $why);
+                    break;
+                case 'centroid algebra':
+                    // From the answer: GM is a third of the median, which gives x, which gives AG; and AG must be twice GM.
+                    $gm = (float)$p['answer'] / 3;
+                    $x = $gm - $g['b'];
+                    $this->assertEqualsWithDelta(2 * $gm, 3 * $x - $g['a'], 1e-9, $why);
+                    $this->assertStringContainsString("AG = 3x − {$g['a']} and GM = x + {$g['b']}", $why);
+                    break;
+                case 'centroid right':
+                    [$a, $b] = $g['legs'];
+                    $this->assertEqualsWithDelta($dist($this->centroidOf([0, 0], [$a, 0], [0, $b]), [0, 0]), (float)$p['answer'], 1e-9, $why);
+                    break;
+                case 'orthocenter':
+                    $this->onlyTheMarkedOne($p, function (string $c) use ($g, $point): bool {
+                        $q = $point($c);
+                        [$a, $b, $c3] = $g['points'];
+                        $dot = static fn(array $from, array $s, array $t): float => ($q[0] - $from[0]) * ($t[0] - $s[0]) + ($q[1] - $from[1]) * ($t[1] - $s[1]);
+                        return abs($dot($a, $b, $c3)) < 1e-9 && abs($dot($b, $a, $c3)) < 1e-9 && abs($dot($c3, $a, $b)) < 1e-9;
+                    });
+                    $this->assertGreaterThan(0.5, $this->areaOf(...$g['points']), 'a real triangle');
+                    break;
+                case 'ortho angle':
+                    $t = $this->triangleWithAngles($g['alpha'], (180 - $g['alpha']) / 2);
+                    $this->assertEqualsWithDelta($this->angleP($t[1], $this->orthocenterOf(...$t), $t[2]), (float)$p['answer'], 1e-7, $why);
+                    break;
+                case 'altitudes':
+                    $this->assertSame($g['a'] * $g['h'], $g['b'] * (int)$p['answer'], $why);
+                    $this->assertLessThan($g['b'], $g['h'], 'an altitude is shorter than a side it does not go to');
+                    $this->assertStringContainsString("length {$g['a']} is {$g['h']} long", $why);
+                    break;
+                case 'altitude angle':
+                    $t = $this->triangleWithAngles($g['alpha'], (180 - $g['alpha']) / 2);
+                    // E: where the perpendicular from B meets AC.
+                    $e = $this->meet($t[0], $t[2], $t[1], [$t[1][0] - ($t[2][1] - $t[0][1]), $t[1][1] + ($t[2][0] - $t[0][0])]);
+                    $this->assertEqualsWithDelta($this->angleP($t[0], $t[1], $e), (float)$p['answer'], 1e-7, $why);
+                    break;
+                case 'equilateral altitude':
+                    $side = 2 * $g['altitude'] / sqrt(3);
+                    $t = $this->triangleWithSides($side, $side, $side);
+                    $this->assertEqualsWithDelta($g['altitude'], $t[2][1], 1e-9);
+                    $o = $this->circumcenterOf(...$t);
+                    $this->assertEqualsWithDelta($g['ask'] === 'R' ? $dist($o, $t[0]) : $this->toLine($o, $t[0], $t[1]), (float)$p['answer'], 1e-9, $why);
+                    $this->assertSame($g['ask'] === 'R', str_contains($why, 'circumscribed') || str_contains($why, 'to a vertex'), $why);
+                    break;
+                case 'euler right':
+                    [$a, $b] = $g['legs'];
+                    $t = [[0.0, 0.0], [(float)$a, 0.0], [0.0, (float)$b]];
+                    $centers = ['O' => $this->circumcenterOf(...$t), 'G' => $this->centroidOf(...$t), 'H' => $this->orthocenterOf(...$t)];
+                    $this->assertEqualsWithDelta($dist($centers[$g['ask'][0]], $centers[$g['ask'][1]]), (float)$p['answer'], 1e-9, $why);
+                    $names = ['O' => 'circumcenter', 'G' => 'centroid', 'H' => 'orthocenter'];
+                    $this->assertStringContainsString($names[$g['ask'][0]], $why);
+                    $this->assertStringContainsString($names[$g['ask'][1]], $why);
+                    break;
+                case 'which':
+                    $t = $g['points'];
+                    $centers = ['The circumcenter' => $this->circumcenterOf(...$t), 'The incenter' => $this->incenterOf(...$t), 'The centroid' => $this->centroidOf(...$t), 'The orthocenter' => $this->orthocenterOf(...$t)];
+                    $are = array_keys(array_filter($centers, static fn(array $c): bool => $dist($c, $g['point']) < 1e-9));
+                    $this->assertSame([$this->marked($p)], $are, $why);
+                    $this->assertSame(1, preg_match('/the point \((−?\d+), (−?[\d.]+)\)/u', $why, $m), $why);
+                    $this->assertEqualsWithDelta($g['point'][1], (float)str_replace('−', '-', $m[2]), 1e-9, 'the point on the page is the point meant');
+                    $this->assertEqualsWithDelta($g['point'][0], (float)str_replace('−', '-', $m[1]), 1e-9);
+                    break;
+                default:
+                    $this->fail('a kind of problem nothing here checks: ' . $g['center']);
+            }
+        };
+        foreach (['center_circum' => 7, 'center_in' => 8, 'center_centroid' => 8, 'center_ortho' => 7, 'center_mix' => 20] as $level => $atLeast) {
+            $kinds = $this->each($level, $check);
+            $this->assertGreaterThanOrEqual($atLeast, count($kinds), $level . ': ' . implode(', ', $kinds));
+        }
+        // The triangles the incenter problems are made from are what they say they are.
+        $heronian = (new ReflectionMethod(GeometryPuzzles::class, 'heronian'))->invoke(null);
+        foreach ($heronian as [$a, $b, $c, $area]) {
+            $this->assertEqualsWithDelta($area, $this->areaOf(...$this->triangleWithSides($a, $b, $c)), 1e-9, "$a, $b, $c");
+        }
+    }
+
     // ---- who gets it, and the pages ---------------------------------------------------------------
 
     public function testAnEighthGraderIsOfferedItAndEveryLevelIsOpen(): void
@@ -1736,7 +1977,9 @@ final class GeometryPuzzlesTest extends TestCase
 
         $map = PuzzleGameUI::gameHtml('/eve', $this->eve->id, 0, 'geo');
         $this->assertStringContainsString('<b>Honors Geometry: Hardest Parts.</b>', $map);
-        $this->assertStringContainsString('51 levels', $map);
+        $this->assertStringContainsString('56 levels', $map);
+        $this->assertStringContainsString('Unit 10: The four centers of a triangle', $map);
+        $this->assertStringContainsString('Unit 11: Probability', $map);
         $this->assertStringNotContainsString('Not open yet', $map);
         $this->assertStringContainsString('Unit 1: Logic', $map);
         $this->assertStringContainsString('Unit 6: Circles', $map);
