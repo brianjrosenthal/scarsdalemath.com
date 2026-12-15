@@ -329,6 +329,41 @@ final class ClassManagement {
         return $st->fetchAll();
     }
 
+    /**
+     * The parents of a class, by name: every parent's account that belongs to it (with or without children
+     * yet), and everyone, a teacher or a parent of another class included, who has a child among its students.
+     * @return array<int,array{id:int,first_name:string,last_name:string,has_password:bool,is_parent:bool,home:bool,children:string[]}>
+     *         children = the first names of their children in this class
+     */
+    public static function parentsOfClass(int $classId): array {
+        if (!self::isAvailable()) {
+            return [];
+        }
+        require_once __DIR__ . '/UserManagement.php';
+        $links = self::hasParents()
+            ? ' OR u.id IN (SELECT p.parent_id FROM parent_children p JOIN class_members cm ON cm.user_id = p.child_id WHERE cm.class_id = ?)' : '';
+        $st = self::pdo()->prepare(
+            "SELECT u.id, u.first_name, u.last_name, u.grade, (u.password_hash <> '') AS has_password, (m.class_id IS NOT NULL AND m.class_id = ?) AS home
+             FROM users u LEFT JOIN class_members m ON m.user_id = u.id
+             WHERE (m.class_id = ? AND u.grade = " . UserManagement::PARENT_GRADE . ")$links
+             ORDER BY u.first_name, u.last_name, u.id"
+        );
+        $st->execute($links !== '' ? [$classId, $classId, $classId] : [$classId, $classId]);
+        $parents = [];
+        foreach ($st->fetchAll() as $row) {
+            $children = [];
+            foreach (self::childrenOf((int)$row['id']) as $child) {
+                if (self::classIdOf((int)$child['id']) === $classId) {
+                    $children[] = (string)$child['first_name'];
+                }
+            }
+            $parents[] = ['id' => (int)$row['id'], 'first_name' => (string)$row['first_name'], 'last_name' => (string)$row['last_name'],
+                          'has_password' => (int)$row['has_password'] === 1, 'is_parent' => (int)$row['grade'] === UserManagement::PARENT_GRADE,
+                          'home' => (int)$row['home'] === 1, 'children' => $children];
+        }
+        return $parents;
+    }
+
     public static function isParentOf(int $parentId, int $childId): bool {
         return in_array($childId, array_map(static fn(array $c): int => (int)$c['id'], self::childrenOf($parentId)), true);
     }

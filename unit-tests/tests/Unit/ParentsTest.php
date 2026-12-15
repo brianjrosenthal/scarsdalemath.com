@@ -151,6 +151,11 @@ final class ParentsTest extends TestCase
         } catch (RuntimeException $e) {
         }
 
+        // The class's parents: its own parent accounts, and whoever has a child in it (a teacher, a parent of another class).
+        $this->assertSame([['Pat', ['Omar']], ['Tess', ['Noor']], ['Yara', ['Mika']]],
+            array_map(static fn(array $p): array => [$p['first_name'], $p['children']], ClassManagement::parentsOfClass($this->class)));
+        $this->assertSame([['Yara', []]], array_map(static fn(array $p): array => [$p['first_name'], $p['children']], ClassManagement::parentsOfClass($this->other)));
+
         // Looking for a parent finds the grown-ups of every class, not students, and not the parents the child has.
         $found = array_column(ClassManagement::searchParents($this->teacher, '', $mika), 'name');
         $this->assertSame(['Pat Test', 'Tess User'], array_values(array_intersect($found, ['Pat Test', 'Tess User', 'Yara Test', 'Mika Test', 'Zed Test'])));

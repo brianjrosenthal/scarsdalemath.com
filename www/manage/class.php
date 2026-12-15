@@ -49,7 +49,8 @@ $members = ClassManagement::membersOf($classId);
 // An account whose grade is "Teacher" is a teacher, whether or not it has been given this class to run.
 $students = array_values(array_filter($members, static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere'] && !$m['is_parent'] && $m['grade'] !== UserManagement::TEACHER_GRADE));
 $teacherAccounts = array_values(array_filter($members, static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere'] && $m['grade'] === UserManagement::TEACHER_GRADE));
-$parents = array_values(array_filter($members, static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere'] && $m['is_parent']));
+// Everyone who is a parent here: the class's parent accounts, and whoever has a child among its students (a teacher, a parent of another class).
+$parents = ClassManagement::parentsOfClass($classId);
 $teachers = array_values(array_filter($members, static fn(array $m): bool => $m['is_teacher']));
 // Their home class is this one, but they teach only other classes: not students here.
 $elsewhere = array_values(array_filter($members, static fn(array $m): bool => $m['teaches_elsewhere']));
@@ -109,10 +110,10 @@ header_html($class['name']);
     <div class="table-scroll"><table class="list">
       <thead><tr><th>Name</th><th>Children</th></tr></thead>
       <tbody>
-        <?php foreach ($parents as $p): $children = ClassManagement::childrenOf($p['id']); ?>
+        <?php foreach ($parents as $p): $children = $p['children']; ?>
           <tr>
-            <td><a href="/manage/student_edit.php?user_id=<?= $p['id'] ?>"><b><?=h($p['first_name'] . ' ' . $p['last_name'])?></b></a><?= !$p['has_password'] ? ' <span class="small">(no password yet)</span>' : '' ?></td>
-            <td><?= $children === [] ? '<span class="small">none chosen yet</span>' : h(implode(', ', array_map(static fn(array $c): string => (string)$c['first_name'], $children))) ?></td>
+            <td><?php if (ClassManagement::canManageStudent($ctx, $p['id'])): ?><a href="/manage/student_edit.php?user_id=<?= $p['id'] ?>"><b><?=h($p['first_name'] . ' ' . $p['last_name'])?></b></a><?php else: ?><b><?=h($p['first_name'] . ' ' . $p['last_name'])?></b><?php endif; ?><?= $p['id'] === $ctx->id ? ' <span class="small">(you)</span>' : '' ?><?= !$p['is_parent'] ? ' <span class="small">(teacher)</span>' : '' ?><?= !$p['home'] ? ' <span class="small">(from another class)</span>' : '' ?><?= !$p['has_password'] ? ' <span class="small">(no password yet)</span>' : '' ?></td>
+            <td><?= $children === [] ? '<span class="small">none chosen yet</span>' : h(implode(', ', $children)) ?></td>
           </tr>
         <?php endforeach; ?>
       </tbody>
