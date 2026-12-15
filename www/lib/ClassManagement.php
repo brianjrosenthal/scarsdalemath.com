@@ -132,6 +132,11 @@ final class ClassManagement {
              . ' AND ' . $column . ' NOT IN (SELECT id FROM users WHERE grade IN (' . implode(', ', UserManagement::GROWN_UP_GRADES) . '))';
     }
 
+    /** SQL to add to a WHERE: " AND {column} is a student's id" (no teacher of any class, no "Teacher" or "Parent" account). '' before migration 007. */
+    public static function studentsOnlySql(string $column): string {
+        return self::isAvailable() ? ' AND ' . self::isStudentSql($column) : '';
+    }
+
     /** SQL to add to a WHERE: " OR {column} IN (the teachers of class $classId)". For UserManagement's login list. */
     public static function orTeachesSql(string $column, int $classId): string {
         return 'OR ' . $column . ' IN (SELECT user_id FROM ' . self::teachersSql() . ' class_teacher WHERE class_id = ' . $classId . ')';

@@ -580,10 +580,11 @@ final class LightningManagement {
 
     /**
      * The rounds finished most recently, newest first, in every game: across the whole site ($classId null,
-     * for admins) or by the people whose class $classId is (for its teachers). The pages check who is asking.
+     * for admins) or by the people whose class $classId is (for its teachers). With $studentsOnly the rounds of
+     * parents and teachers are left out. The pages check who is asking.
      * @return array<int,array{user_id:int,first_name:string,last_name:string,class_name:string,skills:string,time_ms:int,wrong_count:int,created_at:string}>
      */
-    public static function recentActivity(?int $classId = null, int $limit = 100): array {
+    public static function recentActivity(?int $classId = null, int $limit = 100, bool $studentsOnly = false): array {
         if (!self::isAvailable()) {
             return [];
         }
@@ -596,7 +597,8 @@ final class LightningManagement {
             'SELECT r.user_id, u.first_name, u.last_name, ' . ($classes ? "COALESCE(c.name, '')" : "''") . ' AS class_name, r.skills, r.time_ms, r.wrong_count, r.created_at
              FROM lightning_rounds r JOIN users u ON u.id = r.user_id'
             . ($classes ? ' LEFT JOIN class_members m ON m.user_id = r.user_id LEFT JOIN classes c ON c.id = m.class_id' : '')
-            . ($classId !== null ? ' WHERE m.class_id = ?' : '')
+            . ' WHERE 1 = 1' . ($classId !== null ? ' AND m.class_id = ?' : '')
+            . ($studentsOnly ? ClassManagement::studentsOnlySql('r.user_id') : '')
             . ' ORDER BY r.created_at DESC, r.id DESC LIMIT ' . max(1, min(500, $limit))
         );
         $st->execute($classId !== null ? [$classId] : []);

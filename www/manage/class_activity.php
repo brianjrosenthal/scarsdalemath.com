@@ -20,6 +20,8 @@ if ($class === null || !ClassManagement::canManage($ctx, $classId)) {
     return;
 }
 
+$studentsOnly = !empty($_GET['students']);
+
 header_html('Recent Activity · ' . $class['name']);
 ?>
 <div class="page-head">
@@ -27,5 +29,6 @@ header_html('Recent Activity · ' . $class['name']);
   <a class="button" href="/manage/class.php?class_id=<?= $classId ?>">Back to <?=h($class['name'])?></a>
 </div>
 <p class="small">The last 200 rounds finished by the people of <?=h($class['name'])?>, newest first. A name leads to everything that person has done.</p>
-<?= LightningUI::activityHtml(LightningManagement::recentActivity($classId, 200), false) ?>
+<?= LightningUI::activityFilterHtml('/manage/class_activity.php?class_id=' . $classId, $studentsOnly) ?>
+<?= LightningUI::activityHtml(LightningManagement::recentActivity($classId, 200, $studentsOnly), false) ?>
 <?php footer_html();

@@ -246,6 +246,11 @@ final class ParentsTest extends TestCase
         $this->assertSame('Scarsdale Math', LightningManagement::recentActivity()[0]['class_name']);
         $this->assertCount(2, LightningManagement::recentActivity($this->class));
         $this->assertSame([], LightningManagement::recentActivity($this->other));
+        pdo()->prepare("INSERT INTO lightning_rounds (user_id, skills, skill_count, is_all, time_ms, wrong_count, created_at) VALUES (?, 'alg_plug_in', 1, 0, 30000, 0, '2026-12-03 09:00:00')")->execute([$this->teacher->id]);
+        $this->assertCount(3, LightningManagement::recentActivity($this->class));
+        $this->assertCount(2, LightningManagement::recentActivity($this->class, 100, true), 'without the teacher\'s round');
+        $this->assertCount(2, LightningManagement::recentActivity(null, 100, true));
+        pdo()->prepare('DELETE FROM lightning_rounds WHERE user_id = ?')->execute([$this->teacher->id]);
         $this->assertStringContainsString('Mika Test', LightningUI::activityHtml(LightningManagement::recentActivity($this->class), false));
         $html = LightningUI::workHtml($row);
         $this->assertStringContainsString('2 rounds finished, 1 with no wrong answers', $html);

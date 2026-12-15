@@ -671,6 +671,16 @@ final class LightningUI {
      * the rounds of LightningManagement::recentActivity(), each with who, what level, the time and the wrong
      * answers; a name leads to that person's history. $showClass adds whose class they are in.
      */
+    /**
+     * The switch above an activity table: "Hide parents and teachers", or once they are hidden a line saying so
+     * with "Show them". $url is the page's address without the choice, which it adds as students=1.
+     */
+    public static function activityFilterHtml(string $url, bool $studentsOnly): string {
+        return $studentsOnly
+            ? '<p class="small">Showing students only. <a href="' . self::h($url) . '">Show parents and teachers too</a></p>'
+            : '<p class="small"><a href="' . self::h($url . (strpos($url, '?') === false ? '?' : '&') . 'students=1') . '">Hide parents and teachers</a></p>';
+    }
+
     public static function activityHtml(array $rounds, bool $showClass): string {
         if ($rounds === []) {
             return '<p class="empty">Nothing has been finished yet.</p>';

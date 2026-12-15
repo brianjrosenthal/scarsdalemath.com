@@ -7,9 +7,12 @@ require_once __DIR__ . '/../lib/SiteUI.php';
 Application::init();
 require_admin();
 
+$studentsOnly = !empty($_GET['students']);
+
 header_html('Recent Activity');
 ?>
 <div class="page-head"><h2>Recent Activity</h2></div>
 <p class="small">The last 200 rounds finished on the whole site, newest first. A name leads to everything that person has done.</p>
-<?= LightningUI::activityHtml(LightningManagement::recentActivity(null, 200), true) ?>
+<?= LightningUI::activityFilterHtml('/admin/recent_activity.php', $studentsOnly) ?>
+<?= LightningUI::activityHtml(LightningManagement::recentActivity(null, 200, $studentsOnly), true) ?>
 <?php footer_html();
