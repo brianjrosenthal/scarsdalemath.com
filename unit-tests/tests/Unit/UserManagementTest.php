@@ -210,8 +210,12 @@ final class UserManagementTest extends TestCase
         $labels = array_column(UserManagement::listForLogin(), 'label');
         $this->assertSame(['Admin', 'Dean', 'Eve S.', 'Eve U.'], $labels);
         foreach (UserManagement::listForLogin() as $person) {
-            $this->assertSame(['id', 'label', 'avatar'], array_keys($person), 'nothing but a name and a picture leaves the database for the login form');
+            $this->assertSame(['id', 'label', 'avatar', 'grown_up'], array_keys($person), 'nothing but a name, a picture and whether they are a grown-up leaves the database for the login form');
+            $this->assertFalse($person['grown_up']);
         }
+        // A parent or a teacher is marked, so the form can list them apart from the students.
+        pdo()->exec("UPDATE users SET grade = " . UserManagement::PARENT_GRADE . " WHERE first_name = 'Dean'");
+        $this->assertSame(['Dean'], array_column(array_filter(UserManagement::listForLogin(), static fn(array $p): bool => $p['grown_up']), 'label'));
     }
 
     public function testAUserPicksTheirOwnPictureFromTheSet(): void

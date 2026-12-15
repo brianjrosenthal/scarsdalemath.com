@@ -61,6 +61,22 @@ gives them (`users.lightning_course`, `puzzle_curriculum`, `algebra_course`,
 migration 012; `UserManagement::setDefaults()`). The puzzle set chosen comes
 first and the grade's own sets stay open.
 
+## A strong password before changing anything
+
+Teachers, parents and admins can see and change children's accounts, and most
+passwords are short ones a teacher typed. So an account cannot send a form on the
+class, parent or admin pages until it has set a strong password (at least 10
+characters, with a letter and a number) through a link sent to its email address:
+
+- `Application::init()` stops every POST under `/manage/` and `/admin/` from an
+  account without `users.strong_password_at` (migration 013) and sends the person
+  to `/profile/strong_password.php`; those pages also carry a notice with the link.
+- That page emails the password-reset link (to the account's address; an account
+  with none types one, which becomes its address). `reset_password.php` takes only
+  a strong password and sets the mark.
+- Changing to a weaker password later, or having a teacher set one, clears the mark.
+- Looking at pages, playing the games and a person's own picture are not affected.
+
 ## Who can do what
 
 | | Admin | Teacher of the class | Student |
