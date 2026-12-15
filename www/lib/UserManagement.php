@@ -220,8 +220,12 @@ class UserManagement {
         return $id;
     }
 
-    /** Change a student's name and grade: an admin, or a teacher of the student's class (ClassManagement::canManageStudent). */
-    public static function updateStudent(UserContext $ctx, int $id, string $first, string $last, int $grade): void {
+    /**
+     * Change a student's name and grade: an admin, or a teacher of the student's class (ClassManagement::canManageStudent).
+     * With $email (not null) their email address too, '' for none: the page offers it for a parent or a teacher,
+     * who may want password-reset mail; nobody signs in with it.
+     */
+    public static function updateStudent(UserContext $ctx, int $id, string $first, string $last, int $grade, ?string $email = null): void {
         require_once __DIR__ . '/ClassManagement.php';
         if (!ClassManagement::canManageStudent($ctx, $id)) {
             throw new RuntimeException('You can only change the students of your own class.');
@@ -234,9 +238,26 @@ class UserManagement {
         if (!isset(self::GRADES[$grade])) {
             throw new InvalidArgumentException('Pick a grade.');
         }
+        if ($email !== null) {
+            $email = self::normEmail($email);
+            if ($email !== null && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255)) {
+                throw new InvalidArgumentException('That does not look like an email address.');
+            }
+            if ($email !== null) {
+                $taken = self::pdo()->prepare('SELECT 1 FROM users WHERE email = ? AND id <> ? LIMIT 1');
+                $taken->execute([$email, $id]);
+                if ($taken->fetchColumn()) {
+                    throw new InvalidArgumentException('Another account already has that email address.');
+                }
+            }
+        }
         $st = self::pdo()->prepare('UPDATE users SET first_name = ?, last_name = ?, grade = ? WHERE id = ?');
         $st->execute([$first, $last, $grade, $id]);
-        self::logAs($ctx, 'user.update_student', $id, ['first_name' => $first, 'last_name' => $last, 'grade' => $grade]);
+        if ($email !== null || func_num_args() > 5) {
+            $st = self::pdo()->prepare('UPDATE users SET email = ? WHERE id = ?');
+            $st->execute([$email, $id]);
+        }
+        self::logAs($ctx, 'user.update_student', $id, ['first_name' => $first, 'last_name' => $last, 'grade' => $grade] + (func_num_args() > 5 ? ['email_changed' => true] : []));
     }
 
     /** Give a student a new password: an admin, or a teacher of the student's class. */

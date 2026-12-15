@@ -60,7 +60,7 @@ header_html($name);
 <?php if ($err): ?><p class="error"><?=h($err)?></p><?php endif; ?>
 
 <div class="card">
-  <h3><?= $isParent || $isTeacher ? 'Name' : 'Name and grade' ?></h3>
+  <h3><?= $isParent || $isTeacher ? 'Name and email' : ($teacherAccount ? 'Name, email and grade' : 'Name and grade') ?></h3>
   <form method="post" action="/manage/class_eval.php" class="stack">
     <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
     <input type="hidden" name="action" value="update">
@@ -74,6 +74,11 @@ header_html($name);
       <label>Last name
         <input type="text" name="last_name" value="<?=h($student['last_name'])?>" maxlength="100" required>
       </label>
+      <?php if ($isParent || $isTeacher || $teacherAccount): ?>
+      <label>Email <span class="hint">optional</span>
+        <input type="email" name="email" value="<?=h((string)($student['email'] ?? ''))?>" maxlength="255" autocomplete="off">
+      </label>
+      <?php endif; ?>
       <?php if ($isParent || $isTeacher): ?>
         <input type="hidden" name="grade" value="<?= $grade ?>">
       <?php else: ?>

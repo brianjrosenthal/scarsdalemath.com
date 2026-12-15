@@ -62,6 +62,25 @@ final class ParentsTest extends TestCase
         }
     }
 
+    public function testATeacherGivesAParentAnEmailAddress(): void
+    {
+        $pat = $this->add('Pat', ['is_parent' => true]);
+        $mika = $this->add('Mika');
+        UserManagement::updateStudent($this->teacher, $pat, 'Pat', 'Test', UserManagement::PARENT_GRADE, ' Pat@Example.com ');
+        $this->assertSame('pat@example.com', UserManagement::findById($pat)['email']);
+        UserManagement::updateStudent($this->teacher, $pat, 'Patricia', 'Test', UserManagement::PARENT_GRADE);
+        $this->assertSame('pat@example.com', UserManagement::findById($pat)['email'], 'left alone when not given');
+        foreach (['not an email', 'pat@example.com'] as $bad) {
+            try {
+                UserManagement::updateStudent($this->teacher, $mika, 'Mika', 'Test', 4, $bad);
+                $this->fail("'$bad' should have been refused");
+            } catch (InvalidArgumentException $e) {
+            }
+        }
+        UserManagement::updateStudent($this->teacher, $pat, 'Pat', 'Test', UserManagement::PARENT_GRADE, '');
+        $this->assertNull(UserManagement::findById($pat)['email']);
+    }
+
     public function testAParentIsOnNoLeaderboard(): void
     {
         $mika = $this->add('Mika');

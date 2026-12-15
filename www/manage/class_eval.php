@@ -42,7 +42,8 @@ try {
                  . ($role === 'parent' ? ' Choose their children on their page.' : '');
             break;
         case 'update':
-            UserManagement::updateStudent($ctx, $userId, (string)($_POST['first_name'] ?? ''), (string)($_POST['last_name'] ?? ''), (int)($_POST['grade'] ?? -1));
+            UserManagement::updateStudent($ctx, $userId, (string)($_POST['first_name'] ?? ''), (string)($_POST['last_name'] ?? ''), (int)($_POST['grade'] ?? -1),
+                ...(isset($_POST['email']) ? [(string)$_POST['email']] : []));
             $msg = 'Saved.';
             break;
         case 'password':
