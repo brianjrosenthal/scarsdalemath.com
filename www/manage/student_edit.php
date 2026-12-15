@@ -113,9 +113,20 @@ header_html($name);
 <?php if ($isParent || $isTeacher || $teacherAccount):       // any grown-up can have children: a teacher can be a parent too
     $children = ClassManagement::childrenOf($userId);
     $childIds = array_map(static fn(array $c): int => (int)$c['id'], $children);
-    // Who can still be added: the class's students who are not theirs yet.
-    $canAdd = array_values(array_filter(ClassManagement::membersOf($classId), static fn(array $m): bool =>
-        !$m['is_teacher'] && !$m['teaches_elsewhere'] && !$m['is_parent'] && $m['grade'] !== UserManagement::TEACHER_GRADE && !in_array($m['id'], $childIds, true))); ?>
+    // Who can still be added: the students, not theirs yet, of every class the viewer teaches and of this one. By class.
+    $canAdd = [];
+    foreach (array_unique([$classId, ...ClassManagement::classesTaughtBy($ctx->id)]) as $ofClass) {
+        $theClass = ClassManagement::findById((int)$ofClass);
+        if ($theClass === null || !ClassManagement::canManage($ctx, (int)$ofClass)) {
+            continue;
+        }
+        $there = array_values(array_filter(ClassManagement::membersOf((int)$ofClass), static fn(array $m): bool =>
+            $m['home'] && !$m['is_teacher'] && !$m['teaches_elsewhere'] && !$m['is_parent'] && $m['grade'] !== UserManagement::TEACHER_GRADE && !in_array($m['id'], $childIds, true)));
+        if ($there !== []) {
+            $canAdd[(string)$theClass['name']] = $there;
+        }
+    }
+    ksort($canAdd); ?>
 <div class="card">
   <div class="page-head">
     <h3>Children</h3>
@@ -156,8 +167,12 @@ header_html($name);
     <label>Which student?
       <select name="child_id" required>
         <option value="">Choose a student</option>
-        <?php foreach ($canAdd as $s): ?>
-          <option value="<?= $s['id'] ?>"><?=h($s['first_name'] . ' ' . $s['last_name'])?></option>
+        <?php foreach ($canAdd as $className => $there): ?>
+          <?php if (count($canAdd) > 1): ?><optgroup label="<?=h($className)?>"><?php endif; ?>
+          <?php foreach ($there as $s): ?>
+            <option value="<?= $s['id'] ?>"><?=h($s['first_name'] . ' ' . $s['last_name'])?></option>
+          <?php endforeach; ?>
+          <?php if (count($canAdd) > 1): ?></optgroup><?php endif; ?>
         <?php endforeach; ?>
       </select>
     </label>
