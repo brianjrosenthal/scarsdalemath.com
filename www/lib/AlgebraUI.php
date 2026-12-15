@@ -56,8 +56,12 @@ final class AlgebraUI {
         return 'Unit ' . AlgebraCourses::unitNumber($course, $unit) . ': ' . self::h(AlgebraCourses::units($course)[$unit]);
     }
 
-    /** A line under a course's levels that leads to the other course. */
-    private static function otherCourseHtml(string $basePath, string $course): string {
+    /**
+     * A line under a course's levels that leads to the other course, and under
+     * the algebra courses one more to Honors Geometry (a set of the Puzzle
+     * Game), for whoever may open it: 7th grade and up, teachers, admins and guests.
+     */
+    private static function otherCourseHtml(string $basePath, string $course, int $userId = 0): string {
         if ($course === 'lightning1') {
             return '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, 'lightning2')) . '">Go on to Second Grade Lightning</a>.</p>';
         }
@@ -67,9 +71,15 @@ final class AlgebraUI {
         if ($course === 'lightning3') {
             return '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::lightningGameUrl($basePath)) . '">Go on to the Lightning Skills Game</a>.</p>';
         }
-        return $course === 'algebra2'
+        require_once __DIR__ . '/PuzzleGameManagement.php';
+        $viewer = $userId > 0 ? UserManagement::findById($userId) : null;
+        $geometry = $userId > 0 && $viewer === null ? [] : PuzzleGameManagement::curriculaFor($viewer);
+        $geometryHtml = in_array('geo', $geometry, true)
+            ? '<p class="small">Geometry next? <a href="' . self::h(SiteResolver::puzzleGameUrl($basePath, 0, 'geo')) . '">Go to ' . self::h(PuzzleGameSkills::CURRICULA['geo']['title']) . '</a>.</p>'
+            : '';
+        return ($course === 'algebra2'
             ? '<p class="small">Want the basics first, from your first x to the quadratic formula? <a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Go to Algebra</a>.</p>'
-            : '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, 'algebra2')) . '">Go on to Algebra II</a>.</p>';
+            : '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, 'algebra2')) . '">Go on to Algebra II</a>.</p>') . $geometryHtml;
     }
 
     // ---- the game ---------------------------------------------------------------
@@ -108,7 +118,7 @@ final class AlgebraUI {
               . '<p>' . $total . ' levels, ' . self::h(AlgebraCourses::COURSES[$course]['about']) . '. Each level is ' . AlgebraCourses::roundLength($course) . ' problems against the clock.'
               . ($allOpen ? ' Every level is open: start at the beginning, or play any level you like.'
                     : ($guest ? ' Start at the beginning, or play any level you like.' : ' Finish a level to open the next one.')) . '</p>'
-              . self::otherCourseHtml($basePath, $course);
+              . self::otherCourseHtml($basePath, $course, $userId);
         if ($progress['current'] > $total) {
             $html .= '<div class="lt-level-card"><p class="lt-level-number">All ' . $total . ' levels done!</p>'
                    . '<h2>You finished ' . self::h($name) . '.</h2><p>Go back to any level below to beat your time.</p></div>';
