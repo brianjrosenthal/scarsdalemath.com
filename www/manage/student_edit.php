@@ -205,9 +205,63 @@ header_html($name);
 </div>
 <?php
     $parents = ClassManagement::parentsOf($userId);
-    if ($parents !== []): ?>
-<p class="small">Parents: <?php foreach ($parents as $i => $p): ?><?= $i > 0 ? ', ' : '' ?><a href="/manage/student_edit.php?user_id=<?= (int)$p['id'] ?>"><?=h(trim($p['first_name'] . ' ' . $p['last_name']))?></a><?php endforeach; ?></p>
-<?php endif; endif; ?>
+    $parentIds = array_map(static fn(array $p): int => (int)$p['id'], $parents);
+    // Who can be added: the grown-ups of the class (parents, teachers) who are not theirs yet and whose account the viewer may change.
+    $canBeParent = array_values(array_filter(ClassManagement::membersOf($classId), static fn(array $m): bool =>
+        ($m['is_parent'] || $m['is_teacher'] || $m['teaches_elsewhere'] || $m['grade'] === UserManagement::TEACHER_GRADE)
+        && $m['id'] !== $userId && !in_array($m['id'], $parentIds, true) && ClassManagement::canManageStudent($ctx, $m['id']))); ?>
+<div class="card">
+  <div class="page-head">
+    <h3>Parents</h3>
+    <?php if ($canBeParent !== []): ?><button type="button" class="button primary" data-open-dialog="add-parent">Add a parent</button><?php endif; ?>
+  </div>
+  <?php if ($parents === []): ?>
+    <p class="small">None yet. A parent sees what <?=h($student['first_name'])?> has done, under "My Children".<?= $canBeParent === [] ? ' Add the parent to the class first ("Add someone" on the class page), then come back here.' : '' ?></p>
+  <?php else: ?>
+    <div class="table-scroll"><table class="list">
+      <tbody>
+        <?php foreach ($parents as $p): $parentName = trim($p['first_name'] . ' ' . $p['last_name']); $mayChange = ClassManagement::canManageStudent($ctx, (int)$p['id']); ?>
+          <tr>
+            <td><?php if ($mayChange): ?><a href="/manage/student_edit.php?user_id=<?= (int)$p['id'] ?>"><b><?=h($parentName)?></b></a><?php else: ?><b><?=h($parentName)?></b><?php endif; ?></td>
+            <td>
+              <?php if ($mayChange): ?>
+              <form method="post" action="/manage/parent_child_ajax.php" data-ajax-form>
+                <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+                <input type="hidden" name="action" value="remove">
+                <input type="hidden" name="parent_id" value="<?= (int)$p['id'] ?>">
+                <input type="hidden" name="child_id" value="<?= $userId ?>">
+                <button type="submit" class="button small danger" data-confirm="Are you sure? <?=h($parentName)?> will no longer be listed as <?=h($student['first_name'])?>'s parent.">Remove</button>
+              </form>
+              <?php endif; ?>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table></div>
+  <?php endif; ?>
+</div>
+<dialog id="add-parent" class="modal">
+  <form method="post" action="/manage/parent_child_ajax.php" class="stack" data-ajax-form>
+    <h3>Add a parent of <?=h($student['first_name'])?></h3>
+    <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+    <input type="hidden" name="action" value="add">
+    <input type="hidden" name="child_id" value="<?= $userId ?>">
+    <label>Which parent?
+      <select name="parent_id" required>
+        <option value="">Choose a parent</option>
+        <?php foreach ($canBeParent as $p): ?>
+          <option value="<?= $p['id'] ?>"><?=h($p['first_name'] . ' ' . $p['last_name'])?><?= $p['is_parent'] ? '' : ' (teacher)' ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <p class="error" data-ajax-error hidden></p>
+    <div class="actions">
+      <button type="submit" class="button primary">Add</button>
+      <button type="button" class="button" data-close-dialog>Cancel</button>
+    </div>
+  </form>
+</dialog>
+<?php endif; ?>
 
 <div class="card">
   <h3>Password</h3>

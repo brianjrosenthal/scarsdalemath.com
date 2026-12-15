@@ -1,6 +1,6 @@
 <?php
-// The AJAX endpoint of the "Children" card on a parent's page
-// (manage/student_edit.php; the forms are sent by "ajax forms" in main.js):
+// The AJAX endpoint of the "Children" card on a parent's page and the
+// "Parents" card on a student's (manage/student_edit.php; the forms are sent by "ajax forms" in main.js):
 // links one student to a parent, or unlinks one (POST, with the CSRF token),
 // and answers in JSON:   {"ok": true}   or   {"ok": false, "error": "..."}
 // ClassManagement checks that the person teaches the class (or is an admin).
@@ -28,8 +28,8 @@ $childId = (int)($_POST['child_id'] ?? 0);
 try {
     switch ((string)($_POST['action'] ?? '')) {
         case 'add':
-            if ($childId <= 0) {
-                throw new InvalidArgumentException('Choose a student.');
+            if ($childId <= 0 || $parentId <= 0) {
+                throw new InvalidArgumentException($parentId <= 0 ? 'Choose a parent.' : 'Choose a student.');
             }
             ClassManagement::addChild($ctx, $parentId, $childId);
             break;
