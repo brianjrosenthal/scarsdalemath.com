@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/PuzzleGameSkills.php';
 require_once __DIR__ . '/AmcBanks.php';
 require_once __DIR__ . '/AmcFigures.php';
+require_once __DIR__ . '/AmcMixedPuzzles.php';
 
 /**
  * The Puzzle Game's "AMC 8–10" curriculum: levels in the style of the AMC 8
@@ -37,6 +38,11 @@ final class AmcSkills {
         1 => ['Foundations', 'like AMC 8 questions 1 to 10'],
         2 => ['Core', 'like AMC 8 questions 11 to 20'],
         3 => ['Challenge', 'like AMC 8 questions 21 to 25 and AMC 10 questions 1 to 10'],
+        // The multi-skill levels (AmcMixedPuzzles): they end the AMC 8 part, so they come before Stages 4 and 5,
+        // and are headed by their names alone, without a stage number (stageLabel()).
+        6 => ['Multi-skill problems: Easy', 'two AMC 8 topics in one problem, like AMC 8 questions 6 to 12'],
+        7 => ['Multi-skill problems: Medium', 'like AMC 8 questions 13 to 20'],
+        8 => ['Multi-skill problems: Hard', 'like AMC 8 questions 21 to 25'],
         4 => ['Advanced', 'like AMC 10 questions 11 to 20'],
         5 => ['Expert', 'like AMC 10 questions 21 to 25'],
     ];
@@ -49,7 +55,7 @@ final class AmcSkills {
      * 'trick' is the one thing to know.
      * @var array<string,array{stage:int,cat:string,title:string,trick:string,mixed?:bool,bank?:bool}>
      */
-    public const SKILLS = [
+    private const AMC_8_SKILLS = [
         // ---- Stage 1: Foundations ----
         'amc_compute' => ['stage' => 1, 'cat' => 'arithmetic', 'title' => 'Clever computation',
             'trick' => 'Look for a shortcut before you multiply: a common factor to pull out, or a number that is nearly 100.'],
@@ -198,6 +204,10 @@ final class AmcSkills {
         'amc_mixed_3' => ['stage' => 3, 'cat' => 'mixed', 'title' => 'Mixed set: Challenge', 'mixed' => true,
             'trick' => 'Five answers to choose from, as on the real test, and one try at each. These take longer: read each one twice before you start.'],
 
+    ];
+
+    /** Stages 4 and 5: the AMC 10 part. */
+    private const AMC_10_SKILLS = [
         // ---- Stage 4: Advanced ----
         'amc_quadratics' => ['stage' => 4, 'cat' => 'algebra', 'title' => 'Quadratics: factoring and roots',
             'trick' => 'Factor: find two numbers that multiply to the last number and add to the middle one. For x² + bx + c = 0 the solutions add to −b and multiply to c.'],
@@ -280,6 +290,17 @@ final class AmcSkills {
         'amc_mixed_5' => ['stage' => 5, 'cat' => 'mixed', 'title' => 'Mixed set: Expert', 'mixed' => true,
             'trick' => 'Five answers to choose from, as on the real test, and one try at each. These are the last five questions of the AMC 10: getting two of them is a fine result.'],
     ];
+
+    /** Every level, in the order they are played: the AMC 8 stages, the multi-skill levels, then the AMC 10 stages. */
+    public const SKILLS = self::AMC_8_SKILLS + AmcMixedPuzzles::SKILLS + self::AMC_10_SKILLS;
+
+    /** The stages that are the multi-skill levels: no stage number in their heading, no mixed set, no lessons. */
+    public const MULTI_SKILL_STAGES = [6, 7, 8];
+
+    /** "Stage 2: Core", or for the multi-skill levels the name alone ("Multi-skill problems: Easy"). */
+    public static function stageLabel(int $stage): string {
+        return (in_array($stage, self::MULTI_SKILL_STAGES, true) ? '' : 'Stage ' . $stage . ': ') . self::STAGES[$stage][0];
+    }
 
     /** The headings a stage's levels are listed under. */
     public const CATEGORIES = [
@@ -405,6 +426,11 @@ final class AmcSkills {
 
     /** A problem of a level that is not a mixed set: one of its bank's questions, or one from its gen_...(). */
     private static function make(string $skill): array {
+        if (AmcMixedPuzzles::isSkill($skill)) {
+            $puzzle = AmcMixedPuzzles::puzzle($skill);
+            unset($puzzle['skill']);
+            return $puzzle;
+        }
         if (!empty(self::SKILLS[$skill]['bank'])) {
             [$prompt, $answer] = self::pick(AmcBanks::BANKS[$skill]);
             return ['prompt' => $prompt, 'answer' => $answer, 'show' => $answer];

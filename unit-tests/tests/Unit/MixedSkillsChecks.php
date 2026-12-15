@@ -23,9 +23,11 @@ trait MixedSkillsChecks {
     /**
      * Every type of $class: its entry in TYPES is well formed, its problems are well formed, there are enough
      * different ones, and each answer is the whole number that $checks[type]($problem, $given) works out.
-     * @param array<string,callable(array,array):int> $checks
+     * $hub is the class the types belong to: MixedSkillsPuzzles (the 4th–6th grade set) or AmcMixedPuzzles (AMC 8–10),
+     * where a check may also return a fraction as [top, bottom], for a type whose answer is one.
+     * @param array<string,callable(array,array):(int|array)> $checks
      */
-    private function checkClass(string $class, array $checks, int $each = 250): void
+    private function checkClass(string $class, array $checks, int $each = 250, string $hub = 'MixedSkillsPuzzles'): void
     {
         $this->assertSame([], array_values(array_diff(array_keys($checks), array_keys($class::TYPES))), 'a check for a type that does not exist');
         $perLevel = [];
@@ -34,15 +36,15 @@ trait MixedSkillsChecks {
             $this->assertArrayHasKey($name, $checks, "nothing checks the type $name");
             $this->assertIsInt($type['level']);
             $this->assertGreaterThanOrEqual(2, count($type['skills']), "$name combines at least two skills");
-            $this->assertSame([], array_values(array_diff($type['skills'], array_keys(MixedSkillsPuzzles::SKILL_NAMES))), "$name: a skill that is not in SKILL_NAMES");
+            $this->assertSame([], array_values(array_diff($type['skills'], array_keys($hub::SKILL_NAMES))), "$name: a skill that is not in SKILL_NAMES");
             $this->assertNotSame('', $type['about']);
             $perLevel[$type['level']][] = $name;
             $different = [];
             for ($i = 0; $i < $each; $i++) {
-                $p = MixedSkillsPuzzles::ofType($class, $name);
+                $p = $hub::ofType($class, $name);
                 $why = "$name: " . $p['prompt'];
                 $this->assertSame($name, $p['kind']);
-                $this->assertMatchesRegularExpression('/^\d+$/', $p['answer'], 'a whole number, not negative: ' . $why);
+                $this->assertMatchesRegularExpression($hub === 'MixedSkillsPuzzles' ? '/^\d+$/' : '/^\d+(\/\d+)?$/', $p['answer'], 'a whole number (or, in the AMC set, a fraction), not negative: ' . $why);
                 $this->assertLessThan(1000000, (int)$p['answer'], $why);
                 $this->assertSame($p['answer'], PuzzleGameSkills::normalize($p['show']), $why);
                 $this->assertTrue(PuzzleGameSkills::isRight($p, $p['show']), $why);
@@ -50,7 +52,18 @@ trait MixedSkillsChecks {
                 $this->assertDoesNotMatchRegularExpression('/\d - \d| -\d|\b1 (minutes|hours|days|apples|people|numbers|seconds|weeks|years|meters|miles|dollars|cents)\b|  |\$\$|\d,\d{1,2}\b(?!,)|\b[1-9]\d{4,}\b/u', $p['prompt'], 'written badly: ' . $why);
                 $this->assertSame($this->lettersIn($p['prompt']), true, $why);
                 $different[$p['prompt']] = true;
-                $this->assertSame((int)$checks[$name]($p, $p['given']), (int)$p['answer'], $why);
+                $worked = $checks[$name]($p, $p['given']);
+                if (is_array($worked)) {
+                    // a fraction: the same number as the answer, which is in lowest terms
+                    [$top, $bottom] = array_map('intval', explode('/', $p['answer'] . '/1'));
+                    $this->assertSame((int)$worked[0] * $bottom, (int)$worked[1] * $top, $why);
+                    for ($a = $top, $b = $bottom; $b !== 0; [$a, $b] = [$b, $a % $b]);
+                    $this->assertSame(1, $a, 'in lowest terms: ' . $why);
+                    $this->assertNotSame(1, $bottom, 'a whole number is not written as a fraction: ' . $why);
+                } else {
+                    $this->assertSame((int)$worked, (int)$p['answer'], $why);
+                    $this->assertStringNotContainsString('/', $p['answer'], $why);
+                }
             }
             $this->assertGreaterThanOrEqual(8, count($different), "$name makes too few different problems");
         }

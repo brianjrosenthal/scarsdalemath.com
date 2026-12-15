@@ -531,6 +531,172 @@ The types, in order of difficulty:
 | 20 | `full_cryptarithm` | Digits and cryptarithms + Logic | Find the carries first, then work out every letter of the sum. |
 | 20 | `consecutive_and_factors` | Factors and multiples + Arithmetic sequences + Triangular numbers | Count the multiples of a prime, of its square and so on among 1 to n; or find the pattern in the triangular numbers. |
 
+## Multi-skill problems of AMC 8–10
+
+The AMC set has twenty levels of the same kind as the 4th–6th grade ones
+above, joining two AMC 8 topics in one problem: `AmcMixedPuzzles`
+(`www/lib/AmcMixedPuzzles.php`, keys `amc_mix_01` to `amc_mix_20`). They are
+joined into `AmcSkills::SKILLS` after Stage 3, where the AMC 8 material ends,
+and before the AMC 10 stages, as three stages of their own
+(`AmcSkills::STAGES` 6, 7 and 8, `MULTI_SKILL_STAGES`): "Multi-skill
+problems: Easy" (7 levels, like AMC 8 questions 6 to 12), "Medium" (7, like
+13 to 20) and "Hard" (6, like 21 to 25). Their headings have no stage number
+(`AmcSkills::stageLabel()`), so Stages 4 and 5 keep their names. They have
+no mixed set and no lessons, and a round is five right answers, as in the
+AMC 8 stages (`'goal' => 5`).
+
+They are built exactly like the 4th–6th grade ones (classes `AmcMixedA` to
+`AmcMixedE` with `TYPES` and a `t_{name}()` each, the trait
+`MixedSkillsCore`, tests `AmcMixedTest` and `AmcMixedATest` ... with
+`MixedSkillsChecks`), with these differences:
+
+- **An answer may be a fraction** where it must be (a probability): the type
+  returns `'fraction' => [top, bottom]`, and its question begins "As a
+  fraction, ...". Everything else is a whole number.
+- **No answer has π in it.** A problem asks "the area is kπ; what is k?" or
+  "a − kπ; what is a + k?".
+- **Every figure is described in words**; there are no drawings.
+- **A year** is shown without a comma (`'plain' => true`).
+- All 120 types are made from numbers drawn at random; a few draw on small
+  tables (the rotation counts of level 20), each entry recounted in the test.
+
+The types, in order of difficulty:
+
+**Multi-skill problems: Easy** (levels 1 to 7 of the twenty)
+
+| Level | Type | Topics joined | The two steps |
+|---|---|---|---|
+| 1 | `stretched_rectangle` | Percents + Perimeter and area | A percent more of the length and a percent less of the width give the new sides; then the new area, or how far it is from the old one. |
+| 1 | `two_group_mean` | Mean, median and mode + Ratios and proportions | A ratio gives the sizes of two groups; their means are then weighted by those sizes. |
+| 1 | `sale_then_tax` | Fractions and decimals + Percents | A fraction off gives the sale price; then a percent of that is the tax. |
+| 1 | `speed_units` | Rates and unit conversion + Distance, speed and time | Change a speed per second into a distance per minute in the larger unit; then distance = speed × time, or time = distance ÷ speed. |
+| 1 | `angle_ratio` | Angles and polygons + Ratios and proportions | The angle sum of the polygon is shared in the ratio; then the largest angle, or the largest minus the smallest. |
+| 1 | `prime_digit_sum` | Primes and prime factorization + Divisibility and digits | List the numbers with the digit sum, then keep the primes among them. |
+| 2 | `square_and_circle` | Circles + Perimeter and area | The side of the square gives the radius (or the radius the square); then one area is taken from the other. |
+| 2 | `dice_and_numbers` | Probability + Primes and prime factorization + Factors, GCD and LCM | Count the rolls of two dice whose sum or product is prime, a multiple, a factor or a square; then divide by all the rolls. |
+| 2 | `consecutive_from_mean` | Even, odd and consecutive numbers + Mean, median and mode | The mean (or the sum) of consecutive even or odd numbers is their middle; step out from it to the ends. |
+| 2 | `alone_then_both` | Work + Fractions and decimals | The fraction of the job one does alone, then the time both take for the fraction that is left. |
+| 2 | `powers_of_two_and_five` | Exponents and roots + Clever computation | Pair the 2s with the 5s to make a power of 10; what is left over gives the digits. |
+| 2 | `rectangle_two_facts` | Perimeter and area + Two unknowns | The perimeter and a relation between length and width give both sides; then the area. |
+| 3 | `missing_side_area` | Triangles and the Pythagorean theorem + Perimeter and area | The Pythagorean theorem gives a missing leg, height or half diagonal; then the area of the figure. |
+| 3 | `two_leg_trip` | Distance, speed and time + Mean, median and mode | The time of each leg from its distance and speed; then the whole distance over the whole time. |
+| 3 | `three_timetables` | Factors, GCD and LCM + Clocks and calendars | The LCM of three intervals is how often all three meet; then count the meetings in a stretch of the day, or find the first one after noon. |
+| 3 | `mixture_to_percent` | Percents + Ratios and proportions | The amount of juice at the start, then how much must be added for it to be the stated percent of the whole. |
+| 3 | `digits_and_divisibility` | Counting, permutations and combinations + Divisibility and digits | A divisibility rule fixes the choices for the last digit; then the other digits are counted place by place. |
+| 3 | `sequence_from_two_terms` | Sequences and patterns + Equations and working backwards | Two terms give the step and the first term; then the first term past a value, or the sum of the first terms. |
+| 4 | `tank_and_liters` | Volume and surface area + Rates and unit conversion | The volume of water to a depth in cubic centimeters, changed into liters; then the time at a rate (or the other way round). |
+| 4 | `two_from_a_ratio` | Probability + Ratios and proportions | A ratio and a total give how many there are of each color; then the probability for two drawn without replacement. |
+| 4 | `lattice_figures` | Coordinate geometry + Perimeter and area | Read a base and a height (or two legs of a right triangle) from the coordinates; then the area or the perimeter. |
+| 4 | `how_many_fit` | Inequalities, largest and smallest + Counting, permutations and combinations | Solve two inequalities for the smallest and the largest whole number that fit; then count from one to the other. |
+| 4 | `day_of_the_week` | Remainders and units digits + Clocks and calendars | Count the days (through the months, or from the hours); then the remainder by 7 moves the day of the week. |
+| 4 | `shadows` | Similar figures and scale + Equations and working backwards | Find the two similar triangles that a light and a shadow make; then solve the proportion for the unknown length. |
+| 5 | `cube_surface_volume` | Volume and surface area + Exponents and roots | From a cube's surface area (or volume) to its edge by a root, then to the other; or from three face areas of a box to its edges and its volume. |
+| 5 | `percent_of_percent` | Percents + Overlapping sets | From those in both groups back through a percent to one group, and through another percent to the whole school; then those outside. |
+| 5 | `right_angle_travellers` | Triangles and the Pythagorean theorem + Distance, speed and time | Two distances from speeds and different times, then the Pythagorean theorem for how far apart. |
+| 5 | `reversed_and_divisible` | Divisibility and digits + Equations and working backwards | The change on reversing gives the difference of the digits; a divisibility test then picks the one number. |
+| 5 | `polygon_diagonals` | Angles and polygons + Counting, permutations and combinations | From an angle of a regular polygon (or its angle sum) to the number of sides, then count the diagonals. |
+| 5 | `committee_probability` | Counting, permutations and combinations + Probability | Count all the committees and those with (or without) two particular people; the probability is their ratio. |
+| 6 | `circle_ring` | Circles + Ratios and proportions | The ratio of two radii and one area or circumference give both radii; then the area of the ring or the other circle. |
+| 6 | `ages_in_ratio` | Two unknowns + Ratios and proportions | Shift the sum of two ages to the year of the ratio, share it in the ratio, and shift back. |
+| 6 | `power_remainders` | Remainders and units digits + Exponents and roots | The remainders of powers repeat in a cycle; place each exponent in its cycle, then combine the remainders. |
+| 6 | `trapezoid_or_rhombus` | Perimeter and area + Triangles and the Pythagorean theorem | A right triangle inside the figure gives the missing height, side or diagonal; then the area or the perimeter. |
+| 6 | `two_group_means` | Mean, median and mode + Two unknowns | The means of two groups and of the whole class, with the size of the class, give the size of each group. |
+| 6 | `codes_with_parity` | Counting, permutations and combinations + Even, odd and consecutive numbers | Choose the restricted last digit first, then count the other places with the multiplication principle. |
+| 7 | `poured_water` | Volume and surface area + Fractions and decimals | A fraction of a tank's volume is the water; divide by another base (or add a sunken cube) for the new depth. |
+| 7 | `track_laps` | Distance, speed and time + Factors, GCD and LCM | Two lap times: the LCM brings both runners back to the start, and the difference of their rates gives the first pass. |
+| 7 | `fraction_tank` | Fractions and decimals + Rates and unit conversion | The difference of two fractions of a tank is a known number of gallons; then the time to fill what is left. |
+| 7 | `semicircle_shapes` | Circles + Perimeter and area | A rectangle with one or two semicircles: its area or the distance around it, as a whole number plus a multiple of π. |
+| 7 | `parity_probability` | Probability + Even, odd and consecutive numbers | A product is odd only when both numbers are odd, a sum is odd when exactly one is; count the pairs. |
+| 7 | `square_multiplier` | Exponents and roots + Primes and prime factorization | Factor into primes, then make every exponent even (or a multiple of 3), or count the factors with even exponents. |
+
+**Multi-skill problems: Medium** (levels 8 to 14 of the twenty)
+
+| Level | Type | Topics joined | The two steps |
+|---|---|---|---|
+| 8 | `midpoint_figures` | Perimeter and area + Similar figures and scale | Joining midpoints halves a square's area and quarters a triangle's; do it twice or three times, forwards or backwards. |
+| 8 | `boat_and_current` | Distance, speed and time + Two unknowns | Two trips give the speed with and against the current; their sum and difference give the two speeds. |
+| 8 | `grid_figures` | Counting, permutations and combinations + Coordinate geometry | Choose points of a small grid: triangles are all triples less the collinear ones; rectangles are two columns and two rows. |
+| 8 | `profit_chain` | Percents + Equations and working backwards | A markup and then a discount make one multiplier; from the profit or the sale price work back to the cost. |
+| 8 | `mean_median_mode` | Mean, median and mode + Inequalities, largest and smallest | The median and the mode fix three of five numbers and the mean fixes the total; push the others as far as they go. |
+| 8 | `tiles_and_blocks` | Factors, GCD and LCM + Perimeter and area + Volume and surface area | The LCM is the side of the smallest square and the GCD the side of the largest tile or cube; then count how many fit. |
+| 9 | `shaded_percent` | Perimeter and area + Percents | The area of a tilted square or a triangle by taking corner triangles away, then that area as a percent of the figure. |
+| 9 | `at_least_one_of_three` | Probability + Fractions and decimals | Multiply three different fractions for "none of them", then take the product from 1. |
+| 9 | `consecutive_sums` | Even, odd and consecutive numbers + Divisibility and digits | Which numbers are sums of k consecutive numbers (a remainder on dividing by k), then count them in a range. |
+| 9 | `pipe_opened_late` | Work + Fractions and decimals | From the time together and one time alone to the other pipe's time, then the fraction left when it has run alone. |
+| 9 | `triangle_on_the_grid` | Coordinate geometry + Triangles and the Pythagorean theorem | Read the base and the height off the coordinates, then two Pythagorean triples give the slanted sides and the perimeter. |
+| 9 | `row_with_two_rules` | Counting, permutations and combinations + Logic | Count the rows with two people together as one block, then take away or place a third person by a second rule. |
+| 10 | `two_cylinders` | Volume and surface area + Ratios and proportions | The ratio of the radii is squared and joined to the ratio of the heights, then the proportion gives a volume or a height. |
+| 10 | `survey_in_percents` | Overlapping sets + Percents | The percents of two overlapping sets and of neither give the percent in both, then a count of the people. |
+| 10 | `three_digit_multiples` | Divisibility and digits + Counting, permutations and combinations | A divisibility rule says what the digits must do, then the numbers with a property of their digits are counted in order. |
+| 10 | `digits_that_repeat` | Sequences and patterns + Remainders and units digits | Write a list made by a rule until it goes round, then a remainder finds a far digit or the sum of many. |
+| 10 | `cut_by_a_parallel` | Similar figures and scale + Perimeter and area | A ratio along a side gives the scale of the small triangle, its square the ratio of the areas, and a subtraction the trapezoid. |
+| 10 | `tickets_as_a_percent` | Two unknowns + Percents | Two equations give the number of each ticket, then one kind's money as a percent of all of it. |
+| 11 | `right_triangle_in_a_circle` | Circles + Triangles and the Pythagorean theorem | The hypotenuse of an inscribed right triangle is a diameter: go between the circle's area and the sides with the Pythagorean theorem. |
+| 11 | `two_numbers_chosen` | Probability + Counting, permutations and combinations | Count the pairs from 1 to n, then the pairs with a property (by parity, by multiples, by difference). |
+| 11 | `five_different_numbers` | Inequalities, largest and smallest + Mean, median and mode | The mean gives the total, then the other numbers are made as small as they can be to push one up. |
+| 11 | `exponent_equation` | Exponents and roots + Equations and working backwards | Write both sides as powers of one base (or factor a power out), then solve the equation in the exponents. |
+| 11 | `hands_of_a_clock` | Clocks and calendars + Angles and polygons | The hands turn 6° and ½° a minute: write the angle between them, then solve both ways round for a whole minute. |
+| 11 | `paths_and_a_point` | Counting, permutations and combinations + Coordinate geometry | Count the paths to a point and from it and multiply, then (to avoid it) take them from all the paths. |
+| 12 | `solids_of_cubes` | Volume and surface area + Counting, permutations and combinations | See the solid from its directions and count faces (a staircase, an L, a block with a cube out), or count cubes by where they sit. |
+| 12 | `special_factors` | Primes and prime factorization + Factors, GCD and LCM | Factor into primes (or count the primes in a factorial), then count the choices of exponents that give the kind of factor asked for. |
+| 12 | `mixing_strengths` | Percents + Ratios and proportions | Balance the two strengths about the mixture's: the amounts are in the ratio of the distances the other way round. |
+| 12 | `exact_amounts` | Remainders and units digits + Equations and working backwards | One equation in two whole numbers: a remainder finds the first solution, then the others come in steps. |
+| 12 | `isosceles_angle_chase` | Angles and polygons + Triangles and the Pythagorean theorem | The base angles of one isosceles triangle, then those of a second one inside or beside it, then a subtraction. |
+| 12 | `random_point` | Probability + Perimeter and area + Coordinate geometry | Draw the region the condition describes in the rectangle, find its area (often by subtraction), then divide by the whole. |
+| 13 | `percent_chain_back` | Percents + Equations and working backwards | Turn three changes in a row into multipliers, then undo them from the final value back to the start. |
+| 13 | `digit_count_cases` | Counting, permutations and combinations + Divisibility and digits | A divisibility rule says what the digits must do; then count the palindromes, the rising numbers or the digit sums case by case. |
+| 13 | `lattice_polygon_area` | Coordinate geometry + Perimeter and area | Box the polygon in a rectangle from its coordinates, then take away the right triangles in the corners. |
+| 13 | `ratio_bag_probability` | Probability + Ratios and proportions | From a ratio and a total or a difference to the number of each color, then a probability for two draws without replacement. |
+| 13 | `three_quantity_rates` | Rates and unit conversion + Ratios and proportions | From machines, output and hours to what one machine does in an hour, then an order during which the number of machines changes. |
+| 13 | `mean_removed_added` | Mean, median and mode + Two unknowns | Each mean gives a total; two totals give each of two unknown numbers, which are then combined. |
+| 14 | `chord_and_ring` | Circles + Triangles and the Pythagorean theorem | A radius to the end of a chord makes a right triangle: find each chord's distance from the center, then combine them (or the ring's area). |
+| 14 | `exact_purchase` | Two unknowns + Divisibility and digits | One equation in two whole numbers: use divisibility to find one solution, step to the others, then count or compare them. |
+| 14 | `water_in_a_box` | Volume and surface area + Equations and working backwards | The volume of water does not change: find it, then solve for the depth over a new base (a box on another face, or a block standing in a tank). |
+| 14 | `collapsing_sums` | Sequences and patterns + Clever computation | See the pattern (pairs, a difference of squares, terms that cancel), then count the pairs or simplify what is left. |
+| 14 | `three_clubs` | Overlapping sets + Inequalities, largest and smallest | Fill a three-circle diagram from the middle outwards, or count the memberships to find the least possible overlap of all three. |
+| 14 | `lowest_terms_count` | Factors, GCD and LCM + Fractions and decimals | A fraction is in lowest terms when its top shares no prime with the bottom: factor the bottom, then count (or add) the tops. |
+
+**Multi-skill problems: Hard** (levels 15 to 20 of the twenty)
+
+| Level | Type | Topics joined | The two steps |
+|---|---|---|---|
+| 15 | `regular_polygon_angles` | Angles and polygons + Triangles and the Pythagorean theorem | The interior angles of two regular polygons on one side give the angle between two equal sides; the isosceles triangle gives the rest. |
+| 15 | `complement_probability` | Probability + Counting, permutations and combinations | Count the arrangements that are easier to count (the opposite event, or by cases), then divide by all of them. |
+| 15 | `remainder_conditions` | Remainders and units digits + Factors, GCD and LCM | Satisfy the remainder conditions one modulus at a time, then repeat with the least common multiple to find or count the numbers. |
+| 15 | `triangle_area_ratios` | Perimeter and area + Ratios and proportions | Triangles with the same height have areas in the ratio of their bases: apply that twice (or three times and subtract). |
+| 15 | `meet_twice` | Distance, speed and time + Ratios and proportions | By the second meeting the two have covered three lengths of the path together, so each has gone three times as far as by the first. |
+| 15 | `powers_compared` | Exponents and roots + Inequalities, largest and smallest | Rewrite the powers with a common exponent (or bracket a number between powers), then count the whole numbers that fit. |
+| 16 | `box_diagonal_paths` | Triangles and the Pythagorean theorem + Volume and surface area | Find the edges of the box or unfold two of its faces flat, then use the Pythagorean theorem (twice, or on the unfolded rectangle). |
+| 16 | `restricted_committees` | Counting, permutations and combinations + Logic | Count all the choices with combinations, then take away (or build separately) the ones a condition forbids. |
+| 16 | `weighted_average_twist` | Percents + Mean, median and mode | Write what stays fixed (the total, the dry part, the shots made) as an equation, then solve for a percent or a count. |
+| 16 | `lines_and_triangle` | Coordinate geometry + Equations and working backwards | Solve for where the lines cross each other and an axis (or reflect a point), then find the area of the triangle. |
+| 16 | `factor_count_puzzles` | Primes and prime factorization + Counting, permutations and combinations | The number of factors comes from the exponents of the prime factorization; use that to count numbers, pairs or factors. |
+| 16 | `clock_calendar_cycles` | Clocks and calendars + Remainders and units digits | Find the length of each cycle (12 hours gained, a week, a leap year), then when the cycles come round together. |
+| 17 | `tangent_circles` | Circles + Triangles and the Pythagorean theorem | Radii drawn to a tangent line make a right triangle (or a trapezoid) whose sides the Pythagorean theorem gives; or the area of a right triangle gives the radius of the circle inside it. |
+| 17 | `three_dice` | Probability + Counting, permutations and combinations | Count the rolls of three dice with a property (by cases, or by taking away the rolls without it), then divide by 216. |
+| 17 | `lattice_triangles` | Counting, permutations and combinations + Perimeter and area + Triangles and the Pythagorean theorem | Decide which triangles on a small grid of points have a given area (or a right angle, or two equal sides), then count them without missing any. |
+| 17 | `digit_puzzles` | Divisibility and digits + Equations and working backwards | Write a number by its digits, turn the condition into an equation in the digits, then use the size of a digit to solve it. |
+| 17 | `escalator_trains` | Rates and unit conversion + Two unknowns | Two trips give the sum and the difference of two speeds; find each speed, then the time or speed asked for. |
+| 17 | `mean_median_max` | Mean, median and mode + Inequalities, largest and smallest | The mean fixes the total and the median and mode fix some numbers; make the others as small (or as close) as the conditions allow. |
+| 18 | `inscribed_square` | Similar figures and scale + Perimeter and area | A square or rectangle inside a triangle cuts off a similar triangle; similar triangles give its side, then its area. |
+| 18 | `card_orders` | Probability + Counting, permutations and combinations | Count the orders of a few numbered cards with a property (none in its own place, two together), then divide by all the orders. |
+| 18 | `factor_sums` | Primes and prime factorization + Exponents and roots | Factor the number into primes, then use the exponents: for the sum of its factors, the product of its factors, or the squares that divide it. |
+| 18 | `bored_cube` | Volume and surface area + Counting, permutations and combinations | Count the unit cubes taken out of a large cube, then the faces of the surface that are lost and the new ones that are bared. |
+| 18 | `alternate_days` | Work + Sequences and patterns | What a full round of turns gets done, how many full rounds fit, then the last days one at a time. |
+| 18 | `arcs_and_angles` | Angles and polygons + Circles | Find the arcs of the circle, then use that an inscribed angle is half its arc (and the angles of a triangle). |
+| 19 | `telescoping_products` | Clever computation + Fractions and decimals | Write each factor as one fraction, cancel all the way down the product, then simplify what is left (or solve for where it stops). |
+| 19 | `grid_point_probability` | Probability + Coordinate geometry | Count, column by column, the points of a grid that are below a line or near a point, then divide by the number of points. |
+| 19 | `smallest_largest` | Inequalities, largest and smallest + Divisibility and digits + Primes and prime factorization | Turn a property (zeros at the end of n!, a perfect square and cube, a palindrome divisible by m) into conditions on digits or exponents, then take the least or greatest number that meets them. |
+| 19 | `stairs_recursion` | Counting, permutations and combinations + Sequences and patterns | See that the count for n comes from the counts just before it, then build the sequence up to n. |
+| 19 | `circle_square_areas` | Perimeter and area + Circles | Cut the region into sectors and triangles (or add and take away quarter circles), then collect the answer as aπ − b. |
+| 19 | `average_speeds` | Distance, speed and time + Fractions and decimals | Average speed is total distance over total time: add the times as fractions, then divide. |
+| 20 | `trapezoid_diagonals` | Similar figures and scale + Ratios and proportions + Perimeter and area | Parallel sides make similar triangles at the crossing of the diagonals; the ratio of sides gives the ratios of all the areas. |
+| 20 | `rotations_counting` | Counting, permutations and combinations + Logic | Count arrangements round a table, a ring, a cube or a grid, where turning one into another makes them the same: fix one thing, or sort by cases. |
+| 20 | `number_theory_capstone` | Primes and prime factorization + Remainders and units digits + Exponents and roots | Find what repeats or vanishes (factorials past a point, a cycle of powers, pairs of 2s and 5s), then add up what is left. |
+| 20 | `probability_capstone` | Probability + Counting, permutations and combinations | List the ways a series of games or a walk of coin flips can go, count them with combinations, then divide. |
+| 20 | `algebra_capstone` | Two unknowns + Ratios and proportions + Work | Three unknowns and too few equations: combine the equations (or use the total, which does not change) to get just what is asked. |
+| 20 | `solid_capstone` | Volume and surface area + Similar figures and scale + Percents | From face areas to edges, from a percent change of radius and height to volume, or from a ratio of weights to a ratio of lengths and then of areas. |
+
 ## Hard Algebra II
 
 `ha2` ("Hard Algebra II", `www/lib/HardAlgebra2Puzzles.php`, keys start

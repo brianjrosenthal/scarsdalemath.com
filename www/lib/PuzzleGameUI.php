@@ -215,7 +215,7 @@ final class PuzzleGameUI {
                 $html .= '<p class="notice">New levels have been added. Level ' . $now['level'] . ' is the first one you have not done; the levels you already finished are still open below.</p>';
             }
             $html .= '<div class="lt-level-card"><p class="lt-level-number">Level ' . $now['level'] . ' of ' . $total
-                   . ($staged ? ' · Stage ' . AmcSkills::SKILLS[$now['skill']]['stage'] . ': ' . self::h(AmcSkills::STAGES[AmcSkills::SKILLS[$now['skill']]['stage']][0]) : '') . '</p>'
+                   . ($staged ? ' · ' . self::h(AmcSkills::stageLabel(AmcSkills::SKILLS[$now['skill']]['stage'])) : '') . '</p>'
                    . '<h2>' . self::title($now['skill']) . '</h2>'
                    . '<p class="lt-start-row"><a class="big-button" href="' . self::h(self::gameUrl($basePath, $userId, $set, $now['level'])) . '">'
                    . ($progress['done'] === 0 ? 'Start' : 'Play level ' . $now['level']) . '</a>'
@@ -230,7 +230,7 @@ final class PuzzleGameUI {
         }
         foreach ($groups as $stage => $rows) {
             $html .= $staged
-                ? '<h2>Stage ' . $stage . ': ' . self::h(AmcSkills::STAGES[$stage][0]) . ' <small class="pg-pitch">' . self::h(AmcSkills::STAGES[$stage][1]) . '</small></h2>'
+                ? '<h2>' . self::h(AmcSkills::stageLabel($stage)) . ' <small class="pg-pitch">' . self::h(AmcSkills::STAGES[$stage][1]) . '</small></h2>'
                 : '<h2>' . ($stage !== '' ? $stage : 'All levels') . '</h2>';
             $html .= '<div class="lt-table-wrap"><table class="lt-table alg-levels"><thead><tr><th>Level</th><th>' . ($staged ? 'Skill' : 'Kind of puzzle') . '</th><th>Best time</th><th></th></tr></thead><tbody>';
             foreach ($rows as $l) {
@@ -264,7 +264,7 @@ final class PuzzleGameUI {
              . '<noscript><p class="notice">The Puzzle Game needs JavaScript to be turned on.</p></noscript>'
              . '<div class="lt-pick" data-pg-intro>' . ($guest ? self::guestNoticeHtml($basePath, $set, $level['level']) : LightningUI::notSavedYetHtml())
              . '<p class="lt-level-number">Level ' . $level['level'] . ' of ' . $total
-             . (isset($skill['stage']) ? ' · Stage ' . $skill['stage'] . ': ' . self::h(AmcSkills::STAGES[$skill['stage']][0]) : '')
+             . (isset($skill['stage']) ? ' · ' . self::h(AmcSkills::stageLabel($skill['stage'])) : '')
              . ($level['best_ms'] !== null ? ' · Your best: <b>' . LightningUI::timeLabel($level['best_ms']) . '</b>' : '') . '</p>'
              . '<div class="lt-trick"><h2>What to know</h2><p>' . self::h($skill['trick']) . '</p></div>'
              . '<p>' . self::rulesHtml($mixed, PuzzleGameSkills::goalFor($key), $set)
@@ -361,7 +361,7 @@ final class PuzzleGameUI {
         }
         $level = PuzzleGameSkills::levelOf($skill);
         $html = '<h1>' . self::h($about['title']) . '</h1>' . ($userId > 0 ? self::navHtml($basePath, $userId, $set, '') : '')
-              . '<p class="lt-level-number">Level ' . $level . ' · ' . (isset($about['stage']) ? 'Stage ' . $about['stage'] . ': ' . self::h(AmcSkills::STAGES[$about['stage']][0]) : self::unitHeading($skill)) . '</p>'
+              . '<p class="lt-level-number">Level ' . $level . ' · ' . (isset($about['stage']) ? self::h(AmcSkills::stageLabel($about['stage'])) : self::unitHeading($skill)) . '</p>'
               . '<section class="lt-lesson"><div class="lt-trick"><h2>What to know</h2><p>' . self::h($about['trick']) . '</p></div>';
         foreach (self::examplesFor($skill) as $n => $example) {
             $html .= '<h3>Example ' . ($n + 1) . ': ' . self::h($example['question']) . '</h3><div class="lt-example">';

@@ -57,17 +57,26 @@ final class AmcCurriculumTest extends TestCase
         $this->assertSame([1, 15, 2], [PuzzleGameSkills::levelOf('amc_compute'), PuzzleGameSkills::levelOf('amc_percent_change'), PuzzleGameSkills::levelOf('pz_decimals')]);
 
         // Stages in order, each ending with its one mixed set; a lesson for every other level, in the same order.
+        // (The multi-skill levels, AmcMixedPuzzles, are three stages of their own after Stage 3, where the AMC 8 part
+        // ends: stages 6, 7 and 8, with no mixed set and no lessons. They are checked in AmcMixedTest.)
         $stages = array_column(AmcSkills::SKILLS, 'stage');
-        $sorted = $stages;
-        sort($sorted);
-        $this->assertSame($sorted, $stages);
-        $this->assertSame(array_keys(AmcSkills::STAGES), array_values(array_unique($stages)));
+        $this->assertSame([1, 2, 3, 6, 7, 8, 4, 5], array_keys(AmcSkills::STAGES));
+        $this->assertSame(array_keys(AmcSkills::STAGES), array_values(array_unique($stages)), 'the levels are stage by stage, in the order of STAGES');
+        $runs = 1;
+        for ($i = 1; $i < count($stages); $i++) {
+            $runs += (int)($stages[$i] !== $stages[$i - 1]);
+        }
+        $this->assertSame(count(AmcSkills::STAGES), $runs, 'and no stage is in two pieces');
         foreach (array_keys(AmcSkills::STAGES) as $stage) {
             $inStage = array_keys(array_filter(AmcSkills::SKILLS, static fn(array $s): bool => $s['stage'] === $stage));
+            if (in_array($stage, AmcSkills::MULTI_SKILL_STAGES, true)) {
+                $this->assertNull(AmcSkills::mixedSetOf($stage));
+                continue;
+            }
             $this->assertSame(end($inStage), AmcSkills::mixedSetOf($stage));
             $this->assertCount(1, array_filter($inStage, static fn(string $k): bool => !empty(AmcSkills::SKILLS[$k]['mixed'])));
         }
-        $this->assertSame(array_keys(array_filter(AmcSkills::SKILLS, static fn(array $s): bool => empty($s['mixed']))), array_keys(AmcLessons::LESSONS));
+        $this->assertSame(array_keys(array_filter(AmcSkills::SKILLS, static fn(array $s): bool => empty($s['mixed']) && !in_array($s['stage'], AmcSkills::MULTI_SKILL_STAGES, true))), array_keys(AmcLessons::LESSONS));
 
         foreach (AmcSkills::SKILLS as $key => $skill) {
             $this->assertStringStartsWith(AmcSkills::PREFIX, $key);
@@ -791,7 +800,8 @@ final class AmcCurriculumTest extends TestCase
     {
         $this->assertSame(5, PuzzleGameSkills::goalFor('pz_venn'));
         foreach (AmcSkills::SKILLS as $key => $skill) {
-            $this->assertSame($skill['stage'] >= 4 ? 3 : 5, PuzzleGameSkills::goalFor($key), $key);
+            // Stages 4 and 5, the AMC 10 part, are three; the multi-skill stages (6 to 8) are AMC 8 problems, and five.
+            $this->assertSame(in_array($skill['stage'], [4, 5], true) ? 3 : 5, PuzzleGameSkills::goalFor($key), $key);
         }
         foreach (['amc_compute' => 5, 'amc_power_of_point' => 3, 'amc_mixed_5' => 3] as $key => $goal) {
             $store = [];
