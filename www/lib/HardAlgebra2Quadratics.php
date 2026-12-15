@@ -1005,7 +1005,7 @@ final class HardAlgebra2Quadratics {
         $b = self::nz(-4, 4);
         $inner = self::poly([1, $b, 0]);
         [$t1, $t2, $right] = self::pick([
-            ['x⁴', 'x²', 'u = x²'], ['x⁶', 'x³', 'u = x³'], ['x', '√x', 'u = √x'], ['x^(2/3)', 'x^(1/3)', 'u = x^(1/3)'], ['x⁻²', 'x⁻¹', 'u = x⁻¹'], ['x^(1/2)', 'x^(1/4)', 'u = x^(1/4)'], ['x⁸', 'x⁴', 'u = x⁴'],
+            ['x⁴', 'x²', 'u = x²'], ['x⁶', 'x³', 'u = x³'], ['x', '√x', 'u = √x'], ['x^(2/3)', 'x^(1/3)', 'u = x^(1/3)'], ['x⁻²', 'x⁻¹', 'u = x⁻¹'], ['√x', 'x^(1/4)', 'u = x^(1/4)'], ['x⁸', 'x⁴', 'u = x⁴'],
             ["($inner)²", "($inner)", "u = $inner"],
         ]);
         $left = self::inForm(self::pick([1, 1, 2, 3]), $t1, self::nz(-9, 9), $t2, self::nz(-9, 9));
@@ -1072,7 +1072,7 @@ final class HardAlgebra2Quadratics {
         }
         if ($kind === 3) {
             $p = self::pick([[self::pick([1, 2, 3]), self::r(-5, 5), self::r(-6, 6), self::r(-9, 9)], [1, self::r(-3, 3), self::r(-4, 4), self::r(-5, 5), self::r(-9, 9)]]);
-            $c = self::nz(-3, 3);
+            $c = count($p) === 5 ? self::nz(-2, 2) : self::nz(-3, 3);
             $row = self::syn($p, $c);
             [$P, $D] = [self::poly($p), self::poly([1, -$c])];
             return self::whole('the remainder, by synthetic division', "Use synthetic division: what is the remainder when $P is divided by $D?", $row[count($row) - 1], ['P' => $P, 'D' => $D, 'ask' => 'remainder']);
@@ -1196,7 +1196,7 @@ final class HardAlgebra2Quadratics {
                 $D = self::poly([2, -$b]);
                 return self::typed('remainder, dividing by 2x − b', "What is the remainder when $P is divided by $D?", $num / 2 ** $n, self::frac($num, 2 ** $n), ['P' => $P, 'D' => $D, 'ask' => 'remainder'], ['/'], 'like −7/8');
             }
-            $c = self::nz(-3, 3);
+            $c = count($p) === 5 ? self::nz(-2, 2) : self::nz(-3, 3);
             $D = self::poly([1, -$c]);
             return self::whole('remainder, dividing by x ' . ($c > 0 ? '− c' : '+ c'), "Without dividing, find the remainder when $P is divided by $D.", (int)round(self::peval($p, $c)), ['P' => $P, 'D' => $D, 'ask' => 'remainder']);
         }

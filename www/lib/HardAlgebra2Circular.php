@@ -368,6 +368,9 @@ final class HardAlgebra2Circular {
             $angle = self::pick([30, 45, 60]);
             $k = self::pick([6, 9, 10, 12, 15, 18, 20, 24, 30, 40, 50, 60]);
             $scene = self::pick(['tower', 'kite', 'cliff', 'ladder', 'lighthouse']);
+            if ($scene === 'ladder') {
+                $k = self::r(2, 6);
+            }
             [$fn, $prompt] = [
                 'tower' => ['tan', "From a point on level ground $k m from the foot of a tower, the angle of elevation of the top of the tower is {$angle}°. How tall is the tower, in metres?"],
                 'kite' => ['sin', "A kite string $k m long is pulled straight and makes an angle of {$angle}° with the level ground. How high above the ground is the kite, in metres?"],
@@ -710,7 +713,9 @@ final class HardAlgebra2Circular {
             $value = static fn(string $g, int $at): float => ['sin' => sin(deg2rad($at)), 'cos' => cos(deg2rad($at)), 'tan' => tan(deg2rad($at))][$g];
             $c = static fn(int $s, string $g, int $at): array => [($s < 0 ? '−' : '') . "$g {$at}°", round($s * $value($g, $at), 6)];
             $co = $fn === 'tan' ? 'tan' : self::CO[$fn];
-            $wrong = [$c(-$sign, $fn, $ref), $c(1, $co, $ref), $c(-1, $co, $ref), $c(1, $fn, 90 - $ref), $c(-1, $fn, 90 - $ref)];
+            $other = $fn === 'tan' ? 'sin' : 'tan';
+            $wrong = [$c(-$sign, $fn, $ref), $c(1, $co, $ref), $c(-1, $co, $ref), $c(1, $fn, 90 - $ref), $c(-1, $fn, 90 - $ref), $c($sign, $other, $ref), $c(-$sign, $other, $ref)];
+            $wrong = self::forced([$wrong[0]], array_slice($wrong, 1), $c($sign, $fn, $ref)[1]);
             return self::choices('the reference angle and the sign', "Which of these is equal to $fn {$x}°?", $c($sign, $fn, $ref)[0], $c($sign, $fn, $ref)[1], $wrong, ['fn' => $fn, 'angle' => "{$x}°"]);
         }
         // Two values multiplied, added or subtracted.
@@ -745,12 +750,12 @@ final class HardAlgebra2Circular {
         return ['x' => $x, 'y' => $y, 'xy' => $x * $y][self::FAMILY[$fn]];
     }
 
-    /** How a problem says which quadrant θ is in, knowing $fn already: by name, or by the sign of another function. [words, for 'given']. */
-    private static function quadrantWords(string $fn, int $quadrant, array $others = ['sin', 'cos', 'tan']): array {
+    /** How a problem says which quadrant θ is in, knowing $fn already: by name, or by the sign of another function (not one whose sign is the answer's). [words, for 'given']. */
+    private static function quadrantWords(string $fn, int $quadrant, string $ask, array $others = ['sin', 'cos', 'tan']): array {
         if (self::r(1, 2) === 1) {
             return ['θ is in quadrant ' . self::ROMAN[$quadrant], ['quadrant' => $quadrant]];
         }
-        $other = self::pick(array_values(array_filter($others, static fn(string $g): bool => self::FAMILY[$g] !== self::FAMILY[$fn])));
+        $other = self::pick(array_values(array_filter($others, static fn(string $g): bool => self::FAMILY[$g] !== self::FAMILY[$fn] && self::FAMILY[$g] !== self::FAMILY[$ask])));
         $sign = self::signIn($other, $quadrant) > 0 ? '>' : '<';
         return ["$other θ $sign 0", ['sign' => [$other, $sign]]];
     }
@@ -772,7 +777,7 @@ final class HardAlgebra2Circular {
             [$x, $y] = [$sx * $b, $sy * $a];
             $fn = $kind === 3 ? 'tan' : self::pick(['sin', 'cos']);
             $ask = self::pick(array_values(array_diff(['sin', 'cos', 'tan'], [$fn])));
-            [$words, $where] = self::quadrantWords($fn, $quadrant);
+            [$words, $where] = self::quadrantWords($fn, $quadrant, $ask);
             [$n, $d] = self::atPoint($fn, $x, $y, $c);
             [$an, $ad] = self::atPoint($ask, $x, $y, $c);
             $value = self::frac($n, $d);
@@ -791,7 +796,7 @@ final class HardAlgebra2Circular {
             $tan = $fn === 'sin' ? self::simp($sign * $p, $n, $n) : self::simp($sign, $p, $n);
             $answer = $ask === 'tan' ? $tan : $other;
             $decoy = $ask === 'tan' ? self::simp($sign, $q, $n) : self::simp($sign * $p, $n, $n);
-            [$words, $where] = self::quadrantWords($fn, $quadrant);
+            [$words, $where] = self::quadrantWords($fn, $quadrant, $ask);
             $value = self::frac($known * $p, $q);
             $wrong = [self::cand(self::neg($answer)), self::cand($decoy), self::cand(self::neg($decoy)), self::cand(self::simp($sign * ($q - $p), $q)), self::cand(self::simp(-$sign * ($q - $p), $q)),
                 self::cand(self::simp($sign * $n, $q * $q)), self::cand(self::simp(-$sign * $n, $q * $q))];
@@ -820,7 +825,7 @@ final class HardAlgebra2Circular {
             $d = 90 * self::r(-8, 10);
             $angle = self::ang($d, $rad);
             $options = ['0', '1', '−1', 'undefined', '1/2'];
-            return self::fixed('a quadrantal angle', 'Find ' . self::f($fn, $angle) . '.', $options, (int)array_search(self::txt(self::val($fn, $d)), $options, true), ['fn' => $fn, 'angle' => $angle]);
+            return self::fixed('a quadrantal angle', 'Find ' . self::f($fn, $angle) . '.', $options, (int)array_search(self::txt(self::val($fn, $d)), $options, true), ['fn' => $fn, 'angle' => $angle], true);
         }
         if ($kind === 9) {
             $right = self::ang(90 * self::pick([-7, -5, -3, -1, 1, 3, 5, 7, 9]), $rad);
@@ -892,7 +897,7 @@ final class HardAlgebra2Circular {
             [$x, $y] = [$sx * $b, $sy * $a];
             $fn = self::pick(self::FNS);
             $ask = self::pick(array_values(array_diff(in_array($fn, ['sec', 'csc', 'cot'], true) ? self::FNS : ['sec', 'csc', 'cot'], [$fn, self::RECIPROCAL[$fn]])));
-            [$words, $where] = self::quadrantWords($fn, $quadrant, self::FNS);
+            [$words, $where] = self::quadrantWords($fn, $quadrant, $ask, self::FNS);
             [$n, $d] = self::atPoint($fn, $x, $y, $c);
             [$an, $ad] = self::atPoint($ask, $x, $y, $c);
             $value = self::frac($n, $d);
@@ -905,7 +910,7 @@ final class HardAlgebra2Circular {
             $n = $p * $p + $q * $q;
             $answer = self::simp(self::signIn($ask, $quadrant), $q, $n);
             $value = self::frac(self::signIn($fn, $quadrant) * $p, $q);
-            [$words, $where] = self::quadrantWords($fn, $quadrant);
+            [$words, $where] = self::quadrantWords($fn, $quadrant, $ask);
             return self::typed("$ask from $fn by the identity", "$fn θ = $value and $words. Find $ask θ.", self::num($answer), self::txt($answer), ['from' => $fn, 'value' => $value, 'ask' => $ask] + $where, ['√', '/'], 'like −√10 or √5/2');
         }
         if ($kind === 9) {

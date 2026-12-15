@@ -923,6 +923,9 @@ final class HardAlgebra2Functions {
         if ($kind === 7) {
             // With 1/x.
             [$p, $q] = [self::pick([1, 1, 2, 3]), self::nz(-6, 6)];
+            if ($p === $q) {
+                return null;                // or (px + q)/x would be the same as p/x + q
+            }
             [$f, $g] = ['1/x', self::poly([$p, $q])];
             $fg = self::over('1', $g);
             $gf = self::plus("$p/x", $q);

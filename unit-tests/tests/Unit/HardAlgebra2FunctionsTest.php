@@ -792,12 +792,12 @@ final class HardAlgebra2FunctionsTest extends TestCase
                 });
             } elseif (isset($g['inverse at'])) {
                 $this->assertStringContainsString('What is f⁻¹(' . str_replace('-', '−', (string)$g['inverse at']) . ')?', $p['prompt']);
-                $this->typedIs($p, $this->solve($raw, (float)$g['inverse at']), 1e-7);
+                $this->typedIs($p, $this->solve($raw, (float)$g['inverse at']), 1e-4);       // a cube is flat at 0, so no closer than this
             } else {
                 $t = str_replace('-', '−', (string)$g['at']);
                 $outside = $g['round trip'] === 'f of inverse';
                 $this->assertStringContainsString($outside ? "What is f(f⁻¹($t))?" : "What is f⁻¹(f($t))?", $p['prompt']);
-                $this->typedIs($p, $outside ? $raw($this->solve($raw, (float)$g['at'])) : $this->solve($raw, $raw((float)$g['at'])), 1e-6);
+                $this->typedIs($p, $outside ? $raw($this->solve($raw, (float)$g['at'])) : $this->solve($raw, $raw((float)$g['at'])), 1e-4);
             }
         });
         $this->assertGreaterThanOrEqual(16, count($kinds), implode(', ', $kinds));
