@@ -441,7 +441,7 @@ final class ClassManagement {
      * people who are that student's parents already.
      * @return array<int,array{id:int,name:string,detail:string}> detail = their class, and "teacher" or "parent"
      */
-    public static function searchParents(?UserContext $ctx, string $query, int $notChildId = 0, int $limit = 12): array {
+    public static function searchParents(?UserContext $ctx, string $query, int $notChildId = 0, int $limit = 200): array {
         require_once __DIR__ . '/UserManagement.php';
         if ($ctx === null || (!$ctx->admin && !self::isTeacher($ctx->id))) {
             throw new RuntimeException('Only a teacher can look for a parent.');
@@ -463,7 +463,7 @@ final class ClassManagement {
         $st = self::pdo()->prepare(
             'SELECT u.id, u.first_name, u.last_name, u.grade, c.name AS class_name
              FROM users u LEFT JOIN class_members m ON m.user_id = u.id LEFT JOIN classes c ON c.id = m.class_id
-             WHERE ' . implode(' AND ', $where) . ' ORDER BY u.first_name, u.last_name, u.id LIMIT ' . max(1, min(50, $limit))
+             WHERE ' . implode(' AND ', $where) . ' ORDER BY u.first_name, u.last_name, u.id LIMIT ' . max(1, min(500, $limit))
         );
         $st->execute($params);
         $people = [];
