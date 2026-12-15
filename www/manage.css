@@ -375,3 +375,4 @@ dialog.modal .user-picker { display: block; max-width: none; }
 /* In a column (a label of a stacked form) the picker is as tall as its box, and its list stays short enough to leave the dialog's buttons in sight. */
 .stack label > .user-picker, dialog.modal .user-picker { flex: none; display: block; max-width: none; }
 dialog.modal .user-picker-list { max-height: 14rem; }
+dialog.modal.wide { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; }

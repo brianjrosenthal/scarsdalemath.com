@@ -61,6 +61,7 @@ header_html($class['name']);
 <div class="page-head">
   <h2><?=h($class['name'])?></h2>
   <div class="actions">
+    <button type="button" class="button primary" data-open-dialog="add-someone">Add someone</button>
     <?php if ($classHost !== ''): ?><a class="button" href="https://<?=h($classHost)?>/">View Class Site</a><?php endif; ?>
     <?php if (TeamContestManagement::isAvailable()): ?><a class="button" href="/manage/contest.php?class_id=<?= $classId ?>">Team competition</a><?php endif; ?>
     <?php if (count($taught) > 1): ?><a class="button" href="/manage/classes.php">My Classes</a><?php endif; ?>
@@ -76,48 +77,9 @@ header_html($class['name']);
 <?php endif; ?>
 
 <div class="card">
-  <h3>Add someone</h3>
-  <form method="post" action="/manage/class_eval.php" class="stack" autocomplete="off">
-    <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
-    <input type="hidden" name="action" value="add">
-    <input type="hidden" name="class_id" value="<?= $classId ?>">
-    <div class="grid form-grid">
-      <label>First name
-        <input type="text" name="first_name" maxlength="100" required>
-      </label>
-      <label>Last name
-        <input type="text" name="last_name" maxlength="100" required>
-      </label>
-      <label>Grade
-        <select name="grade">
-          <?php foreach (UserManagement::GRADES as $g => $gradeName): ?>
-            <option value="<?= $g ?>" <?= $g === UserManagement::DEFAULT_GRADE ? 'selected' : '' ?>><?=h($gradeName)?></option>
-          <?php endforeach; ?>
-        </select>
-      </label>
-      <label>Password <span class="hint">at least <?= ClassManagement::MIN_PASSWORD_CHARS ?> characters; you can see it as you type</span>
-        <input type="text" name="password" minlength="<?= ClassManagement::MIN_PASSWORD_CHARS ?>" maxlength="200" required autocomplete="off" autocapitalize="off" spellcheck="false">
-      </label>
-      <label>Who is it?
-        <select name="role">
-          <option value="student" selected>A student</option>
-          <option value="parent">A parent (the grade is not used)</option>
-          <option value="teacher">Another teacher of the class</option>
-        </select>
-      </label>
-    </div>
-    <p class="small"><?= $room > 0
-        ? 'Room for ' . $room . ' more ' . ($room === 1 ? 'student' : 'students') . ' (a class holds ' . ClassManagement::MAX_STUDENTS . ').'
-        : 'The class is full: it has ' . ClassManagement::MAX_STUDENTS . ' students. You can still add a parent or a teacher.' ?>
-      A parent is on no leaderboard and sees what their children have done; another teacher can add people and set passwords too.</p>
-    <div class="actions"><button type="submit" class="button primary">Add to the class</button></div>
-  </form>
-</div>
-
-<div class="card">
   <h3>Students (<?= count($students) ?>)</h3>
   <?php if ($students === []): ?>
-    <p class="small">No students yet. Add the first one above.</p>
+    <p class="small">No students yet. "Add someone" adds the first one.</p>
   <?php else: ?>
     <div class="table-scroll"><table class="list">
       <thead><tr><th></th><th>Name</th><th>Grade</th><th></th></tr></thead>
@@ -142,7 +104,7 @@ header_html($class['name']);
 <div class="card">
   <h3>Parents (<?= count($parents) ?>)</h3>
   <?php if ($parents === []): ?>
-    <p class="small">No parents yet. Add one above, then choose their children on their page.</p>
+    <p class="small">No parents yet. "Add someone" adds one; or add a parent from a student's page.</p>
   <?php else: ?>
     <div class="table-scroll"><table class="list">
       <thead><tr><th>Name</th><th>Children</th></tr></thead>
@@ -234,4 +196,43 @@ header_html($class['name']);
   <p class="small">This changes which class the account belongs to: it takes them out of the class they are in now. Their puzzles, times and trophies come with them. (To have a teacher teach this class as well as their own, use "Add as a teacher" above instead.)</p>
 </div>
 <?php endif; ?>
+<dialog id="add-someone" class="modal wide">
+  
+  <form method="post" action="/manage/class_eval.php" class="stack" autocomplete="off">
+    <h3>Add someone to <?=h($class['name'])?></h3>
+    <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+    <input type="hidden" name="action" value="add">
+    <input type="hidden" name="class_id" value="<?= $classId ?>">
+    <div class="grid form-grid">
+      <label>First name
+        <input type="text" name="first_name" maxlength="100" required>
+      </label>
+      <label>Last name
+        <input type="text" name="last_name" maxlength="100" required>
+      </label>
+      <label>Grade
+        <select name="grade">
+          <?php foreach (UserManagement::GRADES as $g => $gradeName): ?>
+            <option value="<?= $g ?>" <?= $g === UserManagement::DEFAULT_GRADE ? 'selected' : '' ?>><?=h($gradeName)?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <label>Password <span class="hint">at least <?= ClassManagement::MIN_PASSWORD_CHARS ?> characters; you can see it as you type</span>
+        <input type="text" name="password" minlength="<?= ClassManagement::MIN_PASSWORD_CHARS ?>" maxlength="200" required autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label>Who is it?
+        <select name="role">
+          <option value="student" selected>A student</option>
+          <option value="parent">A parent (the grade is not used)</option>
+          <option value="teacher">Another teacher of the class</option>
+        </select>
+      </label>
+    </div>
+    <p class="small"><?= $room > 0
+        ? 'Room for ' . $room . ' more ' . ($room === 1 ? 'student' : 'students') . ' (a class holds ' . ClassManagement::MAX_STUDENTS . ').'
+        : 'The class is full: it has ' . ClassManagement::MAX_STUDENTS . ' students. You can still add a parent or a teacher.' ?>
+      A parent is on no leaderboard and sees what their children have done; another teacher can add people and set passwords too.</p>
+    <div class="actions"><button type="submit" class="button primary">Add to the class</button><button type="button" class="button" data-close-dialog>Cancel</button></div>
+  </form>
+</dialog>
 <?php footer_html();
