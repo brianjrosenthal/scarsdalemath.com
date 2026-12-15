@@ -304,7 +304,7 @@ header_html($name);
   <p class="small">At least <?= ClassManagement::MIN_PASSWORD_CHARS ?> characters. You can see it as you type.</p>
 </div>
 
-<?php if ($ctx->admin && !$isTeacher): ?>
+<?php if ($ctx->admin && !$isTeacher && ($isParent || $teacherAccount)):     // only a grown-up's account: never a student's ?>
 <div class="card">
   <h3>Teacher</h3>
   <p class="small">Make <?=h($student['first_name'])?> a teacher of <?=h($class['name'])?>: they will be able to add students and set passwords, and will be left off the leaderboards.</p>
