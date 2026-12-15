@@ -1082,6 +1082,17 @@ final class Algebra2Test extends TestCase
         $this->assertStringContainsString('href="/eve/algebra2/">Go on to Algebra II</a>', AlgebraUI::gameHtml('/eve', $this->eve->id));
         $this->assertStringContainsString('There is no level 102', AlgebraUI::gameHtml('/eve', $this->eve->id, 102, 'algebra2'));
 
+        // Both courses lead to Honors Geometry, for whoever may open it: a guest and 7th grade up, not a fourth grader.
+        $geometry = 'href="/eve/puzzle-game/?set=geo">Go to Honors Geometry: Hardest Parts</a>';
+        $this->assertStringContainsString($geometry, AlgebraUI::gameHtml('/eve', 0));
+        $this->assertStringContainsString($geometry, AlgebraUI::gameHtml('/eve', 0, 0, 'algebra2'));
+        foreach ([4 => false, 6 => false, 7 => true, 9 => true, 12 => true] as $grade => $linked) {
+            pdo()->prepare('UPDATE users SET grade = ? WHERE id = ?')->execute([$grade, $this->dean->id]);
+            foreach (['algebra', 'algebra2'] as $course) {
+                $this->assertSame($linked, str_contains(AlgebraUI::gameHtml('/eve', $this->dean->id, 0, $course), $geometry), "grade $grade, $course");
+            }
+        }
+
         $cosines = AlgebraCourses::levelOf('alg2_trig_cosine_law');
         $level = AlgebraUI::gameHtml('/eve', $this->eve->id, $cosines, 'algebra2');
         $this->assertStringContainsString('<h1>Level ' . $cosines . ': The law of cosines</h1>', $level);
