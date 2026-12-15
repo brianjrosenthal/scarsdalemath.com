@@ -37,11 +37,11 @@ final class HardAlgebra2Circular {
         'ha2_reciprocal_functions' => ['title' => 'Cosecant, secant and cotangent',
             'trick' => 'csc θ = 1/sin θ, sec θ = 1/cos θ, cot θ = cos θ/sin θ: find sin or cos first, then flip it. csc and cot are undefined where sin θ = 0 (0°, 180°), sec and tan where cos θ = 0 (90°, 270°): their graphs have vertical asymptotes there. |sec θ| ≥ 1 and |csc θ| ≥ 1 always. 1 + tan²θ = sec²θ and 1 + cot²θ = csc²θ. sec and csc have period 2π; tan and cot have period π.'],
         'ha2_trig_graphs' => ['title' => 'Graphs of y = a sin bx and y = a cos bx',
-            'trick' => 'The amplitude is |a|, the period is 2π/|b| (360°/|b| in degrees), and b is the frequency: the number of cycles in 2π. The five key points of a cycle are a quarter of a period apart (the critical value interval). Sine starts at 0 going up; cosine starts at its maximum; a negative a turns the graph upside down. Adding d moves it up d: the maximum is d + |a| and the minimum is d − |a|.'],
+            'trick' => 'The amplitude is |a|, the period is 2π/|b| (360°/|b| in degrees), and b is the frequency: the number of cycles in 2π. The five key points of a cycle are a quarter of a period apart (the critical value interval). Sine starts at 0 going up; cosine starts at its maximum; a negative a turns the graph upside down. Adding d moves it up d: the maximum is d + |a| and the minimum is d − |a|. Tangent is different: y = a tan bx has period π/|b| (not 2π/|b|), NO amplitude, zeros where bx = πk and vertical asymptotes where bx = π/2 + πk.'],
         'ha2_inverse_trig' => ['title' => 'Inverse trigonometric functions',
             'trick' => 'Arcsin x is the ONE angle from −π/2 to π/2 whose sine is x; Arccos x is the one from 0 to π; Arctan x is the one strictly between −π/2 and π/2. So for a negative x, Arcsin and Arctan give a negative angle and Arccos gives an angle in quadrant II. Arcsin(sin θ) is θ only when θ is already in that range. For cos(Arcsin(3/5)), draw the triangle. Arcsin and Arccos take only numbers from −1 to 1.'],
         'ha2_trig_equations' => ['title' => 'Trigonometric equations',
-            'trick' => 'Isolate the trig function, find the reference angle, and take EVERY angle in the interval, in each quadrant where the sign is right. Never divide by sin θ or cos θ: move everything to one side and factor, or you lose roots. A value outside −1 to 1 gives no solution for sin or cos. For sin 2θ, solve for 2θ from 0° to 720° and then halve. With two different functions, use sin²θ + cos²θ = 1 to get one.'],
+            'trick' => 'Isolate the trig function, find the reference angle, and take EVERY angle in the interval, in each quadrant where the sign is right. Never divide by sin θ or cos θ: move everything to one side and factor, or you lose roots. A value outside −1 to 1 gives no solution for sin or cos. For sin 2θ, solve for 2θ from 0° to 720° and then halve. With two different functions, use sin²θ + cos²θ = 1 to get one. For ALL solutions, add the period to each solution of one turn: + 2πk for sin and cos (two families), + πk for tan (one family); for sin 2x, divide the 2πk by 2 as well.'],
     ];
 
     public const LESSONS = [
@@ -86,6 +86,7 @@ final class HardAlgebra2Circular {
             ['What is the critical value interval of y = 4 cos(x/2)?', ['Period: 2π ÷ (1/2) = 4π.', 'The five key points are a quarter of a period apart.'], 'π'],
             ['What is the smallest positive x at which y = −2 sin 3x reaches its maximum?', ['The period is 2π/3; a quarter of it is π/6.', 'Because of the minus sign the graph goes DOWN first: minimum at π/6, back to 0 at π/3, maximum at three quarters of a period.'], 'π/2'],
             ['A sinusoid has amplitude 3 and period π, and it is at its maximum at x = 0. Find an equation.', ['It starts at its maximum: a cosine with a positive a.', 'b = 2π/period = 2.'], 'y = 3 cos 2x'],
+            ['Find the period of y = tan(x/2) + 2 and its vertical asymptotes nearest x = 0.', ['For tangent the period is π/|b|, not 2π/|b|: π ÷ (1/2) = 2π.', 'tan u has asymptotes at u = −π/2 and u = π/2: x/2 = ±π/2.', 'The + 2 only moves the graph up 2. Tangent has no amplitude.'], 'period 2π; asymptotes x = −π and x = π'],
         ],
         'ha2_inverse_trig' => [
             ['Find Arcsin(−1/2).', ['The answer must be between −π/2 and π/2.', 'sin(π/6) = 1/2, so the angle is −π/6 (not 7π/6 or 11π/6, which are outside the range).'], '−π/6'],
@@ -98,6 +99,7 @@ final class HardAlgebra2Circular {
             ['Solve 2 cos²θ − cos θ = 0 for 0° ≤ θ < 360°.', ['Do NOT divide by cos θ. Factor: cos θ (2 cos θ − 1) = 0.', 'cos θ = 0 gives 90° and 270°; cos θ = 1/2 gives 60° and 300°.'], 'θ = 60° or θ = 90° or θ = 270° or θ = 300°'],
             ['Solve sin 2θ = 1/2 for 0° ≤ θ < 360°.', ['2θ runs from 0° to 720°: 2θ = 30°, 150°, 390°, 510°.', 'Halve each.'], 'θ = 15° or θ = 75° or θ = 195° or θ = 255°'],
             ['Solve 2 cos²θ + sin θ = 1 for 0° ≤ θ < 360°.', ['Replace cos²θ by 1 − sin²θ: 2 − 2 sin²θ + sin θ = 1, so 2 sin²θ − sin θ − 1 = 0.', 'Factor: (2 sin θ + 1)(sin θ − 1) = 0, so sin θ = −1/2 or sin θ = 1.'], 'θ = 90° or θ = 210° or θ = 330°'],
+            ['Find ALL solutions of sin 2x = 1 (k stands for every integer).', ['sin u = 1 only at u = π/2, and then every 2π: 2x = π/2 + 2πk.', 'Divide EVERYTHING by 2, the 2πk too.', 'Check: on 0 ≤ x < 2π that gives π/4 and 5π/4, two solutions.'], 'x = π/4 + πk'],
         ],
     ];
 
@@ -969,8 +971,48 @@ final class HardAlgebra2Circular {
         return $bpi ? [self::frac($n, $d), $n / $d] : [self::pi($n, $d), M_PI * $n / $d];
     }
 
+    /** y = a tan bx + d: its period (π/b), its asymptotes and zeros, a value, and that it has no amplitude. */
+    private static function tangentGraph(int $which): ?array {
+        $an = self::pick([1, 1, 2, 3, 4, -1, -2, -3]);
+        [$bn, $bd, $bpi] = self::pick([[1, 1, false], [2, 1, false], [3, 1, false], [4, 1, false], [1, 2, false], [1, 3, false], [2, 3, false], [1, 1, true], [2, 1, true], [1, 2, true]]);
+        $d = self::r(1, 2) === 1 ? 0 : self::nz(-5, 5);
+        $expr = self::wave($an, 1, 'tan', $bn, $bd, $bpi, $d);
+        $keys = $bpi ? ['/'] : ['π', '/'];
+        $hint = $bpi ? 'like 3/2' : 'like 3π/2';
+        [$period, $periodValue] = self::ofPeriod($bn, $bd, $bpi, 1, 2);
+        if ($which === 1) {
+            return self::typed('tangent: the period', "What is the period of y = $expr?", $periodValue, $period, ['expr' => $expr, 'ask' => 'tan period'], $keys, $hint);
+        }
+        if ($which === 2) {
+            $pair = static fn(array $t): array => ["x = −{$t[0]} and x = {$t[0]}", round($t[1], 6)];
+            $right = $pair(self::ofPeriod($bn, $bd, $bpi, 1, 4));
+            $must = [$pair(self::ofPeriod($bn, $bd, $bpi, 1, 2)), $pair(self::ofPeriod($bn, $bd, $bpi))];
+            $rest = [$pair(self::ofPeriod($bn, $bd, $bpi, 1, 8)), $pair(['π/2', M_PI / 2]), ["x = 0 and x = $period", 'from zero'], ['It has no vertical asymptotes', 'none']];
+            return self::choices('tangent: the asymptotes nearest 0', "Which are the two vertical asymptotes of the graph of y = $expr that are nearest to x = 0?", $right[0], $right[1], self::forced($must, $rest, $right[1]),
+                ['expr' => $expr, 'ask' => 'tan asymptotes']);
+        }
+        if ($which === 3) {
+            // Zero where tan bx = −d/a: with no shift every period, and with d = ±a a quarter or three quarters of the way.
+            $shift = self::pick([0, 0, $an, -$an]);
+            $expr = self::wave($an, 1, 'tan', $bn, $bd, $bpi, $shift);
+            [$text, $value] = self::ofPeriod($bn, $bd, $bpi, $shift === 0 ? 4 : ($shift === $an ? 3 : 1), 8);
+            return self::typed('tangent: the first zero', "What is the smallest positive x at which y = $expr is 0?", $value, $text, ['expr' => $expr, 'ask' => 'tan zero'], $keys, $hint);
+        }
+        if ($which === 4) {
+            $eighths = self::pick([-1, 0, 0, 1, 3, 4, 5]);
+            [$x] = self::ofPeriod($bn, $bd, $bpi, $eighths, 8);
+            $tan = [-1 => -1, 0 => 0, 1 => 1, 3 => -1, 4 => 0, 5 => 1][$eighths];
+            return self::whole('tangent: a value', "For y = $expr, find y when x = $x.", $an * $tan + $d, ['expr' => $expr, 'ask' => 'value', 'x' => $x]);
+        }
+        return self::mc('tangent: no amplitude', "What is the amplitude of y = $expr?", 'It has none: the graph goes up and down without bound',
+            [(string)abs($an), (string)(2 * abs($an)), $period, 'π/2', '0', 'π', (string)(abs($an) + abs($d) + 5)], ['expr' => $expr, 'ask' => 'tan amplitude']);
+    }
+
     private static function gen_trig_graphs(): ?array {
-        $kind = self::r(1, 14);
+        $kind = self::r(1, 19);
+        if ($kind >= 15) {
+            return self::tangentGraph($kind - 14);
+        }
         $fn = self::pick(['sin', 'cos']);
         [$an, $ad] = self::r(1, 6) === 1 ? [self::pick([1, -1, 3, -3]), 2] : [self::nz(-5, 5), 1];
         [$bn, $bd, $bpi] = self::pick([[2, 1, false], [3, 1, false], [4, 1, false], [1, 2, false], [1, 3, false], [2, 3, false], [1, 1, false], [6, 1, false], [1, 4, false], [1, 1, true], [2, 1, true], [1, 2, true]]);
@@ -1258,8 +1300,93 @@ final class HardAlgebra2Circular {
         return $text === '' ? '0' : $text;
     }
 
+    /** The solutions on one turn as families: [the angles below the period, the period], with the period as short as it can be. @param int[] $onTurn */
+    private static function families(array $onTurn): array {
+        $onTurn = self::ordered($onTurn);
+        foreach ([30, 45, 60, 90, 120, 180, 360] as $period) {
+            if (self::ordered(array_map(static fn(int $d): int => self::norm($d + $period), $onTurn)) === $onTurn) {
+                return [array_values(array_filter($onTurn, static fn(int $d): bool => $d < $period)), $period];
+            }
+        }
+        return [$onTurn, 360];
+    }
+
+    /** Families of solutions as they are written, and the angles of one turn that they hold: ["x = π/6 + 2πk or x = 5π/6 + 2πk", [30, 150]]. @param int[] $bases */
+    private static function general(array $bases, int $period, bool $rad): array {
+        $bases = self::ordered($bases);
+        $step = $rad ? str_replace('π', 'πk', self::pi($period, 180)) : "{$period}°k";
+        $text = implode(' or ', array_map(static fn(int $b): string => ($rad ? 'x = ' : 'θ = ') . ($b === 0 ? $step : self::ang($b, $rad) . ' + ' . $step), $bases));
+        $onTurn = [];
+        foreach ($bases as $b) {
+            for ($j = 0; $j * $period < 360; $j++) {
+                $onTurn[] = self::norm($b + $j * $period);
+            }
+        }
+        return [$text, self::ordered($onTurn)];
+    }
+
+    /** ALL solutions, with k for every integer: a linear equation (1, 2), a multiple angle (3), and how many of a general solution lie on one turn (4). */
+    private static function generalSolutions(int $which, bool $rad): ?array {
+        $v = $rad ? 'x' : 'θ';
+        $sign = self::pick([1, -1]);
+        $all = 'Find ALL solutions (k stands for every integer): ';
+        if ($which === 4) {
+            $period = self::pick([360, 360, 180, 180, 120, 90, 60]);
+            $bases = array_slice(self::shuffled(array_values(array_filter(range(0, $period - 15, 15), static fn(int $b): bool => $rad || $b % 5 === 0))), 0, $period >= 180 ? self::r(1, 2) : 1);
+            [$text, $onTurn] = self::general($bases, $period, $rad);
+            return self::whole('how many of a general solution lie on one turn', "Every solution of an equation is given by $text, where k stands for every integer. How many solutions does the equation have for " . ($rad ? '0 ≤ x < 2π' : '0° ≤ θ < 360°') . '?',
+                count($onTurn), ['families' => $text, 'unit' => $rad ? 'radians' : 'degrees']);
+        }
+        if ($which <= 2) {
+            $fn = self::pick(['sin', 'cos', 'tan']);
+            $w = $fn === 'tan' ? self::pick([[1, 1, 1], [1, 1, 3], [1, 3, 3]]) : self::pick([[1, 2, 1], [1, 2, 2], [1, 2, 3], [1, 2, 1], [1, 2, 3], [1, 1, 1], [0, 1, 1]]);
+            $w[0] *= $sign;
+            $equation = "$fn $v = " . self::txt($w);
+            if ($w[1] === 2 && self::r(1, 2) === 1) {
+                $equation = "2 $fn $v = " . ($sign > 0 ? '' : '−') . ($w[2] === 1 ? '1' : '√' . $w[2]);
+            }
+            $times = 1;
+            $kind = $fn === 'tan' ? 'all solutions: linear in tan' : 'all solutions: linear in sin or cos';
+        } else {
+            $times = self::pick([2, 2, 3]);
+            $fn = $times === 2 ? self::pick(['sin', 'cos', 'tan']) : self::pick(['sin', 'cos']);
+            $w = $fn === 'tan' ? self::pick([[1, 1, 3], [1, 3, 3]]) : ($times === 2 ? self::pick([[1, 2, 1], [1, 2, 3], [1, 1, 1], [0, 1, 1], [1, 1, 1]]) : self::pick([[1, 1, 1], [0, 1, 1]]));
+            $w[0] *= $sign;
+            $equation = "$fn {$times}{$v} = " . self::txt($w);
+            $kind = 'all solutions: a multiple angle';
+        }
+        $onTurn = self::solve($fn, [$w], $times);
+        $plain = self::solve($fn, [$w]);
+        $other = self::solve($fn, [self::neg($w)], $times);
+        foreach ([...$onTurn, ...$plain, ...$other] as $angle) {
+            if (!is_int($angle)) {
+                return null;
+            }
+        }
+        [$bases, $period] = self::families($onTurn);
+        $first = $bases[0];
+        $right = self::general($bases, $period, $rad);
+        // The real mistakes: one family of two, πk for 2πk and the reverse, the wrong second angle, the period (or the angle) not divided.
+        $must = [self::general($bases, $period === 360 ? 180 : 360, $rad), self::general([$first], $period, $rad)];
+        $rest = [self::general([$first, self::norm(180 - $first)], 360, $rad), self::general([$first, self::norm(-$first)], 360, $rad), self::general([$first, self::norm($first + 180)], 360, $rad),
+            self::general([$first], 180, $rad), self::general([$first], 360, $rad)];
+        if ($other !== []) {
+            [$otherBases, $otherPeriod] = self::families($other);
+            $rest[] = self::general($otherBases, $otherPeriod, $rad);
+        }
+        if ($times > 1) {
+            [$plainBases, $plainPeriod] = self::families($plain);
+            $must = [self::general($bases, 360, $rad), self::general($plainBases, $plainPeriod, $rad)];
+            array_push($rest, self::general([$first], $period, $rad), self::general($bases, 180, $rad), self::general($plainBases, intdiv($plainPeriod, $times), $rad), self::general($bases, 2 * $period, $rad));
+        }
+        return self::choices($kind, $all . $equation, $right[0], $right[1], self::forced($must, $rest, $right[1]), ['equation' => $equation, 'unit' => $rad ? 'radians' : 'degrees', 'general' => true]);
+    }
+
     private static function gen_trig_equations(): ?array {
-        $kind = self::r(1, 14);
+        $kind = self::r(1, 18);
+        if ($kind >= 15) {
+            return self::generalSolutions($kind - 14, self::r(1, 3) > 1);
+        }
         $rad = self::r(1, 3) === 1;
         $v = $rad ? 'x' : 'θ';
         $fn = self::pick(['sin', 'cos']);

@@ -1383,7 +1383,7 @@ final class HardAlgebra2Quadratics {
             $complex = self::pieces(0, 1, -$n)[0];
             [$mine, $other] = $sign < 0 ? [$real, $complex] : [$complex, $real];
             return self::mc('factor by grouping, ' . ($sign < 0 ? 'three real roots' : 'one real root'), "Factor by grouping, and find all the roots, real and complex:\n$left = 0", self::xs([$tc, $mine]), [
-                self::xs([self::m(-$c), $mine]), self::xs([$tc, $other]), self::xs([$tc]), self::xs([self::m(-$c), $other]), self::xs([$tc, substr($mine, strlen('±'))]), self::xs([$tc, '±' . $n . ($sign < 0 ? '' : 'i')]), self::xs([$tc, self::m(-$sign * $n)]),
+                self::xs([self::m(-$c), $mine]), self::xs([$tc, $other]), self::xs([$tc]), self::xs([self::m(-$c), $other]), self::xs([$tc, substr($mine, strlen('±'))]), self::xs([$tc, self::pieces(0, $n, $sign < 0 ? 1 : -1)[0]]), self::xs([$tc, self::m(-$sign * $n)]),
             ], ['eq' => [$left, '0'], 'c' => $coefs]);
         }
         if ($kind === 6) {
@@ -1394,7 +1394,7 @@ final class HardAlgebra2Quadratics {
             $t = self::m($s * $n);
             return self::mc($s > 0 ? 'a difference of cubes' : 'a sum of cubes', "Find all the roots, real and complex: $left = $right", self::xs([$t, ...self::pieces(-$s * $n, $n, -3, 2)]), [
                 self::xs([$t]), self::xs(["±$n"]), self::xs([$t, ...self::pieces($s * $n, $n, -3, 2)]), self::xs([$t, ...self::pieces(-$s * $n, $n, 3, 2)]), self::xs([$t, ...self::pieces(-$s * $n, $n, -3, 1)]),
-                self::xs([self::m(-$s * $n), ...self::pieces(-$s * $n, $n, -3, 2)]), self::xs([$t, "±{$n}i"]), self::xs([$t, ...self::pieces(-$s * $n, 1, -3, 2)]),
+                self::xs([self::m(-$s * $n), ...self::pieces(-$s * $n, $n, -3, 2)]), self::xs([$t, self::pieces(0, $n, -1)[0]]), self::xs([$t, ...self::pieces(-$s * $n, 1, -3, 2)]),
             ], ['eq' => [$left, $right], 'c' => $coefs]);
         }
         if ($kind <= 9) {

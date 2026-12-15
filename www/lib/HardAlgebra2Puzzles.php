@@ -4,9 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/MathAnswer.php';
 require_once __DIR__ . '/HardAlgebra2Core.php';
 foreach (HardAlgebra2Puzzles::CLASSES as $ha2Class) {
-    if (is_file(__DIR__ . '/' . $ha2Class . '.php')) {      // DEV: while the units are being written
-        require_once __DIR__ . '/' . $ha2Class . '.php';
-    }
+    require_once __DIR__ . '/' . $ha2Class . '.php';
 }
 unset($ha2Class);
 
@@ -70,9 +68,6 @@ final class HardAlgebra2Puzzles {
         if (self::$skills === null) {
             self::$skills = [];
             foreach (self::CLASSES as $class) {
-                if (!class_exists($class, false)) {         // DEV: while the units are being written
-                    continue;
-                }
                 foreach ($class::SKILLS as $key => $skill) {
                     self::$skills[$key] = $skill + ['unit' => $class::UNIT, 'class' => $class];
                 }

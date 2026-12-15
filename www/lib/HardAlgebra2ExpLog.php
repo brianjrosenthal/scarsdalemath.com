@@ -38,7 +38,7 @@ final class HardAlgebra2ExpLog {
         'ha2_log_graphs' => ['title' => 'Logarithmic functions and their graphs',
             'trick' => 'The domain is where the inside of the log is positive (and, under a square root, where the log is 0 or more). y = log_b (x − h) + k has the vertical asymptote x = h. y = log_b x is the inverse of y = b^x: swap x and y, so (3, 8) on one is (8, 3) on the other and the graphs are reflections in y = x. It increases when b > 1 and decreases when 0 < b < 1. log N lies between n and n + 1 when N lies between 10^n and 10^(n + 1).'],
         'ha2_change_of_base' => ['title' => 'Change of base and its friends',
-            'trick' => 'log_a b = log b/log a = ln b/ln a (any base, the same on top and bottom). So log_a b · log_b a = 1, log_a b · log_b c = log_a c (the middle cancels), and log₄ 9 = log₂ 3 (the same power of base and number). a^(log_a x) = x and log_a (a^x) = x. To solve 3^x = 7 take the log of both sides: x log 3 = log 7.'],
+            'trick' => 'log_a b = log b/log a = ln b/ln a (any base, the same on top and bottom). So log_a b · log_b a = 1, log_a b · log_b c = log_a c (the middle cancels), and log₄ 9 = log₂ 3 (the same power of base and number). a^(log_a x) = x and log_a (a^x) = x. To solve 3^x = 7 take the log of both sides: x log 3 = log 7, so x = log 7/log 3 (which means log 7 divided by log 3).'],
         'ha2_growth_decay' => ['title' => 'Growth and decay',
             'trick' => 'Compound interest: A = P(1 + r/n)^(nt), with r a decimal, n times a year. Continuously: A = Pe^(rt), and the time to multiply by k is ln k/r. Half-life h: A = A₀(1/2)^(t/h), so count the halvings: 1/8 left means 3 half-lives. Growing by 300% means multiplying by 4, and losing 20% means multiplying by 0.8.'],
     ];
@@ -207,10 +207,35 @@ final class HardAlgebra2ExpLog {
         return [$all === [] ? 'no solution' : implode(' or ', array_map(static fn(array $s): string => 'x = ' . $s[1], $all)), array_map(static fn(array $s): string => sprintf('%.9f', $s[0]), $all)];
     }
 
-    /** Five sets of solutions to choose from. */
-    private static function sets(string $kind, string $prompt, array $right, array $wrong, array $given): ?array {
+    /** Like choices(), but the first $must of the wrong answers (the mistakes the question is about) are offered whenever they can be. */
+    private static function chosen(string $kind, string $prompt, string $right, $rightKey, array $candidates, ?array $given = null, int $must = 2): ?array {
+        $taken = [json_encode($rightKey) => true, 'text:' . $right => true];
+        $kept = [];
+        foreach ([...array_slice($candidates, 0, $must), ...self::shuffled(array_slice($candidates, $must))] as [$text, $key]) {
+            $id = json_encode($key);
+            if (!isset($taken[$id]) && !isset($taken['text:' . $text]) && count($kept) < 4) {
+                $taken[$id] = true;
+                $taken['text:' . $text] = true;
+                $kept[] = [$text, $key];
+            }
+        }
+        return self::choices($kind, $prompt, $right, $rightKey, $kept, $given);
+    }
+
+    /** Like mc(), but the first $must of the wrong answers are offered whenever they can be. @param string[] $wrong */
+    private static function lead(string $kind, string $prompt, string $right, array $wrong, ?array $given = null, int $must = 2): ?array {
+        return self::mcFirst($kind, $prompt, $right, array_slice($wrong, 0, $must), array_slice($wrong, $must), $given);
+    }
+
+    /** Five sets of solutions to choose from; the first $must wrong ones are offered whenever they can be. */
+    private static function sets(string $kind, string $prompt, array $right, array $wrong, array $given, int $must = 2): ?array {
         [$text, $key] = self::sols($right);
-        return self::choices($kind, $prompt, $text, $key, array_map(static fn(array $w): array => self::sols($w), $wrong), $given);
+        return self::chosen($kind, $prompt, $text, $key, array_map(static fn(array $w): array => self::sols($w), $wrong), $given, $must);
+    }
+
+    /** ax + c with the number first when a is negative: "2x − 3", "27 − 6x". */
+    private static function linear(int $a, int $c): string {
+        return $a < 0 && $c > 0 ? "$c − " . ($a === -1 ? '' : -$a) . 'x' : self::poly([$a, $c]);
     }
 
     private static function key(float $value): string {
@@ -300,13 +325,13 @@ final class HardAlgebra2ExpLog {
                 foreach ([[$s * $n, $m], [-$s * $m, $n], [$s * $m * $n, 1], [$s * ($m - $n), 1], [$s, $m * $n], [-$s * $n, $m], [$s * ($m + $n), 1]] as [$a, $b]) {
                     $cands[] = [self::xp($a, $b), self::frac($a, $b)];
                 }
-                return self::choices('from a radical to an exponent' . ($s < 0 ? ', a reciprocal' : ''), "Write with a rational exponent (x > 0): $expr", self::xp($s * $m, $n), self::frac($s * $m, $n), $cands, ['expr' => $expr]);
+                return self::chosen('from a radical to an exponent' . ($s < 0 ? ', a reciprocal' : ''), "Write with a rational exponent (x > 0): $expr", self::xp($s * $m, $n), self::frac($s * $m, $n), $cands, ['expr' => $expr]);
             }
             // From an exponent to a radical.
             $expr = self::ex('x', self::frac($s * $m, $n));
             $line = ($m === 1 ? '' : $m) . "x/$n";
             $right = ($s < 0 ? '1/' : '') . $rad($n, $m);
-            return self::mc('from an exponent to a radical' . ($s < 0 ? ', a negative exponent' : ''), "Which is the same as $expr for x > 0?", $right,
+            return self::lead('from an exponent to a radical' . ($s < 0 ? ', a negative exponent' : ''), "Which is the same as $expr for x > 0?", $right,
                 [($s < 0 ? '' : '1/') . $rad($n, $m), $rad($m, $n), '1/' . $rad($m, $n), '−' . $rad($n, $m), ($s < 0 ? '−' : '') . $line, '−' . $rad($m, $n)], ['expr' => $expr]);
         }
         if ($kind <= 10) {
@@ -324,7 +349,7 @@ final class HardAlgebra2ExpLog {
             } else {
                 [$how, $expr, $right, $others] = ['a power of a power', self::ex($xe($e1), self::frac($e2[0], $e2[1])), $prod, [$sum, $quot, $tops, $diff, [-$prod[0], $prod[1]], [-$diff[0], $diff[1]]]];
             }
-            return self::choices($how, "Simplify (x > 0): $expr", self::xp($right[0], $right[1]), self::frac($right[0], $right[1]),
+            return self::chosen($how, "Simplify (x > 0): $expr", self::xp($right[0], $right[1]), self::frac($right[0], $right[1]),
                 array_map(static fn(array $e): array => [self::xp($e[0], $e[1]), self::frac($e[0], $e[1])], $others), ['expr' => $expr]);
         }
         if ($kind === 11) {
@@ -342,12 +367,12 @@ final class HardAlgebra2ExpLog {
             if ($p > 0) {
                 $coef = self::gcd($big * $P, $q) === $q ? intdiv($big * $P, $q) . $X : self::frac($big * $P, $q);
                 $coef = str_contains($coef, '/') ? str_replace('/', $X . '/', $coef) : $coef;
-                return self::choices('a power of a product', "Simplify (x > 0): $expr", $C . $X, self::key($v), [
+                return self::chosen('a power of a product', "Simplify (x > 0): $expr", $C . $X, self::key($v), [
                     [$big . $X, self::key($big * $at ** ($P * $k))], [$coef, self::key($big * $P / $q * $at ** ($P * $k))], [$C . self::pw('x', $q * $k), self::key($C * $at ** ($q * $k))],
                     [$C . self::ex('x', self::frac($q * $q * $k + $p, $q)), self::key($C * $at ** ($q * $k + $p / $q))], ["1/($C$X)", self::key(1 / $v)], ['−' . $C . $X, self::key(-$v)],
                 ], ['expr' => $expr]);
             }
-            return self::choices('a power of a product, a negative exponent', "Simplify (x > 0): $expr", "1/($C$X)", self::key(1 / $v), [
+            return self::chosen('a power of a product, a negative exponent', "Simplify (x > 0): $expr", "1/($C$X)", self::key(1 / $v), [
                 ['−' . $C . $X, self::key(-$v)], [$C . $X, self::key($v)], ["1/($big$X)", self::key(1 / ($big * $at ** ($P * $k)))], ["−1/($C$X)", self::key(-1 / $v)],
                 ["1/($C" . self::pw('x', $q * $k) . ')', self::key(1 / ($C * $at ** ($q * $k)))], ["$X/$C", self::key($at ** ($P * $k) / $C)],
             ], ['expr' => $expr]);
@@ -366,8 +391,8 @@ final class HardAlgebra2ExpLog {
             ][$variant];
             $big = $variant === 4 ? [$cube, 3] : [$sq, 2];
             $cands = [[(string)$n, $n], [self::m(-$n), -$n], ['not a real number', 'none'], [self::frac(1, $n), 1 / $n], [self::frac(-1, $n), -1 / $n], [self::frac($big[0], $big[1]), $big[0] / $big[1]], [self::frac(-$big[0], $big[1]), -$big[0] / $big[1]]];
-            return self::choices('what the minus sign belongs to, ' . ['', 'no brackets', 'brackets, an even root', 'no brackets, a negative exponent', 'brackets, an odd root', 'brackets, an even root, a negative exponent'][$variant], "Evaluate: $expr",
-                $right[0], is_string($right[1]) ? $right[1] : self::key($right[1]), array_map(static fn(array $c): array => [$c[0], is_string($c[1]) ? $c[1] : self::key($c[1])], $cands), ['minus' => $minus, 'expr' => $expr]);
+            return self::chosen('what the minus sign belongs to, ' . ['', 'no brackets', 'brackets, an even root', 'no brackets, a negative exponent', 'brackets, an odd root', 'brackets, an even root, a negative exponent'][$variant], "Evaluate: $expr",
+                $right[0], is_string($right[1]) ? $right[1] : self::key($right[1]), array_map(static fn(array $c): array => [$c[0], is_string($c[1]) ? $c[1] : self::key($c[1])], $cands), ['minus' => $minus, 'expr' => $expr], 3);
         }
         if ($kind === 13) {
             [$a, $b, $n] = [self::r(1, 5), self::r(2, 5), self::r(1, 3)];
@@ -454,7 +479,7 @@ final class HardAlgebra2ExpLog {
                     return null;
                 }
                 $left = self::expQuadratic($g, $n - $u1, -$n * $u1);
-                return self::sets('quadratic in an exponential, one value rejected', "Solve: $left = 0", [$p], [[$p, -$n], [-$n], [$u1], [], [-$p], [$p, $n], [$u1, -$n], [$p + 1]], ['equation' => [$left, '0']]);
+                return self::sets('quadratic in an exponential, one value rejected', "Solve: $left = 0", [$p], [[$p, -$n], [$u1], [-$n], [], [-$p], [$p, $n], [$u1, -$n], [$p + 1]], ['equation' => [$left, '0']]);
             }
             // Both are negative: nothing.
             if ($p === 0) {
@@ -482,8 +507,8 @@ final class HardAlgebra2ExpLog {
             }
             [$left, $right, $answer] = [1 => ['x⁻²', '1/' . $n * $n, [$n, -$n]], 2 => ['x⁻²', (string)($n * $n), [[1, $n], [-1, $n]]], 3 => ['x⁻⁴', '1/' . $n ** 4, [$n, -$n]]][$form];
             $sq = $form === 3 ? $n ** 4 : $n * $n;
-            return self::sets('x in the base, an even negative exponent', "Solve: $left = $right", $answer,
-                [[$n], [[1, $n]], [[1, $n], [-1, $n]], [$n, -$n], [$sq], [[1, $sq]], [], [-$n], [$sq, -$sq]], ['equation' => [$left, $right]]);
+            $first = $form === 2 ? [[[1, $n]], [$n, -$n], [$n]] : [[$n], [[1, $n], [-1, $n]], [[1, $n]]];
+            return self::sets('x in the base, an even negative exponent', "Solve: $left = $right", $answer, [...$first, [$sq], [[1, $sq]], [], [-$n], [$sq, -$sq]], ['equation' => [$left, $right]]);
         }
         if ($kind === 12) {
             // A power of a positive number is never negative; but it can be a fraction.
@@ -492,7 +517,7 @@ final class HardAlgebra2ExpLog {
             $form = self::r(1, 3);
             [$left, $right] = [1 => ["$g^x", "−$B"], 2 => ["$g^x + $B", '0'], 3 => ["$g^x", "1/$B"]][$form];
             return self::sets($form === 3 ? 'a reciprocal on the right, not a negative number' : 'a power is never negative', "Solve: $left = $right", $form === 3 ? [-$j] : [],
-                [[-$j], [$j], [[1, $j]], [[-1, $j]], [0], [-$B], []], ['equation' => [$left, $right]]);
+                [[], [$j], [-$j], [[1, $j]], [[-1, $j]], [0], [-$B]], ['equation' => [$left, $right]], 3);
         }
         // A power equal to 1: the exponent is 0.
         $a = self::r(2, 9);
@@ -539,12 +564,12 @@ final class HardAlgebra2ExpLog {
                 return self::num('the y-intercept', "Where does the graph of y = $expr cross the y-axis? (Give the value of y.)", $yn, $yd, $given);
             }
             if ($kind === 3) {
-                return self::mc('the horizontal asymptote', "What is the horizontal asymptote of the graph of y = $expr?", 'y = ' . self::m($k),
+                return self::lead('the horizontal asymptote', "What is the horizontal asymptote of the graph of y = $expr?", 'y = ' . self::m($k),
                     ['x = ' . self::m($k), 'y = ' . self::frac($yn, $yd), 'y = ' . self::m(-$k), 'x = 0', 'y = ' . self::m($a), 'y = 0', 'y = 1', 'x = ' . self::m($h)], $given);
             }
             if ($kind === 4) {
                 $tk = self::m($k);
-                return self::mc('the range, ' . ($a > 0 ? 'above the asymptote' : 'below the asymptote'), "What is the range of y = $expr?", $a > 0 ? "y > $tk" : "y < $tk",
+                return self::lead('the range, ' . ($a > 0 ? 'above the asymptote' : 'below the asymptote'), "What is the range of y = $expr?", $a > 0 ? "y > $tk" : "y < $tk",
                     ["y > $tk", "y < $tk", "y ≥ $tk", "y ≤ $tk", 'all real numbers', 'y > 0', 'y < 0', "y ≠ $tk", 'y > ' . self::frac($yn, $yd)], $given);
             }
             // Which point is on the graph.
@@ -563,7 +588,7 @@ final class HardAlgebra2ExpLog {
                     $wrong[] = $text;
                 }
             }
-            return self::mc('which point is on the graph', "Which point is on the graph of y = $expr?", $point($x0, [$pn, $pd])[0], $wrong, $given);
+            return self::lead('which point is on the graph', "Which point is on the graph of y = $expr?", $point($x0, [$pn, $pd])[0], $wrong, $given);
         }
         if ($kind <= 7) {
             // The equation after a shift or a reflection of y = b^x.
@@ -575,14 +600,14 @@ final class HardAlgebra2ExpLog {
             $eq = static fn(int $a, string $exp, int $k): string => 'y = ' . self::expo($a, $b, $exp, $k);
             if ($which === 1) {
                 $shifted = static fn(int $h, int $k): string => $eq(1, self::poly([1, -$h]), $k);
-                return self::mc('a shift', "The graph of y = $b^x is shifted " . $units($h) . ($h > 0 ? ' to the right' : ' to the left') . " and $vertical. Which is the new graph?", $shifted($h, $k),
+                return self::lead('a shift', "The graph of y = $b^x is shifted " . $units($h) . ($h > 0 ? ' to the right' : ' to the left') . " and $vertical. Which is the new graph?", $shifted($h, $k),
                     [$shifted(-$h, $k), $shifted($h, -$k), $shifted(-$h, -$k), $shifted($k, $h), $shifted(-$k, -$h), $shifted(-$k, $h)], ['map' => [1, 1, $h, $k], 'base' => (int)$b]);
             }
             if ($which === 2) {
-                return self::mc('a reflection in the x-axis', "The graph of y = $b^x is reflected in the x-axis and then shifted $vertical. Which is the new graph?", $eq(-1, 'x', $k),
+                return self::lead('a reflection in the x-axis', "The graph of y = $b^x is reflected in the x-axis and then shifted $vertical. Which is the new graph?", $eq(-1, 'x', $k),
                     [$eq(1, '−x', $k), $eq(-1, 'x', -$k), $eq(1, '−x', -$k), $eq(-1, '−x', $k), $eq(-1, self::poly([1, $k]), 0), $eq(1, 'x', $k)], ['map' => [1, -1, 0, $k], 'base' => (int)$b]);
             }
-            return self::mc('a reflection in the y-axis', "The graph of y = $b^x is reflected in the y-axis and then shifted $vertical. Which is the new graph?", $eq(1, '−x', $k),
+            return self::lead('a reflection in the y-axis', "The graph of y = $b^x is reflected in the y-axis and then shifted $vertical. Which is the new graph?", $eq(1, '−x', $k),
                 [$eq(-1, 'x', $k), $eq(1, '−x', -$k), $eq(-1, '−x', $k), $eq(-1, 'x', -$k), $eq(1, 'x', $k), $eq(-1, '−x', -$k)], ['map' => [-1, 1, 0, $k], 'base' => (int)$b]);
         }
         if ($kind === 8) {
@@ -593,7 +618,7 @@ final class HardAlgebra2ExpLog {
             $pct = (int)round(abs($f - 1) * 100);
             [$dir, $other] = $f > 1 ? ['grows', 'decays'] : ['decays', 'grows'];
             $say = static fn(string $dir, float $pct): string => "It $dir by " . self::m($pct) . '%';
-            return self::mc('from the factor to the percent, ' . ($f > 1 ? 'growth' : 'decay'), "A quantity is y = $expr, where t is in years. What happens to it each year?", $say($dir, $pct),
+            return self::lead('from the factor to the percent, ' . ($f > 1 ? 'growth' : 'decay'), "A quantity is y = $expr, where t is in years. What happens to it each year?", $say($dir, $pct),
                 [$say($other, $pct), $say($dir, round($f * 100)), $say($other, round($f * 100)), $say($dir, $pct / 10), $say($dir, $f), $say($dir, $pct * 10), $say($other, $pct / 10)], ['expr' => $expr]);
         }
         if ($kind === 9) {
@@ -607,7 +632,7 @@ final class HardAlgebra2ExpLog {
             if ($r < 10) {
                 $wrong[] = $form(1 + $s * $r / 10);
             }
-            return self::mc('from the percent to the factor, ' . ($up ? 'growth' : 'decay'), "A town of $P people " . ($up ? 'grows' : 'shrinks') . " by $r% each year. Which gives its population after t years?", $form(1 + $s * $r / 100), $wrong,
+            return self::lead('from the percent to the factor, ' . ($up ? 'growth' : 'decay'), "A town of $P people " . ($up ? 'grows' : 'shrinks') . " by $r% each year. Which gives its population after t years?", $form(1 + $s * $r / 100), $wrong,
                 ['start' => $P, 'percent' => $s * $r]);
         }
         if ($kind === 10) {
@@ -631,7 +656,7 @@ final class HardAlgebra2ExpLog {
                     $wrong[] = $eq($wa, $wb);
                 }
             }
-            return self::mc('the equation through two points', "The graph of an exponential function y = a·b^x passes through ($x1, $y1) and ($x2, $y2). Which function is it?", $eq([$a, 1], [$bn, $bd]), $wrong, ['points' => [[$x1, $y1], [$x2, $y2]]]);
+            return self::lead('the equation through two points', "The graph of an exponential function y = a·b^x passes through ($x1, $y1) and ($x2, $y2). Which function is it?", $eq([$a, 1], [$bn, $bd]), $wrong, ['points' => [[$x1, $y1], [$x2, $y2]]]);
         }
         return self::bank('ha2_exp_graphs');
     }
@@ -660,12 +685,12 @@ final class HardAlgebra2ExpLog {
                 } else {
                     $wrong = [$st($b, '0', '1'), $st(1, (string)$b, '0'), $st($b, (string)$b, '0'), $st($b, '1', '1'), $st($b, '1', (string)$b)];
                 }
-                return self::mc('from a power to a logarithm' . ($y < 0 ? ', a negative exponent' : ($y === 0 ? ', exponent 0' : '')), "Which says the same thing as $power?", $log, $wrong, ['statement' => $power]);
+                return self::lead('from a power to a logarithm' . ($y < 0 ? ', a negative exponent' : ($y === 0 ? ', exponent 0' : '')), "Which says the same thing as $power?", $log, $wrong, ['statement' => $power]);
             }
             $wrong = $y >= 2
                 ? [self::ex((string)$y, (string)$b) . " = $V", self::ex($V, (string)$y) . " = $b", self::ex((string)$b, $V) . " = $y", self::ex($V, (string)$b) . " = $y", self::ex((string)$y, $V) . " = $b"]
                 : [self::ex(self::m($y), (string)$b) . " = $V", self::ex($V, (string)$b) . ' = ' . self::m($y), self::ex((string)$b, $V) . ' = ' . self::m($y), self::ex($V, self::m($y)) . " = $b", self::ex((string)$W, self::m($y)) . " = $b"];
-            return self::mc('from a logarithm to a power' . ($y < 0 ? ', a negative value' : ''), "Which says the same thing as $log?", $power, $wrong, ['statement' => $log]);
+            return self::lead('from a logarithm to a power' . ($y < 0 ? ', a negative value' : ''), "Which says the same thing as $log?", $power, $wrong, ['statement' => $log]);
         }
         if ($kind === 3) {
             $b = self::r(2, 10);
@@ -769,7 +794,7 @@ final class HardAlgebra2ExpLog {
 
     // ---- the laws of logarithms -----------------------------------------------------------
 
-    /** A product of powers of letters: [['x', 2, 1], ['z', 1, 2]] is "x²√z" (whole powers first, then a square root). */
+    /** A product of powers of letters: [['x', 2, 1], ['z', 1, 2]] is "x²·√z" (whole powers first, then a square root). */
     private static function prod(array $factors): string {
         [$whole, $roots] = ['', ''];
         foreach ($factors as [$v, $n, $d]) {
@@ -779,7 +804,7 @@ final class HardAlgebra2ExpLog {
                 $roots .= '√' . $v;
             }
         }
-        return $whole . $roots;
+        return $whole . ($whole !== '' && $roots !== '' ? '·' : '') . $roots;       // "z³·√x": without the dot it reads as a cube root
     }
 
     private static function quot(array $top, array $bottom): string {
@@ -855,14 +880,14 @@ final class HardAlgebra2ExpLog {
                 $ty = '(' . self::lt($q[0], $q[1], $base, 'y') . ')';
                 $tz = '(' . self::lt($r[0], $r[1], $base, 'z') . ')';
                 $product = $ySign > 0 ? "$tx$ty/$tz" : "$tx/($ty$tz)";
-                return self::mc('expand' . ($ySign < 0 ? ', two factors in the denominator' : ''), 'Expand: ' . $L($arg($ySign, $zSign)), $sum($ySign, $zSign),
+                return self::lead('expand' . ($ySign < 0 ? ', two factors in the denominator' : ''), 'Expand: ' . $L($arg($ySign, $zSign)), $sum($ySign, $zSign),
                     [$sum($ySign, -$zSign), $sum(-$ySign, $zSign), $sum(-$ySign, -$zSign), $sum($ySign, $zSign, false), $product, $sum($ySign, -$zSign, false)], ['expr' => $L($arg($ySign, $zSign))]);
             }
             $signed = static fn(int $s, string $term): string => ($s < 0 ? ' − ' : ' + ') . $term;
             $c = static fn(array $e, string $v): string => $e[1] === 1 ? ($e[0] === 1 ? '' : $e[0]) . $v : "$v/2";
             $linear = $c($p, 'x') . $signed($ySign, $c($q, 'y')) . $signed($zSign, $c($r, 'z'));
             $powers = self::prod([$fx]) . $signed($ySign, self::prod([$fy])) . $signed($zSign, self::prod([$fz]));
-            return self::mc('condense', 'Write as a single logarithm: ' . $sum($ySign, $zSign), $L($arg($ySign, $zSign)),
+            return self::lead('condense', 'Write as a single logarithm: ' . $sum($ySign, $zSign), $L($arg($ySign, $zSign)),
                 [$L($arg(-$ySign, $zSign)), $L($arg($ySign, -$zSign)), $L($arg(-$ySign, -$zSign)), $L($linear), $L($powers), $L($arg($ySign, $zSign, false))], ['expr' => $sum($ySign, $zSign)]);
         }
         if ($kind === 4) {
@@ -933,8 +958,8 @@ final class HardAlgebra2ExpLog {
                 [$tn, $td] = self::qn([2 ** max($i, 0) * 3 ** max($j, 0), 2 ** max(-$i, 0) * 3 ** max(-$j, 0)]);
                 $target = self::lg(10, in_array($td, [2, 4], true) && self::r(1, 2) === 1 ? self::m($tn / $td) : self::frac($tn, $td));
                 $product = $i >= 0 && $j >= 0 ? self::pw('a', $i) . self::pw('b', $j) : ($i > 0 && $j < 0 ? self::pw('a', $i) . '/' . self::pw('b', -$j) : ($i < 0 && $j > 0 ? self::pw('b', $j) . '/' . self::pw('a', -$i) : null));
-                $wrong = [self::lin($j, $i, 0), self::lin($i, -$j, 0), self::lin(-$i, $j, 0), $product, $i * $j !== 0 ? ($i * $j === 1 ? '' : self::m($i * $j)) . 'ab' : null, self::lin($i + 1, $j, 0), self::lin($i, $j + 1, 0), self::lin($i, $j, 1)];
-                return self::mc('letters for log 2 and log 3', $ask($target), (string)self::lin($i, $j, 0), array_values(array_filter($wrong, static fn(?string $w): bool => $w !== null && $w !== '')), ['expr' => $target]);
+                $wrong = [$product, self::lin($j, $i, 0), self::lin($i, -$j, 0), self::lin(-$i, $j, 0), $i * $j !== 0 ? ($i * $j === 1 ? '' : self::m($i * $j)) . 'ab' : null, self::lin($i + 1, $j, 0), self::lin($i, $j + 1, 0), self::lin($i, $j, 1)];
+                return self::lead('letters for log 2 and log 3', $ask($target), (string)self::lin($i, $j, 0), array_values(array_filter($wrong, static fn(?string $w): bool => $w !== null && $w !== '')), ['expr' => $target]);
             }
             if ($type === 2) {
                 // A 5 in it: log 5 = 1 − a.
@@ -946,7 +971,7 @@ final class HardAlgebra2ExpLog {
                 }
                 $target = self::lg(10, $td === 1 ? (string)$tn : self::m($tn / $td));
                 $wrong = [self::lin($i + $m, $j, $m), self::lin($ca, $cb, 0), self::lin($ca, $cb, -$m), self::lin($i, $j, $m), self::lin($m - $i, $j, $m), self::lin($i + $m, $j, 0), self::lin($cb, $ca, $m), self::lin($ca, $cb, 5 * $m)];
-                return self::mc('letters for log 2 and log 3, with a 5', $ask($target), (string)self::lin($ca, $cb, $m), array_values(array_filter($wrong, static fn(?string $w): bool => $w !== null)), ['expr' => $target]);
+                return self::lead('letters for log 2 and log 3, with a 5', $ask($target), (string)self::lin($ca, $cb, $m), array_values(array_filter($wrong, static fn(?string $w): bool => $w !== null)), ['expr' => $target]);
             }
             [$i, $j, $root] = [self::r(0, 3), self::r(0, 3), self::pick([2, 2, 3])];
             if ($i + $j === 0 || ($i % $root === 0 && $j % $root === 0)) {
@@ -955,7 +980,7 @@ final class HardAlgebra2ExpLog {
             $target = self::lg(10, ($root === 2 ? '√' : '∛') . 2 ** $i * 3 ** $j);
             $inside = (string)self::lin($i, $j, 0);
             $wrong = [self::lin($i, $j, 0), '√' . (preg_match('/^[ab]$/', $inside) === 1 ? $inside : "($inside)"), self::lin($i * $root, $j * $root, 0), self::lin($j, $i, 0, $root), self::lin($i, $j, 0, $root === 2 ? 3 : 2), $j !== 0 ? self::lin($i, -$j, 0, $root) : null, self::lin($i, $j, 1, $root)];
-            return self::mc('letters for log 2 and log 3, a root', $ask($target), (string)self::lin($i, $j, 0, $root), array_values(array_filter($wrong, static fn(?string $w): bool => $w !== null)), ['expr' => $target]);
+            return self::lead('letters for log 2 and log 3, a root', $ask($target), (string)self::lin($i, $j, 0, $root), array_values(array_filter($wrong, static fn(?string $w): bool => $w !== null)), ['expr' => $target]);
         }
         // The false laws.
         $true = self::shuffled(['log(xy) = log x + log y', 'log(x/y) = log x − log y', 'log(x³) = 3 log x', 'log √x = (1/2) log x', 'log(1/x) = −log x', 'log(x²y) = 2 log x + log y', 'log(x/y) = −log(y/x)']);
@@ -1032,7 +1057,7 @@ final class HardAlgebra2ExpLog {
                 return self::sets('a log equal to a log, a quadratic', "Solve: $left = $right", [$u], [[$u, -$v], [-$v], [], [$v], [$u, $v], [-$u], [-$u, $v]], ['equation' => [$left, $right]]);
             }
             // 2 log x = log(kx + m).
-            [$left, $right] = ['2 ' . self::lg($b, 'x'), self::lg($b, self::poly([$k, $m]))];
+            [$left, $right] = ['2 ' . self::lg($b, 'x'), self::lg($b, self::linear($k, $m))];
             return self::sets('twice a log', "Solve: $left = $right", [$u], [[$u, -$v], [-$v], [], [$v], [$u, $v], [-$u], [-$u, $v], [$m]], ['equation' => [$left, $right]]);
         }
         if ($kind === 8) {
@@ -1066,7 +1091,7 @@ final class HardAlgebra2ExpLog {
                 $right = [$E($n) . "/$k", $e ** $n / $k];
                 $cands = [[$k . $E($n), $k * $e ** $n], [self::ex('e', self::frac($n, $k)), $e ** ($n / $k)], [$E($n) . " − $k", $e ** $n - $k], ["(e/$k)" . self::pw('', $n), ($e / $k) ** $n], ["(ln $n)/$k", log($n) / $k], [$E($n), $e ** $n]];
             }
-            return self::choices('a natural log, an exact answer', "Solve for x: $left = $n", $right[0], self::key($right[1]), array_map(static fn(array $c): array => [$c[0], self::key($c[1])], $cands), ['equation' => [$left, (string)$n], 'values' => true]);
+            return self::chosen('a natural log, an exact answer', "Solve for x: $left = $n", $right[0], self::key($right[1]), array_map(static fn(array $c): array => [$c[0], self::key($c[1])], $cands), ['equation' => [$left, (string)$n], 'values' => true]);
         }
         if ($kind === 10) {
             // log(x²) = n: both signs, because x² is positive for both.
@@ -1093,13 +1118,13 @@ final class HardAlgebra2ExpLog {
         if ($kind === 1) {
             // The domain of log(ax + c).
             [$a, $c] = [self::pick([1, 2, 3, -1, -2, 1, -1]), self::nz(-9, 9)];
-            $inside = $a < 0 && $c > 0 ? "$c − " . ($a === -1 ? '' : -$a) . 'x' : self::poly([$a, $c]);
+            $inside = self::linear($a, $c);
             $expr = self::lg($b, $inside);
             $v = self::frac(-$c, $a);
             $w = self::frac($c, $a);
             $right = $a > 0 ? "x > $v" : "x < $v";
-            return self::mc('the domain, a line inside' . ($a < 0 ? ', x with a minus sign' : ''), "What is the domain of y = $expr?", $right,
-                ["x > $v", "x < $v", "x ≥ $v", "x ≤ $v", 'x > 0', 'all real numbers', "x ≠ $v", "x > $w", "x < $w"], ['expr' => $expr, 'special' => [-$c / $a, 0, $c / $a]]);
+            return self::lead('the domain, a line inside' . ($a < 0 ? ', x with a minus sign' : ''), "What is the domain of y = $expr?", $right,
+                ["x > $v", "x < $v", $a > 0 ? "x ≥ $v" : "x ≤ $v", $a > 0 ? "x ≤ $v" : "x ≥ $v", 'x > 0', 'all real numbers', "x ≠ $v", "x > $w", "x < $w"], ['expr' => $expr, 'special' => [-$c / $a, 0, $c / $a]], 3);
         }
         if ($kind === 2) {
             // A quadratic inside.
@@ -1115,7 +1140,7 @@ final class HardAlgebra2ExpLog {
             $inside = $form === 2 ? $hi * $hi . ' − x²' : self::pick([self::poly(self::fromRoots([$lo, $hi])), self::factored([$lo, $hi])]);
             $expr = self::lg($b, $inside);
             [$tl, $th] = [self::m($lo), self::m($hi)];
-            return self::mc('the domain, a quadratic inside, ' . ($form === 2 ? 'between' : 'outside'), "What is the domain of y = $expr?", $form === 2 ? self::between($tl, $th) : self::outside($tl, $th),
+            return self::lead('the domain, a quadratic inside, ' . ($form === 2 ? 'between' : 'outside'), "What is the domain of y = $expr?", $form === 2 ? self::between($tl, $th) : self::outside($tl, $th),
                 [self::between($tl, $th), self::outside($tl, $th), self::between($tl, $th, false), self::outside($tl, $th, false), "x > $th", "x ≠ $tl and x ≠ $th", 'all real numbers', "x > $tl"], ['expr' => $expr, 'special' => [$lo, $hi]]);
         }
         if ($kind === 3) {
@@ -1131,7 +1156,7 @@ final class HardAlgebra2ExpLog {
             }
             $expr = self::lg($b, $inside);
             [$tl, $th, $tp, $tq] = [self::m(min($p, $q)), self::m(max($p, $q)), self::m($p), self::m($q)];
-            return self::mc('the domain, a quotient inside, ' . ($between ? 'between' : 'outside'), "What is the domain of y = $expr?", $between ? self::between($tl, $th) : self::outside($tl, $th),
+            return self::lead('the domain, a quotient inside, ' . ($between ? 'between' : 'outside'), "What is the domain of y = $expr?", $between ? self::between($tl, $th) : self::outside($tl, $th),
                 [self::between($tl, $th), self::outside($tl, $th), self::between($tl, $th, false), self::outside($tl, $th, false), "x > $tp", "x ≠ $tq", "x > $tp and x ≠ $tq", "x > $th", 'all real numbers'], ['expr' => $expr, 'special' => [$p, $q]]);
         }
         if ($kind <= 5) {
@@ -1141,14 +1166,14 @@ final class HardAlgebra2ExpLog {
             $log = self::lg($base, self::poly([1, -$h]));
             $form = self::r(1, 4);
             [$t0, $t1, $tb] = [self::m($h), self::m($h + 1), self::m($h + $base)];
-            [$expr, $right, $how] = [
-                1 => ["√($log)", "x ≥ $t1", 'a log under a square root'],
-                2 => ["1/$log", "x > $t0 and x ≠ $t1", 'a log in a denominator'],
-                3 => [self::lg($base, $log), "x > $t1", 'a log of a log'],
-                4 => ["√(1 − $log)", "$t0 < x ≤ $tb", 'one minus a log under a square root'],
+            [$expr, $right, $how, $trap1, $trap2] = [
+                1 => ["√($log)", "x ≥ $t1", 'a log under a square root', "x > $t0", "x > $t1"],
+                2 => ["1/$log", "x > $t0 and x ≠ $t1", 'a log in a denominator', "x > $t0", "x ≠ $t1"],
+                3 => [self::lg($base, $log), "x > $t1", 'a log of a log', "x > $t0", "x ≥ $t1"],
+                4 => ["√(1 − $log)", "$t0 < x ≤ $tb", 'one minus a log under a square root', "x ≤ $tb", "$t0 < x < $tb"],
             ][$form];
-            return self::mc('the domain, ' . $how, "What is the domain of y = $expr?", $right,
-                ["x > $t0", "x ≥ $t0", "x > $t1", "x ≥ $t1", "x ≠ $t1", "x > $t0 and x ≠ $t1", 'all real numbers', "$t0 < x ≤ $tb", "x ≤ $tb", "$t0 < x < $tb", "x ≥ $tb"], ['expr' => $expr, 'special' => [$h, $h + 1, $h + $base, 0]]);
+            return self::lead('the domain, ' . $how, "What is the domain of y = $expr?", $right,
+                [$trap1, $trap2, "x > $t0", "x ≥ $t0", "x > $t1", "x ≥ $t1", "x ≠ $t1", "x > $t0 and x ≠ $t1", 'all real numbers', "$t0 < x ≤ $tb", "x ≤ $tb", "$t0 < x < $tb", "x ≥ $tb"], ['expr' => $expr, 'special' => [$h, $h + 1, $h + $base, 0]]);
         }
         if ($kind <= 7) {
             // y = log_b (x − h) + k: the asymptote, the x-intercept.
@@ -1159,7 +1184,7 @@ final class HardAlgebra2ExpLog {
                 $flip = self::r(1, 4) === 1;
                 $expr = self::lg($base, $flip ? ($h > 0 ? "$h − x" : '−x − ' . -$h) : self::poly([1, -$h])) . ($k === 0 ? '' : ($k < 0 ? ' − ' : ' + ') . abs($k));
                 [$th, $tk] = [self::m($h), self::m($k)];
-                return self::mc('the vertical asymptote', "What is the vertical asymptote of the graph of y = $expr?", "x = $th",
+                return self::lead('the vertical asymptote', "What is the vertical asymptote of the graph of y = $expr?", "x = $th",
                     ['x = ' . self::m(-$h), "y = $tk", "y = $th", "x = $tk", 'x = 0', 'y = 0', 'x = ' . self::m($h + 1)], ['expr' => $expr]);
             }
             $expr = self::lg($base, self::poly([1, -$h])) . ($k === 0 ? '' : ($k < 0 ? ' − ' : ' + ') . abs($k));
@@ -1179,10 +1204,10 @@ final class HardAlgebra2ExpLog {
             $toLog = self::r(1, 2) === 1;
             [$exp, $log] = ["y = $base^x", 'y = ' . self::lg($base, 'x')];
             if ($toLog) {
-                return self::mc('a point on the inverse, from the power to the log', 'The point ' . $pt($N, $big) . " is on the graph of $exp. Which point must be on the graph of $log?", $pt($big, $N),
+                return self::lead('a point on the inverse, from the power to the log', 'The point ' . $pt($N, $big) . " is on the graph of $exp. Which point must be on the graph of $log?", $pt($big, $N),
                     [$pt($N, $big), $pt($big, $neg), $pt($small, $N), $pt($neg, $big), $pt($N, $small), $pt([-$big[0], $big[1]], $neg)], ['on' => self::lg($base, 'x')]);
             }
-            return self::mc('a point on the inverse, from the log to the power', 'The point ' . $pt($big, $N) . " is on the graph of $log. Which point must be on the graph of $exp?", $pt($N, $big),
+            return self::lead('a point on the inverse, from the log to the power', 'The point ' . $pt($big, $N) . " is on the graph of $log. Which point must be on the graph of $exp?", $pt($N, $big),
                 [$pt($big, $N), $pt($neg, $big), $pt($N, $small), $pt($big, $neg), $pt($small, $N), $pt($N, [-$big[0], $big[1]])], ['on' => "$base^x"]);
         }
         if ($kind <= 10) {
@@ -1193,7 +1218,7 @@ final class HardAlgebra2ExpLog {
             $Lg = static fn(int $h, int $k): string => self::lg($base, self::poly([1, -$h])) . ($k === 0 ? '' : ($k < 0 ? ' − ' : ' + ') . abs($k));
             if ($kind === 9) {
                 $f = $E($h, $k);
-                return self::mc('the inverse of an exponential function', "f(x) = $f. Which is f⁻¹(x)?", $Lg($k, $h),
+                return self::lead('the inverse of an exponential function', "f(x) = $f. Which is f⁻¹(x)?", $Lg($k, $h),
                     [$Lg($h, $k), $Lg(-$k, -$h), $Lg($k, -$h), $Lg(-$k, $h), "1/($f)", $E($k, $h), $Lg(-$h, -$k)], ['inverse of' => $f, 'at' => [-1.3, 0.4, 2.2]]);
             }
             $withK = self::r(1, 2) === 1;
@@ -1205,7 +1230,7 @@ final class HardAlgebra2ExpLog {
             } else {
                 array_push($wrong, $E(0, -$h), $E(-$h, 0));
             }
-            return self::mc('the inverse of a logarithmic function', "f(x) = $f. Which is f⁻¹(x)?", $E($kk, $h), $wrong, ['inverse of' => $f, 'at' => [$h + 0.5, $h + 2.0, $h + 7.5]]);
+            return self::lead('the inverse of a logarithmic function', "f(x) = $f. Which is f⁻¹(x)?", $E($kk, $h), $wrong, ['inverse of' => $f, 'at' => [$h + 0.5, $h + 2.0, $h + 7.5]]);
         }
         if ($kind === 11) {
             // Increasing or decreasing.
@@ -1224,7 +1249,7 @@ final class HardAlgebra2ExpLog {
             $floor = $e + ($d > 9 ? 1 : 0);
             $pair = static fn(int $lo): string => self::m($lo) . ' and ' . self::m($lo + 1);
             $first = (int)substr((string)$d, 0, 1);
-            return self::mc('between two whole numbers' . ($floor < 0 ? ', a number below 1' : ''), 'Between which two consecutive whole numbers is log ' . self::m($N) . '?', $pair($floor),
+            return self::lead('between two whole numbers' . ($floor < 0 ? ', a number below 1' : ''), 'Between which two consecutive whole numbers is log ' . self::m($N) . '?', $pair($floor),
                 [$pair($floor - 1), $pair($floor + 1), $pair($floor - 2), $pair($first), $pair(-$floor - 1), $pair(-$floor), $pair($floor + 2)], ['number' => $N]);
         }
         if ($kind === 13) {
@@ -1261,7 +1286,7 @@ final class HardAlgebra2ExpLog {
             $right = self::pick(["log $b/log $a", "ln $b/ln $a", self::lg($c, (string)$b) . '/' . self::lg($c, (string)$a), '1/' . self::lg($b, (string)$a)]);
             $cands = [["log $a/log $b", 1 / $v], ["log($b/$a)", $L($b / $a)], ["ln $b − ln $a", log($b / $a)], ["(log $b)(log $a)", $L($b) * $L($a)], [self::lg($b, (string)$a), 1 / $v], ["(log $b)/$a", $L($b) / $a], ["$b/$a", $b / $a],
                       ["ln $a/ln $b", 1 / $v], ["log $b − log $a", $L($b / $a)]];
-            return self::choices('the change of base formula', 'Which is equal to ' . self::lg($a, (string)$b) . '?', $right, self::key($v), array_map(static fn(array $x): array => [$x[0], self::key($x[1])], $cands), ['expr' => self::lg($a, (string)$b)]);
+            return self::chosen('the change of base formula', 'Which is equal to ' . self::lg($a, (string)$b) . '?', $right, self::key($v), array_map(static fn(array $x): array => [$x[0], self::key($x[1])], $cands), ['expr' => self::lg($a, (string)$b)]);
         }
         if ($kind <= 3) {
             // A ratio of logs is one log.
@@ -1343,7 +1368,7 @@ final class HardAlgebra2ExpLog {
                 $cands = [["$n $small", $n * $v], [$small, $v], [self::lg($a, (string)$Bn), $n * $v], [self::lg($a, (string)($b * $n)), log($b * $n) / log($a)], ["($small)" . self::pw('', $n), $v ** $n], [self::lg($a, (string)($b + $n)), log($b + $n) / log($a)],
                           ["$small − $n", $v - $n]];
             }
-            return self::choices($form === 3 ? 'the base alone is a power' : 'the same power of base and number', "Which is equal to $ask?", $right, self::key($value), array_map(static fn(array $x): array => [$x[0], self::key($x[1])], $cands), ['expr' => $ask]);
+            return self::chosen($form === 3 ? 'the base alone is a power' : 'the same power of base and number', "Which is equal to $ask?", $right, self::key($value), array_map(static fn(array $x): array => [$x[0], self::key($x[1])], $cands), ['expr' => $ask]);
         }
         if ($kind <= 11) {
             // A power and a log undo each other.
@@ -1383,7 +1408,7 @@ final class HardAlgebra2ExpLog {
             return self::num('the log of a power', "Evaluate: $expr", $j * $n, $i, ['expr' => $expr]);
         }
         // Solving with logs: the answer in log form.
-        [$a, $b] = [self::pick([2, 3, 5, 7]), self::pick([3, 5, 6, 7, 10, 11, 13])];
+        [$a, $b] = [self::pick([2, 3, 5, 7]), self::pick([3, 5, 6, 7, 11, 13])];
         if ($a === $b) {
             return null;
         }
@@ -1394,7 +1419,7 @@ final class HardAlgebra2ExpLog {
             [$w, $f] = self::pick([['log', 1.0], ['ln', log(10)]]);
             $right = self::pick(["$w $b/$w $a", "$w $b/$w $a", self::lg($a, (string)$b)]);
             $cands = [["$w $a/$w $b", $la / $lb], ["$w($b/$a)", $f * ($lb - $la)], ["$b/$a", $b / $a], ["($w $b)($w $a)", $f * $f * $la * $lb], [self::ex((string)$b, "1/$a"), $b ** (1 / $a)], [self::lg($b, (string)$a), $la / $lb], ["$w $b − $a", $f * $lb - $a]];
-            return self::choices('solve a^x = b', "Solve for x: $a^x = $b", $right, self::key($lb / $la), $keyed($cands), ['equation' => ["$a^x", (string)$b], 'values' => true]);
+            return self::chosen('solve a^x = b', "Solve for x: $a^x = $b", $right, self::key($lb / $la), $keyed($cands), ['equation' => ["$a^x", (string)$b], 'values' => true]);
         }
         if ($kind === 14) {
             // a^(x + c) = b.
@@ -1402,9 +1427,9 @@ final class HardAlgebra2ExpLog {
             [$plus, $minus] = $c > 0 ? [' + ', ' − '] : [' − ', ' + '];
             $n = abs($c);
             $left = self::ex((string)$a, self::poly([1, $c]));
-            $cands = [["log $b/log $a$plus$n", $lb / $la + $c], ["(log $b$minus$n)/log $a", ($lb - $c) / $la], ["log $b/log $a", $lb / $la], ["log $b/(log $a$plus$n)", $lb / ($la + $c)], ["log $a/log $b$minus$n", $la / $lb - $c], ["log $b/($n log $a)", $lb / ($n * $la)],
+            $cands = [["log $b/log $a$plus$n", $lb / $la + $c], ["(log $b$minus$n)/log $a", ($lb - $c) / $la], ["log $b/log $a", $lb / $la], ["log $b/(log $a$plus$n)", $lb / ($la + $c)], ["log $a/log $b$minus$n", $la / $lb - $c], ["log $b/(" . ($n + 1) . " log $a)", $lb / (($n + 1) * $la)],
                       ["log($b/$a)$minus$n", $lb - $la - $c]];
-            return self::choices('solve a^(x + c) = b', "Solve for x: $left = $b", "log $b/log $a$minus$n", self::key($lb / $la - $c), $keyed($cands), ['equation' => [$left, (string)$b], 'values' => true]);
+            return self::chosen('solve a^(x + c) = b', "Solve for x: $left = $b", "log $b/log $a$minus$n", self::key($lb / $la - $c), $keyed($cands), ['equation' => [$left, (string)$b], 'values' => true]);
         }
         if ($kind === 15) {
             // a^(kx) = b, and c·a^x = b.
@@ -1413,7 +1438,7 @@ final class HardAlgebra2ExpLog {
                 $left = self::ex((string)$a, $k . 'x');
                 $cands = [["$k log $b/log $a", $k * $lb / $la], ["log $b/log $a", $lb / $la], ["log $b/log " . $k * $a, $lb / $L($k * $a)], ["(log $b − $k)/log $a", ($lb - $k) / $la], ["log $a/($k log $b)", $la / ($k * $lb)], ["log($b/$k)/log $a", $L($b / $k) / $la],
                           ["log $b/log $a − $k", $lb / $la - $k]];
-                return self::choices('solve a^(kx) = b', "Solve for x: $left = $b", "log $b/($k log $a)", self::key($lb / ($k * $la)), $keyed($cands), ['equation' => [$left, (string)$b], 'values' => true]);
+                return self::chosen('solve a^(kx) = b', "Solve for x: $left = $b", "log $b/($k log $a)", self::key($lb / ($k * $la)), $keyed($cands), ['equation' => [$left, (string)$b], 'values' => true]);
             }
             if ($b % $k === 0 || $k === $a) {
                 return null;
@@ -1421,24 +1446,24 @@ final class HardAlgebra2ExpLog {
             $left = "{$k}·$a^x";
             $cands = [["log $b/log " . $k * $a, $lb / $L($k * $a)], ["log $b/($k log $a)", $lb / ($k * $la)], ["log $b/log $a − $k", $lb / $la - $k], ["(log $b − $k)/log $a", ($lb - $k) / $la], ["log $b/log $a − log $k", $lb / $la - $L($k)], ["log $b/log $a", $lb / $la],
                       ["(log $b + log $k)/log $a", ($lb + $L($k)) / $la]];
-            return self::choices('solve c·a^x = b', "Solve for x: $left = $b", "(log $b − log $k)/log $a", self::key(($lb - $L($k)) / $la), $keyed($cands), ['equation' => [$left, (string)$b], 'values' => true]);
+            return self::chosen('solve c·a^x = b', "Solve for x: $left = $b", "(log $b − log $k)/log $a", self::key(($lb - $L($k)) / $la), $keyed($cands), ['equation' => [$left, (string)$b], 'values' => true]);
         }
         if ($kind === 16) {
             // x on both sides.
             [$a, $b] = self::pick([[2, 3], [2, 5], [3, 5], [2, 7], [3, 7], [5, 7], [3, 4]]);
             [$la, $lb] = [$L($a), $L($b)];
             if (self::r(1, 2) === 1) {
-                $c = self::pick(array_values(array_diff([2, 3, 5, 7, 10], [$a, $b])));
+                $c = self::pick(array_values(array_diff([2, 3, 5, 7, 11], [$a, $b])));
                 $lc = $L($c);
                 $left = "{$c}·$a^x";
                 $cands = [["log $c/(log $a − log $b)", $lc / ($la - $lb)], ["log $c/(log $b + log $a)", $lc / ($lb + $la)], ["(log $c)(log $b − log $a)", $lc * ($lb - $la)], ["log $c − log $b + log $a", $lc - $lb + $la], ["log $c/log $b − log $a", $lc / $lb - $la],
                           ["(log $b − log $a)/log $c", ($lb - $la) / $lc], ["log $c/log " . $a * $b, $lc / $L($a * $b)]];
-                return self::choices('x on both sides, a number in front', "Solve for x: $left = $b^x", "log $c/(log $b − log $a)", self::key($lc / ($lb - $la)), $keyed($cands), ['equation' => [$left, "$b^x"], 'values' => true]);
+                return self::chosen('x on both sides, a number in front', "Solve for x: $left = $b^x", "log $c/(log $b − log $a)", self::key($lc / ($lb - $la)), $keyed($cands), ['equation' => [$left, "$b^x"], 'values' => true]);
             }
             $left = "$a^(x + 1)";
             $cands = [["log $a/(log $a − log $b)", $la / ($la - $lb)], ["log $a/log $b", $la / $lb], ["log $b/(log $b − log $a)", $lb / ($lb - $la)], ["1/(log $b − log $a)", 1 / ($lb - $la)], ["log $a/(log $b + log $a)", $la / ($lb + $la)], ["log $a/log $b − 1", $la / $lb - 1],
                       ["(log $b − log $a)/log $a", ($lb - $la) / $la]];
-            return self::choices('x on both sides, x + 1 in an exponent', "Solve for x: $left = $b^x", "log $a/(log $b − log $a)", self::key($la / ($lb - $la)), $keyed($cands), ['equation' => [$left, "$b^x"], 'values' => true]);
+            return self::chosen('x on both sides, x + 1 in an exponent', "Solve for x: $left = $b^x", "log $a/(log $b − log $a)", self::key($la / ($lb - $la)), $keyed($cands), ['equation' => [$left, "$b^x"], 'values' => true]);
         }
         return self::bank('ha2_change_of_base');
     }
@@ -1455,7 +1480,7 @@ final class HardAlgebra2ExpLog {
             $often = [2 => 'twice a year', 4 => 'quarterly (4 times a year)', 12 => 'monthly'][$n];
             $form = static fn(float $factor, int $power): string => $P . self::pw('(' . self::m($factor) . ')', $power);
             $rate = self::m($r / 100);
-            return self::mc('compound interest, which expression', "$P dollars is invested at $r% a year, compounded $often. Which gives its value in dollars after $t years?", $form(1 + $r / (100 * $n), $n * $t),
+            return self::lead('compound interest, which expression', "$P dollars is invested at $r% a year, compounded $often. Which gives its value in dollars after $t years?", $form(1 + $r / (100 * $n), $n * $t),
                 [$form(1 + $r / 100, $n * $t), $form(1 + $r / (100 * $n), $t), $form(1 + $r / 100, $t), $form(1 + $r / (10 * $n), $n * $t), "{$P}e^({$rate}·$t)", "$P(1 + " . self::m($r / (100 * $n)) . '·' . $n * $t . ')'],
                 ['compound' => [$P, $r, $n, $t]]);
         }
@@ -1483,7 +1508,7 @@ final class HardAlgebra2ExpLog {
             $P = self::pick([500, 1000, 2000, 3000, 4000, 5000]);
             [$r, $t] = [self::pick([2, 3, 4, 5, 6, 8]), self::r(2, 10)];
             $rate = self::m($r / 100);
-            return self::mc('continuous compounding, which expression', "$P dollars is invested at $r% a year, compounded continuously. Which gives its value in dollars after $t years?", "{$P}e^({$rate}·$t)",
+            return self::lead('continuous compounding, which expression', "$P dollars is invested at $r% a year, compounded continuously. Which gives its value in dollars after $t years?", "{$P}e^({$rate}·$t)",
                 ["{$P}e^({$r}·$t)", $P . self::pw('(' . self::m(1 + $r / 100) . ')', $t), "{$P}e^($rate + $t)", "$P(1 + {$rate}·$t)", "$P(1 + e)^({$rate}·$t)", "{$P}e^(" . self::m($r / 10) . "·$t)", "{$P}·{$rate}·e" . self::pw('', $t)], ['continuous' => [$P, $r, $t]]);
         }
         if ($kind <= 6) {
@@ -1507,7 +1532,7 @@ final class HardAlgebra2ExpLog {
                 $cands[] = ['ln ' . ($to - $from) . "/$rate", log($to - $from) / $x];
                 $cands[] = ["ln $to/$rate", log($to) / $x];
             }
-            return self::choices($kind === 5 ? 'continuous compounding, the time to multiply' : 'continuous compounding, from one amount to another', $ask, "ln $inside/$rate", self::key(log($k) / $x),
+            return self::chosen($kind === 5 ? 'continuous compounding, the time to multiply' : 'continuous compounding, from one amount to another', $ask, "ln $inside/$rate", self::key(log($k) / $x),
                 array_map(static fn(array $c): array => [$c[0], self::key($c[1])], $cands), ['rate' => $r, 'times' => $k]);
         }
         if ($kind <= 9) {
@@ -1526,7 +1551,7 @@ final class HardAlgebra2ExpLog {
             if (self::r(1, 2) === 1) {
                 return self::whole('half-life, the time to a fraction', "A substance has a half-life of $h years. After how many years is only 1/" . 2 ** $k . ' of a sample left?', $T, ['ask' => 'time', 'part' => 1 / 2 ** $k] + $given);
             }
-            return self::whole('half-life, the time to an amount', "A substance has a half-life of $h years. After how many years are only " . intdiv($start, 2 ** $k) . " grams left of a sample of $start grams?", $T, ['ask' => 'time'] + $given);
+            return self::whole('half-life, the time to an amount', "A substance has a half-life of $h years. After how many years " . (intdiv($start, 2 ** $k) === 1 ? 'is only 1 gram' : 'are only ' . intdiv($start, 2 ** $k) . ' grams') . " left of a sample of $start grams?", $T, ['ask' => 'time'] + $given);
         }
         if ($kind <= 11) {
             // Doubling time.
@@ -1547,7 +1572,7 @@ final class HardAlgebra2ExpLog {
             // Half-life: which expression.
             [$A, $h] = [self::pick([40, 80, 100, 200, 500]), self::pick([4, 6, 8, 12, 25, 30])];
             $right = self::pick(["$A(1/2)^(t/$h)", "$A(1/2)^(t/$h)", "{$A}·2^(−t/$h)"]);
-            return self::mc('half-life, which expression', "A sample of $A grams has a half-life of $h years. Which gives the number of grams left after t years?", $right,
+            return self::lead('half-life, which expression', "A sample of $A grams has a half-life of $h years. Which gives the number of grams left after t years?", $right,
                 ["$A(1/2)^({$h}t)", "$A(1/2)^($h/t)", "{$A}·2^(t/$h)", "$A(1/2)^t", "$A(1 − t/" . 2 * $h . ')', "{$A}e^(−{$h}t)", "$A(1/$h)^(t/2)"], ['start' => $A, 'half-life' => $h]);
         }
         if ($kind <= 14) {
@@ -1566,17 +1591,17 @@ final class HardAlgebra2ExpLog {
             // Solving the formula for t.
             $form = self::r(1, 3);
             if ($form === 1) {
-                return self::mc('solve for t, continuous', 'Solve A = Pe^(rt) for t.', 't = ln(A/P)/r',
+                return self::lead('solve for t, continuous', 'Solve A = Pe^(rt) for t.', 't = ln(A/P)/r',
                     ['t = ln(A − P)/r', 't = ln(P/A)/r', 't = ln A/(r ln P)', 't = r ln(A/P)', 't = A/(Pr)', 't = ln(A/P) − r', 't = ln(A/P)/ln r'], ['formula' => ['A', 'Pe^(rt)'], 'vars' => ['P' => 2.1, 'r' => 0.04, 'A' => 7.3]]);
             }
             if ($form === 2) {
-                return self::mc('solve for t, compounded once a period', 'Solve A = P(1 + r)^t for t.', 't = ln(A/P)/ln(1 + r)',
+                return self::lead('solve for t, compounded once a period', 'Solve A = P(1 + r)^t for t.', 't = ln(A/P)/ln(1 + r)',
                     ['t = ln(A/P)/r', 't = ln(A/P)/(1 + r)', 't = ln A/ln(P(1 + r))', 't = A/(P(1 + r))', 't = ln(A − P)/ln(1 + r)', 't = ln(P/A)/ln(1 + r)', 't = ln(A/P) − ln(1 + r)'],
                     ['formula' => ['A', 'P(1 + r)^t'], 'vars' => ['P' => 2.1, 'r' => 0.04, 'A' => 7.3]]);
             }
             $right = self::pick(['t = h ln(y/a)/ln(1/2)', 't = h ln(a/y)/ln 2']);
             $sign = $right === 't = h ln(y/a)/ln(1/2)' ? 't = h ln(y/a)/ln 2' : 't = h ln(a/y)/ln(1/2)';
-            return self::mc('solve for t, half-life', 'Solve y = a(1/2)^(t/h) for t.', $right,
+            return self::lead('solve for t, half-life', 'Solve y = a(1/2)^(t/h) for t.', $right,
                 [$sign, 't = ln(y/a)/(h ln(1/2))', 't = h ln(y − a)/ln(1/2)', 't = 2hy/a', 't = ln(y/a)/ln(1/2) − h', 't = h ln(y/a) − ln(1/2)', 't = h ln y/(a ln(1/2))'], ['formula' => ['y', 'a(1/2)^(t/h)'], 'vars' => ['a' => 80.0, 'h' => 12.0, 'y' => 13.7]]);
         }
         return self::bank('ha2_growth_decay');

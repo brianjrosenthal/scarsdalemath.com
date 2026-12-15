@@ -365,3 +365,95 @@ How it is put together:
   them. The banks are checked for shape only: **nothing checks a bank's
   answers, so work a new question out twice.**
 
+## Hard Algebra II
+
+`ha2` ("Hard Algebra II", `www/lib/HardAlgebra2Puzzles.php`, keys start
+`ha2_`): drill on the whole of an honors Algebra II and Trigonometry course,
+for a student who has met it all and is getting ready to place out of it. A
+level is one thing worth drilling, with the weight on what gets forgotten and
+what trips people up (sign traps, extraneous roots, domain restrictions,
+special cases). Its units follow Scarsdale High School's Math 434 curriculum
+guide; three pieces come from the site owner's own material instead. It is
+offered to 7th to 12th grade beside AMC 8–10 and Honors Geometry
+(`ALSO_FOR_GRADE`), every level is open, and the algebra pages link to it.
+107 levels in thirteen units (`UNITS`):
+
+1. **Inequalities, absolute value and rational expressions** (8,
+   `HardAlgebra2Algebraic`): quadratic inequalities; absolute value
+   equations, inequalities and compound ones; simplifying, adding, complex
+   fractions; equations with fractions.
+2. **Radicals and complex numbers** (8, `HardAlgebra2Radicals`): simplest
+   radical form, variables that may be negative, rationalizing, radical
+   equations, gaining and losing roots, i, complex arithmetic, division and
+   absolute value.
+3. **Quadratics and higher-degree equations** (10, `HardAlgebra2Quadratics`):
+   completing the square, the formula, the discriminant, sum and product of
+   roots, parabolas, max/min problems, quadratic form, polynomial division,
+   the remainder and factor theorems, cubics and quartics.
+4. **Relations and functions** (8, `HardAlgebra2Functions`): domain and
+   range, what a function is, notation and the difference quotient,
+   piecewise functions, variation, algebra of functions, composition,
+   inverses.
+5. **Conic sections** (8): identifying conics, circles, ellipses,
+   hyperbolas, half-conics (`HardAlgebra2Conics`), and the focus and
+   directrix of a parabola (`HardAlgebra2Parabolas`, from a study guide of
+   the owner's: features, equations, applications).
+6. **Transformations** (5, `HardAlgebra2Transformations`): reflections,
+   rotations and dilations, compositions and isometries, graph shifts,
+   reflections and stretches of graphs.
+7. **Exponential and logarithmic functions** (9, `HardAlgebra2ExpLog`).
+8. **Circular functions** (9, `HardAlgebra2Circular`): right triangles,
+   angles, radians, the unit circle, values from one function and a
+   quadrant, csc/sec/cot, graphs (tangent too), inverse trig, equations
+   (general solutions too).
+9. **Solving triangles, vectors and sinusoids** (9,
+   `HardAlgebra2Triangles`).
+10. **Trig identities and complex numbers in trig form** (10,
+    `HardAlgebra2Identities`).
+11. **Probability and statistics** (10, `HardAlgebra2ProbStat`).
+12. **Matrices** (8, `HardAlgebra2Matrices`, from a study guide of the
+    owner's; not in the school's guide).
+13. **Challenge problems** (5, `HardAlgebra2Challenge`, in the style of the
+    owner's sheets of hard problems): absolute value, exponents, radicals,
+    new equations from the roots of old ones, remainders and identities.
+
+How it is put together:
+
+- **A unit is a class** (two for conics), listed in
+  `HardAlgebra2Puzzles::CLASSES` in the order the levels are played. Each
+  uses the trait `HardAlgebra2Core` (random numbers, how mathematics is
+  written, the shapes of a problem) and has `UNIT`, `SKILLS`
+  (`key => ['title', 'trick']`), `LESSONS` (worked examples), perhaps
+  `BANKS`, and a `gen_{key without ha2_}()` for each level.
+  `HardAlgebra2Puzzles::skills()` joins them; look a level up there or
+  through `PuzzleGameSkills::info()`, since there is no one `SKILLS`
+  constant.
+- **A generator picks a kind** of question at random (most levels have ten
+  to twenty-five) and returns a problem, or null when the numbers drawn are
+  unsuitable, and is then asked again (`make()`).
+- **Five choices (one try), or a number typed.** Every typed answer is read
+  as mathematics (`'expect'`, `MathAnswer`), so 3/2, 1.5 and 6/4 are the
+  same, and 2√3 is √12. The wrong choices are the answers real mistakes
+  give.
+- **How things are written** is fixed in the header of `HardAlgebra2Core`:
+  "−" for minus, x² x³ x⁴, "3/4", "5√3", "3 − 2i", "x < −2 or x > 3", "all
+  real numbers", "no solution". A matrix is stacked rows in a prompt and
+  "[2, −1; 5, 3]" in an answer. The tests read answers back, so keep to it.
+- **`'given'`**: a computed problem carries its numbers under `'given'` for
+  the tests; the browser is never sent it.
+- **Tests**: `HardAlgebra2Test` checks every level for shape (a lesson, at
+  least two worked examples, five different choices, nothing badly written,
+  enough different problems) and that the set is offered and played. Each
+  unit has a test of its own (`HardAlgebra2...Test`, sharing
+  `HardAlgebra2Checks`) that works every computed answer out again another
+  way from `'given'` and the words on the page: putting numbers into
+  expressions, trying every grid point in an equation or inequality,
+  enumerating outcomes, placing triangles on the plane and measuring,
+  multiplying inverses back, finding roots numerically. For multiple choice
+  it also proves that no wrong answer is accidentally right. Run one unit's
+  test on another seed with `HA2_SEED=7`. The banks of hand-written
+  questions (about 200 in all, conceptual ones) are checked for shape only:
+  **work a new one out twice.**
+- **`MathAnswer` reads the letter t as θ**, so a test that puts a number in
+  for t must pass it as `theta`.
+

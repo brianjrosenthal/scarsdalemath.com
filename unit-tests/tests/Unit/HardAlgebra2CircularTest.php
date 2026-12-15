@@ -173,13 +173,13 @@ final class HardAlgebra2CircularTest extends TestCase
     // ---- equations ------------------------------------------------------------------------
 
     /** The solutions on one turn, in degrees, of an equation written as on the page, found by trying every quarter of a degree. @return float[] */
-    private function solutionsOnOneTurn(string $equation): array
+    private function solutionsOnOneTurn(string $equation, int $from = 0, int $to = 1440): array
     {
         $sides = explode(' = ', $equation);
         $this->assertCount(2, $sides, $equation);
         [$left, $right] = array_map(static fn(string $s): string => (string)preg_replace('/(sin|cos|tan)²/u', '$1^2', $s), $sides);
         $found = [];
-        for ($i = 0; $i < 1440; $i++) {
+        for ($i = $from; $i < $to; $i++) {
             $t = deg2rad($i / 4);
             [$l, $r] = [$this->ev($left, ['theta' => $t, 'x' => $t]), $this->ev($right, ['theta' => $t, 'x' => $t])];
             if ($l !== null && $r !== null && abs($l - $r) < 1e-9) {
@@ -209,9 +209,69 @@ final class HardAlgebra2CircularTest extends TestCase
         return $angles;
     }
 
+    /**
+     * Every angle, in degrees, that families written as "x = π/6 + 2πk or x = 5π/6 + 2πk" or "θ = 45° + 180°k" give for k from −$reach to $reach.
+     * @return float[]
+     */
+    private function generalAngles(string $text, string $unit, int $reach): array
+    {
+        $angles = [];
+        foreach (explode(' or ', $text) as $part) {
+            $this->assertSame(1, preg_match($unit === 'degrees' ? '/^θ = (.*°k)$/u' : '/^x = ([^°]*πk[^°]*)$/u', $part, $m), "cannot read the general solution '$text'");
+            foreach (range(-$reach, $reach) as $k) {
+                $value = $this->ev(str_replace('°', '', $m[1]), ['k' => (float)$k]);
+                $this->assertNotNull($value, "cannot read '$m[1]'");
+                $angles[] = $unit === 'degrees' ? $value : rad2deg($value);
+            }
+        }
+        return $angles;
+    }
+
+    /** ALL solutions: every angle the marked answer lists is a solution, every solution over three turns is listed, and each other answer fails one of the two. */
+    private function checkGeneralSolution(array $p): void
+    {
+        $g = $p['given'];
+        $this->assertStringContainsString('Find ALL solutions (k stands for every integer): ' . $g['equation'], $p['prompt']);
+        $this->assertStringContainsString($g['unit'] === 'degrees' ? 'θ' : 'x', $g['equation']);
+        $found = $this->solutionsOnOneTurn($g['equation'], -1440, 2880);
+        $this->assertNotSame([], $found, $p['prompt']);
+        $sides = array_map(static fn(string $s): string => (string)preg_replace('/(sin|cos|tan)²/u', '$1^2', $s), explode(' = ', $g['equation']));
+        $solves = function (float $degrees) use ($sides): bool {
+            $t = deg2rad($degrees);
+            [$l, $r] = [$this->ev($sides[0], ['theta' => $t, 'x' => $t]), $this->ev($sides[1], ['theta' => $t, 'x' => $t])];
+            return $l !== null && $r !== null && abs($l - $r) < 1e-9;
+        };
+        $this->onlyTheMarkedOne($p, function (string $c) use ($g, $found, $solves): bool {
+            foreach ($this->generalAngles($c, $g['unit'], 3) as $angle) {
+                if (!$solves($angle)) {
+                    return false;
+                }
+            }
+            $listed = $this->generalAngles($c, $g['unit'], 40);
+            foreach ($found as $solution) {
+                if (min(array_map(static fn(float $a): float => abs($a - $solution), $listed)) > 1e-6) {
+                    return false;
+                }
+            }
+            return true;
+        });
+    }
+
     private function checkEquation(array $p): void
     {
         $g = $p['given'];
+        if (isset($g['families'])) {
+            // How many different angles of one turn the families hold.
+            $this->assertStringContainsString("given by {$g['families']}, where k", $p['prompt']);
+            $this->assertStringContainsString($g['unit'] === 'degrees' ? '0° ≤ θ < 360°' : '0 ≤ x < 2π', $p['prompt']);
+            $onTurn = array_unique(array_map(static fn(float $a): string => sprintf('%.6f', $a), array_filter($this->generalAngles($g['families'], $g['unit'], 40), static fn(float $a): bool => $a > -1e-9 && $a < 360 - 1e-9)));
+            $this->typedIs($p, (float)count($onTurn));
+            return;
+        }
+        if (isset($g['general'])) {
+            $this->checkGeneralSolution($p);
+            return;
+        }
         $this->assertStringContainsString($g['unit'] === 'degrees' ? '0° ≤ θ < 360°' : '0 ≤ x < 2π', $p['prompt']);
         $this->assertStringContainsString($g['equation'], $p['prompt']);
         $this->assertStringContainsString($g['unit'] === 'degrees' ? 'θ' : 'x', $g['equation']);
@@ -367,6 +427,63 @@ final class HardAlgebra2CircularTest extends TestCase
                     }
                     return true;
                 });
+                break;
+            case 'tan period':
+                $this->assertStringContainsString('tan', $expr);
+                $this->assertTrue($this->isLeastPeriod($f, $answer), $p['prompt']);
+                $this->typedIs($p, $answer);
+                break;
+            case 'tan asymptotes':
+                // The function blows up on either side of each of the two, and between them it has a value everywhere and only climbs (or only falls).
+                $this->onlyTheMarkedOne($p, function (string $c) use ($expr, $f): bool {
+                    if (preg_match('/^x = (.+) and x = (.+)$/u', $c, $m) !== 1) {
+                        $this->assertSame('It has no vertical asymptotes', $c);
+                        return false;
+                    }
+                    [$left, $right] = [(float)$this->number($m[1]), (float)$this->number($m[2])];
+                    foreach ([$left, $right] as $x) {
+                        [$before, $after] = [$f($x - 1e-6), $f($x + 1e-6)];
+                        if (abs($before) < 1e4 || abs($after) < 1e4 || ($before > 0) === ($after > 0)) {
+                            return false;
+                        }
+                    }
+                    if (!($left < 0 && $right > 0)) {
+                        return false;
+                    }
+                    $values = [];
+                    for ($i = 1; $i < 200; $i++) {
+                        $y = $this->ev($expr, ['x' => $left + ($right - $left) * $i / 200]);
+                        if ($y === null) {
+                            return false;
+                        }
+                        $values[] = $y;
+                    }
+                    for ($i = 2; $i < count($values); $i++) {
+                        if (($values[$i] > $values[$i - 1]) !== ($values[1] > $values[0])) {
+                            return false;
+                        }
+                    }
+                    return true;
+                });
+                break;
+            case 'tan zero':
+                $this->assertGreaterThan(0, $answer);
+                $this->assertEqualsWithDelta(0.0, $f($answer), 1e-9, $p['prompt']);
+                for ($i = 1; $i < 240; $i++) {
+                    $y = $this->ev($expr, ['x' => $answer * $i / 240]);
+                    $this->assertTrue($y === null || abs($y) > 1e-7, 'no earlier zero: ' . $p['prompt']);
+                }
+                $this->typedIs($p, $answer);
+                break;
+            case 'tan amplitude':
+                $this->assertStringContainsString('tan', $expr);
+                $this->assertStringContainsString('amplitude', $p['prompt']);
+                $largest = 0.0;
+                for ($i = 0; $i < 9000; $i++) {
+                    $largest = max($largest, abs((float)$this->ev($expr, ['x' => $i * 0.00173])));
+                }
+                $this->assertGreaterThan(25, $largest, 'unbounded: ' . $p['prompt']);
+                $this->onlyTheMarkedOne($p, fn(string $c): bool => str_starts_with($c, 'It has none'));
                 break;
             case 'value':
                 $this->assertStringContainsString("when x = {$g['x']}.", $p['prompt']);
@@ -663,7 +780,7 @@ final class HardAlgebra2CircularTest extends TestCase
     public function testGraphsOfSineAndCosine(): void
     {
         $kinds = $this->each('trig_graphs', fn(array $p) => $this->checkGraph($p));
-        $this->assertGreaterThanOrEqual(12, count($kinds), implode(', ', $kinds));
+        $this->assertGreaterThanOrEqual(17, count($kinds), implode(', ', $kinds));
     }
 
     public function testInverseTrigonometricFunctions(): void
@@ -719,6 +836,6 @@ final class HardAlgebra2CircularTest extends TestCase
     public function testTrigonometricEquations(): void
     {
         $kinds = $this->each('trig_equations', fn(array $p) => $this->checkEquation($p));
-        $this->assertGreaterThanOrEqual(10, count($kinds), implode(', ', $kinds));
+        $this->assertGreaterThanOrEqual(14, count($kinds), implode(', ', $kinds));
     }
 }
