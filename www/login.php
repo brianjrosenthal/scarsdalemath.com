@@ -90,6 +90,21 @@ if ($hostClass === null && $classId !== null) {
 $chooseClassUrl = ($hostClass !== null ? 'https://' . SiteResolver::mainHost() : '') . '/login.php?class=0' . ($next !== '' ? '&next=' . urlencode($next) : '');
 $choosingClass = $classes !== [] && $classId === null;
 $people = $choosingClass ? [] : UserManagement::listForLogin($classId);
+// The students first; the parents and teachers behind "Are you a parent or a teacher?" (?who=parents). Whoever
+// was picked last time decides which list comes up, and a class with only one kind shows that kind.
+$grownUps = array_values(array_filter($people, static fn(array $p): bool => $p['grown_up']));
+$students = array_values(array_filter($people, static fn(array $p): bool => !$p['grown_up']));
+$picked = array_values(array_filter($people, static fn(array $p): bool => $p['id'] === $pickedUserId));
+$showGrownUps = $picked !== [] ? $picked[0]['grown_up'] : (($_GET['who'] ?? '') === 'parents');
+if ($students === [] || $grownUps === []) {
+    $showGrownUps = $students === [];
+}
+$otherListUrl = '/login.php?' . http_build_query(array_filter([
+    'class' => isset($_GET['class']) ? (string)$_GET['class'] : null,
+    'next' => $next !== '' ? $next : null,
+    'who' => $showGrownUps ? null : 'parents',
+], static fn($v): bool => $v !== null));
+$people = $showGrownUps ? $grownUps : $students;
 
 $verified = !empty($_GET['verified']);
 $verifyError = !empty($_GET['verify_error']);
@@ -102,7 +117,7 @@ $resetDone = !empty($_GET['reset']);
   <div class="card auth-card wide">
     <div class="auth-mark" aria-hidden="true">&#10022;</div>
     <h1><?=h($brandTitle)?></h1>
-    <p class="subtitle"><?= $site !== null ? 'Sign in to see the puzzles' : 'Sign in to see and write puzzles' ?></p>
+    <p class="subtitle">Sign in to play</p>
     <?php if (!empty($verified)): ?><p class="flash">Email verified. You can now sign in.</p><?php endif; ?>
     <?php if (!empty($resetDone)): ?><p class="flash">Your password has been reset. You can now sign in.</p><?php endif; ?>
     <?php if (!empty($verifyError)): ?><p class="error">Invalid or expired verification link.</p><?php endif; ?>
@@ -137,7 +152,8 @@ $resetDone = !empty($_GET['reset']);
         <input type="hidden" name="next" value="<?= h($next) ?>">
       <?php endif; ?>
       <fieldset class="person-picker">
-        <legend>Who are you?</legend>
+        <legend>Who are you?<?php if ($students !== [] && $grownUps !== []): ?>
+          <a class="small" href="<?= h($otherListUrl) ?>"><?= $showGrownUps ? 'Are you a student?' : 'Are you a parent or a teacher?' ?></a><?php endif; ?></legend>
         <?php foreach ($people as $person): ?>
           <label class="person-option">
             <input type="radio" name="user_id" value="<?= $person['id'] ?>" <?= $person['id'] === $pickedUserId ? 'checked' : '' ?> required>

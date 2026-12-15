@@ -70,22 +70,24 @@ class UserManagement {
      * whose class it is and those who teach it (a teacher of several classes
      * is on each one's list). With them, if it is the first class, anyone who
      * is in no class at all, so that nobody is left off every list.
-     * @return array<int,array{id:int,label:string,avatar:string}>
+     * 'grown_up' is true for a parent or a teacher: the login form shows the students first, and the grown-ups behind "Are you a parent or a teacher?".
+     * @return array<int,array{id:int,label:string,avatar:string,grown_up:bool}>
      */
     public static function listForLogin(?int $classId = null): array {
         require_once __DIR__ . '/ClassManagement.php';
         if ($classId !== null && ClassManagement::isAvailable()) {
             $st = self::pdo()->prepare(
-                'SELECT u.id, u.first_name, u.last_name, u.avatar FROM users u LEFT JOIN class_members m ON m.user_id = u.id
+                'SELECT u.* FROM users u LEFT JOIN class_members m ON m.user_id = u.id
                  WHERE m.class_id = ? OR (m.user_id IS NULL AND ? = 1) ' . ClassManagement::orTeachesSql('u.id', $classId) . '
                  ORDER BY u.first_name, u.last_name, u.id'
             );
             $st->execute([$classId, ClassManagement::defaultClassId() === $classId ? 1 : 0]);
             $rows = $st->fetchAll();
         } else {
-            $rows = self::pdo()->query('SELECT id, first_name, last_name, avatar FROM users ORDER BY first_name, last_name, id')->fetchAll();
+            $rows = self::pdo()->query('SELECT * FROM users ORDER BY first_name, last_name, id')->fetchAll();
         }
         $counts = array_count_values(array_map(static fn(array $r): string => mb_strtolower(trim((string)$r['first_name'])), $rows));
+        $teaching = ClassManagement::classesByUser();
         $people = [];
         foreach ($rows as $r) {
             $first = trim((string)$r['first_name']);
@@ -93,7 +95,9 @@ class UserManagement {
             if ($counts[mb_strtolower($first)] > 1 && trim((string)$r['last_name']) !== '') {
                 $label .= ' ' . mb_strtoupper(mb_substr(trim((string)$r['last_name']), 0, 1)) . '.';
             }
-            $people[] = ['id' => (int)$r['id'], 'label' => $label, 'avatar' => (string)$r['avatar']];
+            // A grown-up (a parent, a teacher): the login form lists them apart from the students.
+            $grownUp = self::isTeacherGrade($r) || !empty($teaching[(int)$r['id']]['is_teacher']);
+            $people[] = ['id' => (int)$r['id'], 'label' => $label, 'avatar' => (string)$r['avatar'], 'grown_up' => $grownUp];
         }
         return $people;
     }
