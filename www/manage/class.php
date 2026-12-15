@@ -165,7 +165,7 @@ header_html($class['name']);
       <tbody>
       <?php foreach ($teachers as $t): ?>
         <tr>
-          <td><?=h($t['first_name'] . ' ' . $t['last_name'])?><?= $t['id'] === $ctx->id ? ' <span class="small">(you)</span>' : '' ?><?= $t['is_admin'] ? ' <span class="small">(admin)</span>' : '' ?><?= !$t['home'] ? ' <span class="small">(from another class)</span>' : '' ?></td>
+          <td><?php if ($ctx->admin): ?><a href="/manage/student_edit.php?user_id=<?= $t['id'] ?>"><b><?=h($t['first_name'] . ' ' . $t['last_name'])?></b></a><?php else: ?><?=h($t['first_name'] . ' ' . $t['last_name'])?><?php endif; ?><?= $t['id'] === $ctx->id ? ' <span class="small">(you)</span>' : '' ?><?= $t['is_admin'] ? ' <span class="small">(admin)</span>' : '' ?><?= !$t['home'] ? ' <span class="small">(from another class)</span>' : '' ?></td>
           <?php if ($ctx->admin): ?>
           <td>
             <form method="post" action="/manage/class_eval.php">
@@ -197,7 +197,7 @@ header_html($class['name']);
     </form>
     <p class="small">Someone can teach several classes, and stays in their own class when they are added here. A teacher of any class is left off the leaderboards.</p>
   <?php endif; ?>
-  <p class="small">A teacher changes their own name and password under their profile. <?= $ctx->admin ? 'Only an admin (you) can say who teaches a class.' : 'Only an admin can say who teaches a class, or move someone out of it.' ?></p>
+  <p class="small">A teacher changes their own name and password under their profile. <?= $ctx->admin ? 'Only an admin (you) can say who teaches a class; a teacher\'s name leads to their page, where you can make them a parent instead.' : 'Only an admin can say who teaches a class, or move someone out of it.' ?></p>
 </div>
 
 <?php if ($ctx->admin): ?>

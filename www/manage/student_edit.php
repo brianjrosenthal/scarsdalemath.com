@@ -50,7 +50,7 @@ header_html($name);
 <div class="page-head">
   <h2><?= Avatars::svg((string)($student['avatar'] ?? ''), 40, $student['first_name']) ?> <?=h($name)?></h2>
   <div class="actions">
-    <?php if (!$isParent): ?><a class="button" href="/manage/student_history.php?user_id=<?= $userId ?>">History</a><?php endif; ?>
+    <?php if (!$isParent && !$isTeacher): ?><a class="button" href="/manage/student_history.php?user_id=<?= $userId ?>">History</a><?php endif; ?>
     <a class="button" href="<?=h($back)?>">Back to <?=h($class['name'])?></a>
   </div>
 </div>
@@ -58,7 +58,7 @@ header_html($name);
 <?php if ($err): ?><p class="error"><?=h($err)?></p><?php endif; ?>
 
 <div class="card">
-  <h3><?= $isParent ? 'Name' : 'Name and grade' ?></h3>
+  <h3><?= $isParent || $isTeacher ? 'Name' : 'Name and grade' ?></h3>
   <form method="post" action="/manage/class_eval.php" class="stack">
     <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
     <input type="hidden" name="action" value="update">
@@ -72,7 +72,7 @@ header_html($name);
       <label>Last name
         <input type="text" name="last_name" value="<?=h($student['last_name'])?>" maxlength="100" required>
       </label>
-      <?php if ($isParent): ?>
+      <?php if ($isParent || $isTeacher): ?>
         <input type="hidden" name="grade" value="<?= $grade ?>">
       <?php else: ?>
       <label>Grade
@@ -88,31 +88,80 @@ header_html($name);
   </form>
 </div>
 
-<?php if ($isParent):
-    $children = array_map(static fn(array $c): int => (int)$c['id'], ClassManagement::childrenOf($userId));
-    $students = array_values(array_filter(ClassManagement::membersOf($classId), static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere'] && !$m['is_parent'] && $m['grade'] !== UserManagement::TEACHER_GRADE)); ?>
+<?php if ($ctx->admin && $isTeacher): ?>
 <div class="card">
-  <h3>Children</h3>
-  <p class="small"><?=h($student['first_name'])?> sees what these students have done, under "My Children".</p>
-  <?php if ($students === []): ?>
-    <p class="small">This class has no students yet.</p>
-  <?php else: ?>
-  <form method="post" action="/manage/class_eval.php" class="stack">
+  <h3>Teacher</h3>
+  <p class="small"><?=h($student['first_name'])?> teaches <?=h(implode(', ', array_map(static fn(int $id): string => (string)(ClassManagement::findById($id)['name'] ?? ''), ClassManagement::classesTaughtBy($userId))))?>.
+    Making them a parent takes them off the teachers of every class: they keep their account and stay off the leaderboards, can no longer add people or set passwords, and get "My Children" once you choose their children here.</p>
+  <form method="post" action="/manage/class_eval.php">
     <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
-    <input type="hidden" name="action" value="children">
+    <input type="hidden" name="action" value="make_parent">
     <input type="hidden" name="class_id" value="<?= $classId ?>">
     <input type="hidden" name="user_id" value="<?= $userId ?>">
     <input type="hidden" name="from" value="student">
-    <div class="check-list">
-      <?php foreach ($students as $s): ?>
-        <label><input type="checkbox" name="children[]" value="<?= $s['id'] ?>" <?= in_array($s['id'], $children, true) ? 'checked' : '' ?>> <?=h($s['first_name'] . ' ' . $s['last_name'])?></label>
-      <?php endforeach; ?>
-    </div>
-    <div class="actions"><button type="submit" class="button primary">Save</button></div>
+    <button type="submit" class="button" data-confirm="Make <?=h($student['first_name'])?> a parent, and no longer a teacher?">Make a parent instead</button>
   </form>
+</div>
+<?php elseif ($isParent):
+    $children = ClassManagement::childrenOf($userId);
+    $childIds = array_map(static fn(array $c): int => (int)$c['id'], $children);
+    // Who can still be added: the class's students who are not theirs yet.
+    $canAdd = array_values(array_filter(ClassManagement::membersOf($classId), static fn(array $m): bool =>
+        !$m['is_teacher'] && !$m['teaches_elsewhere'] && !$m['is_parent'] && $m['grade'] !== UserManagement::TEACHER_GRADE && !in_array($m['id'], $childIds, true))); ?>
+<div class="card">
+  <div class="page-head">
+    <h3>Children</h3>
+    <?php if ($canAdd !== []): ?><button type="button" class="button primary" data-open-dialog="add-child">Add a child</button><?php endif; ?>
+  </div>
+  <?php if ($children === []): ?>
+    <p class="small">None yet. <?=h($student['first_name'])?> will see what their children have done, under "My Children".</p>
+  <?php else: ?>
+    <div class="table-scroll"><table class="list">
+      <tbody>
+        <?php foreach ($children as $c): $childName = trim($c['first_name'] . ' ' . $c['last_name']); ?>
+          <tr>
+            <td><?= Avatars::svg((string)($c['avatar'] ?? ''), 32, $c['first_name']) ?> <a href="/manage/student_edit.php?user_id=<?= (int)$c['id'] ?>"><b><?=h($childName)?></b></a>
+              <span class="small"><?=h(UserManagement::gradeLabel(UserManagement::gradeOf($c)))?></span></td>
+            <td>
+              <?php if (ClassManagement::canManageStudent($ctx, (int)$c['id'])): ?>
+              <form method="post" action="/manage/parent_child_ajax.php" data-ajax-form>
+                <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+                <input type="hidden" name="action" value="remove">
+                <input type="hidden" name="parent_id" value="<?= $userId ?>">
+                <input type="hidden" name="child_id" value="<?= (int)$c['id'] ?>">
+                <button type="submit" class="button small danger" data-confirm="Are you sure? <?=h($childName)?> will no longer be listed as <?=h($student['first_name'])?>'s child.">Remove</button>
+              </form>
+              <?php endif; ?>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table></div>
   <?php endif; ?>
 </div>
-<?php else: ?>
+<dialog id="add-child" class="modal">
+  <form method="post" action="/manage/parent_child_ajax.php" class="stack" data-ajax-form>
+    <h3>Add a child of <?=h($student['first_name'])?></h3>
+    <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+    <input type="hidden" name="action" value="add">
+    <input type="hidden" name="parent_id" value="<?= $userId ?>">
+    <label>Which student?
+      <select name="child_id" required>
+        <option value="">Choose a student</option>
+        <?php foreach ($canAdd as $s): ?>
+          <option value="<?= $s['id'] ?>"><?=h($s['first_name'] . ' ' . $s['last_name'])?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <p class="error" data-ajax-error hidden></p>
+    <div class="actions">
+      <button type="submit" class="button primary">Add</button>
+      <button type="button" class="button" data-close-dialog>Cancel</button>
+    </div>
+  </form>
+</dialog>
+<?php endif; ?>
+<?php if (!$isParent && !$isTeacher): ?>
 <div class="card">
   <h3>Games</h3>
   <p class="small">What <?=h($student['first_name'])?>'s "Lightning Skills", "Puzzles" and algebra links lead to. "By grade" is what their grade gives them.</p>
@@ -174,7 +223,7 @@ header_html($name);
   <p class="small">At least <?= ClassManagement::MIN_PASSWORD_CHARS ?> characters. You can see it as you type.</p>
 </div>
 
-<?php if ($ctx->admin && !$isTeacher && !$isParent): ?>
+<?php if ($ctx->admin && !$isTeacher): ?>
 <div class="card">
   <h3>Teacher</h3>
   <p class="small">Make <?=h($student['first_name'])?> a teacher of <?=h($class['name'])?>: they will be able to add students and set passwords, and will be left off the leaderboards.</p>

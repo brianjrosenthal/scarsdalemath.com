@@ -84,6 +84,40 @@ function setupConfirmButtons() {
   });
 }
 
+// Dialogs: a button with data-open-dialog="id" opens that <dialog>; one with data-close-dialog inside it shuts it.
+function setupDialogs() {
+  document.querySelectorAll('[data-open-dialog]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var dialog = document.getElementById(button.getAttribute('data-open-dialog'));
+      if (dialog && dialog.showModal) { dialog.showModal(); }
+    });
+  });
+  document.querySelectorAll('dialog [data-close-dialog]').forEach(function (button) {
+    button.addEventListener('click', function () { button.closest('dialog').close(); });
+  });
+}
+
+// Ajax forms (opt in with data-ajax-form): posted without leaving the page to an endpoint that answers
+// {"ok": true} or {"ok": false, "error": "..."}. Done, the page is drawn again; refused, the reason is shown
+// in the form's [data-ajax-error], or in an alert when it has none.
+function setupAjaxForms() {
+  document.querySelectorAll('form[data-ajax-form]').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var box = form.querySelector('[data-ajax-error]');
+      var say = function (message) {
+        if (box) { box.textContent = message; box.hidden = false; } else { alert(message); }
+      };
+      fetch(form.getAttribute('action'), { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (answer) {
+          if (answer && answer.ok) { window.location.reload(); } else { say((answer && answer.error) || 'That did not work. Try again.'); }
+        })
+        .catch(function () { say('That did not work. Check your connection and try again.'); });
+    });
+  });
+}
+
 // Copy buttons (opt in with data-copy-from="id of an input")
 function setupCopyButtons() {
   document.querySelectorAll('[data-copy-from]').forEach(function (button) {
@@ -111,6 +145,8 @@ document.addEventListener('DOMContentLoaded', function () {
   setupPopupMenus();
   setupAutoSubmit();
   setupConfirmButtons();
+  setupDialogs();
+  setupAjaxForms();
 
   // Focus first input on auth pages
   if (document.body.classList.contains('auth')) {

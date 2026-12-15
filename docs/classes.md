@@ -20,6 +20,39 @@ everywhere:
 Everyone else is a student of their home class. Someone taken off the last
 class they taught is a student of their home class again.
 
+## Parents
+
+A parent is an account whose grade is "Parent" (14, `UserManagement::PARENT_GRADE`).
+Like an account whose grade is "Teacher" it is on no leaderboard, is not counted
+as a student and may open every section and level, but it has no power over a
+class: it cannot add anyone or set a password.
+
+- A teacher of a class adds a parent the way they add a student ("Who is it?" on
+  `/manage/class.php`), then opens the parent's page (`/manage/student_edit.php`)
+  and uses "Add a child" (a dialog with the class's students; "Remove" asks first;
+  both post to `manage/parent_child_ajax.php`, `ClassManagement::addChild()` /
+  `removeChild()`, table `parent_children`, migration 012). A
+  child of a class the teacher does not teach is neither theirs to link nor to unlink.
+- A parent's header has "My Children" (`/manage/children.php`): everything each
+  child has done, with times, a tab per child, the child who played most
+  recently first (`LightningUI::workHtml()`, `LightningManagement::lastRoundAt()`).
+- A teacher sees the same about any student of the class from "History" on the
+  roster (`/manage/student_history.php`). Who may see whose work is
+  `ClassManagement::canSeeWorkOf()`: yourself, an admin, a teacher of your class, your parent.
+- An admin turns a teacher into a parent on the teacher's page (the names under
+  "Teachers" are links for an admin): `ClassManagement::makeParent()` takes them
+  off every class they teach and sets their grade to "Parent". Making a parent a
+  teacher again sets it back to "Teacher".
+
+## What a student is given
+
+On a student's page a teacher chooses "Default lightning", "Default puzzles" and
+"Default algebra": which lightning game, which Puzzle Game set and which algebra
+course the student's header and front page lead to, in place of what their grade
+gives them (`users.lightning_course`, `puzzle_curriculum`, `algebra_course`,
+migration 012; `UserManagement::setDefaults()`). The puzzle set chosen comes
+first and the grade's own sets stay open.
+
 ## Who can do what
 
 | | Admin | Teacher of the class | Student |

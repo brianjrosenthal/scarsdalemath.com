@@ -1,0 +1,216 @@
+<?php
+declare(strict_types=1);
+
+use PHPUnit\Framework\TestCase;
+
+/** Parents and their children, and the games a teacher gives a student in place of their grade's. */
+final class ParentsTest extends TestCase
+{
+    private UserContext $admin;
+    private UserContext $teacher;
+    private int $class;
+    private int $other;
+
+    protected function setUp(): void
+    {
+        test_reset_all();
+        $_SESSION = [];
+        $this->admin = test_seed_admin();
+        $this->teacher = test_seed_user('teacher@example.com', 'Tess');
+        $this->class = ClassManagement::create($this->admin, 'Scarsdale Math', 'SCARSDALE');
+        $this->other = ClassManagement::create($this->admin, 'Harbor School');
+        ClassManagement::move($this->admin, $this->teacher->id, $this->class, true);
+    }
+
+    protected function tearDown(): void
+    {
+        UserContext::set($this->admin);
+    }
+
+    private function add(string $first, array $more = [], ?int $classId = null, ?UserContext $by = null): int
+    {
+        return UserManagement::createInClass($by ?? $this->teacher, $classId ?? $this->class, ['first_name' => $first, 'last_name' => 'Test', 'password' => 'abcd', 'grade' => 4] + $more);
+    }
+
+    public function testATeacherAddsAParentWhoIsNoStudentAndHasNoPowerOverTheClass(): void
+    {
+        $mika = $this->add('Mika');
+        $pat = $this->add('Pat', ['is_parent' => true]);
+        $patRow = UserManagement::findById($pat);
+        $this->assertTrue(UserManagement::isParent($patRow));
+        $this->assertSame('Parent', UserManagement::gradeLabel(UserManagement::gradeOf($patRow)));
+        $this->assertTrue(UserManagement::isTeacherGrade($patRow), 'every section is open to a parent, as to a teacher');
+        $this->assertFalse(UserManagement::isParent(UserManagement::findById($mika)));
+        $this->assertSame(1, ClassManagement::studentCount($this->class), 'a parent is not a student');
+        $this->assertFalse(ClassManagement::isTeacher($pat));
+        $this->assertFalse(ClassManagement::canManage(new UserContext($pat, false), $this->class));
+        $byId = array_column(ClassManagement::membersOf($this->class), null, 'id');
+        $this->assertTrue($byId[$pat]['is_parent']);
+        $this->assertFalse($byId[$mika]['is_parent']);
+        $this->assertContains($pat, array_column(UserManagement::listForLogin($this->class), 'id'), 'a parent signs in with the class');
+
+        // A parent cannot add anyone.
+        try {
+            $this->add('Sneaky', [], null, new UserContext($pat, false));
+            $this->fail('a parent who is not a teacher adds nobody');
+        } catch (RuntimeException $e) {
+        }
+        try {
+            $this->add('Sneaky', ['is_parent' => true], null, new UserContext($pat, false));
+            $this->fail('nor another parent');
+        } catch (RuntimeException $e) {
+        }
+    }
+
+    public function testAParentIsOnNoLeaderboard(): void
+    {
+        $mika = $this->add('Mika');
+        $pat = $this->add('Pat', ['is_parent' => true]);
+        $st = pdo()->query('SELECT id FROM users WHERE 1 = 1' . ClassManagement::scopeSql('id', $mika));
+        $ids = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+        $this->assertContains($mika, $ids);
+        $this->assertNotContains($pat, $ids);
+        $this->assertNotContains($this->teacher->id, $ids);
+    }
+
+    public function testATeacherSaysWhoseChildrenAreWhoseAndTheParentSeesTheirWork(): void
+    {
+        $mika = $this->add('Mika');
+        $noor = $this->add('Noor');
+        $omar = $this->add('Omar');
+        $pat = $this->add('Pat', ['is_parent' => true]);
+        $patCtx = new UserContext($pat, false);
+        $this->assertSame([], ClassManagement::childrenOf($pat));
+        $this->assertFalse(ClassManagement::canSeeWorkOf($patCtx, $mika));
+
+        ClassManagement::setChildren($this->teacher, $pat, [$noor, $mika, $mika]);
+        $this->assertSame(['Mika', 'Noor'], array_column(ClassManagement::childrenOf($pat), 'first_name'));
+        $this->assertSame(['Pat'], array_column(ClassManagement::parentsOf($mika), 'first_name'));
+        $this->assertTrue(ClassManagement::canSeeWorkOf($patCtx, $mika));
+        $this->assertFalse(ClassManagement::canSeeWorkOf($patCtx, $omar), 'only their own children');
+        $this->assertTrue(ClassManagement::canSeeWorkOf($this->teacher, $omar), 'a teacher sees the whole class');
+        $this->assertTrue(ClassManagement::canSeeWorkOf(new UserContext($omar, false), $omar));
+        $this->assertFalse(ClassManagement::canSeeWorkOf(new UserContext($omar, false), $mika));
+
+        // The list is the whole list: leaving a child out unlinks them.
+        ClassManagement::setChildren($this->teacher, $pat, [$omar]);
+        $this->assertSame(['Omar'], array_column(ClassManagement::childrenOf($pat), 'first_name'));
+
+        // One at a time, as the parent's page does it.
+        ClassManagement::addChild($this->teacher, $pat, $mika);
+        ClassManagement::addChild($this->teacher, $pat, $mika);
+        $this->assertSame(['Mika', 'Omar'], array_column(ClassManagement::childrenOf($pat), 'first_name'));
+        ClassManagement::removeChild($this->teacher, $pat, $mika);
+        $this->assertSame(['Omar'], array_column(ClassManagement::childrenOf($pat), 'first_name'));
+        try {
+            ClassManagement::removeChild($patCtx, $pat, $omar);
+            $this->fail('a parent does not unlink a child either');
+        } catch (RuntimeException $e) {
+        }
+
+        // Not the parent, not a student, and only a parent's account has children.
+        foreach ([[$patCtx, $pat, [$mika]], [new UserContext($mika, false), $pat, [$mika]]] as [$ctx, $parent, $children]) {
+            try {
+                ClassManagement::setChildren($ctx, $parent, $children);
+                $this->fail('only a teacher of the class links children');
+            } catch (RuntimeException $e) {
+            }
+        }
+        foreach ([[$mika, [$noor]], [$pat, [$pat]] , [$pat, [$this->teacher->id]]] as [$parent, $children]) {
+            try {
+                ClassManagement::setChildren($this->teacher, $parent, $children);
+                if ($children !== [$pat]) {
+                    $this->fail('refused');
+                }
+            } catch (InvalidArgumentException $e) {
+            }
+        }
+
+        // A child of another class is not this teacher's to link, and one linked by an admin is not theirs to unlink.
+        $far = $this->add('Zed', [], $this->other, $this->admin);
+        try {
+            ClassManagement::setChildren($this->teacher, $pat, [$far]);
+            $this->fail('a student of a class they do not teach');
+        } catch (InvalidArgumentException $e) {
+        }
+        ClassManagement::setChildren($this->admin, $pat, [$far, $omar]);
+        ClassManagement::setChildren($this->teacher, $pat, [$mika]);
+        $this->assertSame(['Mika', 'Zed'], array_column(ClassManagement::childrenOf($pat), 'first_name'));
+    }
+
+    public function testAnAdminMakesATeacherAParentInstead(): void
+    {
+        $mika = $this->add('Mika');
+        ClassManagement::addTeacher($this->admin, $this->other, $this->teacher->id);
+        try {
+            ClassManagement::makeParent($this->teacher, $this->teacher->id);
+            $this->fail('admins only');
+        } catch (RuntimeException $e) {
+        }
+        ClassManagement::makeParent($this->admin, $this->teacher->id);
+        $this->assertSame([], ClassManagement::classesTaughtBy($this->teacher->id), 'off every class they taught');
+        $this->assertTrue(UserManagement::isParent(UserManagement::findById($this->teacher->id)));
+        $this->assertSame($this->class, ClassManagement::classIdOf($this->teacher->id), 'still in their class');
+        $this->assertSame(1, ClassManagement::studentCount($this->class), 'and not a student of it');
+        $this->assertFalse(ClassManagement::canManage($this->teacher, $this->class));
+        ClassManagement::setChildren($this->admin, $this->teacher->id, [$mika]);
+        $this->assertSame(['Mika'], array_column(ClassManagement::childrenOf($this->teacher->id), 'first_name'));
+
+        // And back: a parent made a teacher is called a teacher again.
+        ClassManagement::addTeacher($this->admin, $this->class, $this->teacher->id);
+        $this->assertFalse(UserManagement::isParent(UserManagement::findById($this->teacher->id)));
+        $this->assertTrue(UserManagement::isTeacherGrade(UserManagement::findById($this->teacher->id)));
+    }
+
+    public function testATeacherGivesAStudentGamesInPlaceOfTheirGrades(): void
+    {
+        $mika = $this->add('Mika', ['grade' => 4]);
+        $row = UserManagement::findById($mika);
+        $this->assertSame(['lightning' => '', 'puzzles' => '', 'algebra' => ''], UserManagement::defaultsOf($row));
+        $this->assertNull(SiteUI::lightningCourseFor($row));
+        $this->assertSame('algebra', SiteUI::algebraCourseFor($row));
+        $this->assertSame('g4', PuzzleGameManagement::curriculaFor($row)[0]);
+
+        UserManagement::setDefaults($this->teacher, $mika, 'lightning3', 'amc', 'algebra2');
+        $row = UserManagement::findById($mika);
+        $this->assertSame('lightning3', SiteUI::lightningCourseFor($row));
+        $this->assertSame('algebra2', SiteUI::algebraCourseFor($row));
+        $this->assertSame('amc', PuzzleGameManagement::curriculaFor($row)[0]);
+        $this->assertContains('g4', PuzzleGameManagement::curriculaFor($row), 'their grade\'s puzzles stay open to them');
+
+        UserManagement::setDefaults($this->teacher, $mika, 'lightning', '', 'none');
+        $row = UserManagement::findById($mika);
+        pdo()->prepare('UPDATE users SET grade = 1 WHERE id = ?')->execute([$mika]);
+        $row = UserManagement::findById($mika);
+        $this->assertNull(SiteUI::lightningCourseFor($row), 'the 4th to 6th grade game, though a first grader');
+        $this->assertNull(SiteUI::algebraCourseFor($row));
+        $this->assertSame('g1', PuzzleGameManagement::curriculaFor($row)[0]);
+
+        foreach ([['nonsense', '', ''], ['', 'nonsense', ''], ['', '', 'nonsense']] as $bad) {
+            try {
+                UserManagement::setDefaults($this->teacher, $mika, ...$bad);
+                $this->fail('refused');
+            } catch (InvalidArgumentException $e) {
+            }
+        }
+        try {
+            UserManagement::setDefaults(new UserContext($mika, false), $mika, '', '', '');
+            $this->fail('a student does not choose');
+        } catch (RuntimeException $e) {
+        }
+    }
+
+    public function testTheWorkPageListsWhatAChildHasDone(): void
+    {
+        $mika = $this->add('Mika');
+        $row = UserManagement::findById($mika);
+        $this->assertStringContainsString('has not finished a round yet', LightningUI::workHtml($row));
+        $this->assertNull(LightningManagement::lastRoundAt($mika));
+        pdo()->prepare("INSERT INTO lightning_rounds (user_id, skills, skill_count, is_all, time_ms, wrong_count, created_at) VALUES (?, 'pz_sequences', 1, 0, 61000, 1, '2026-12-01 10:00:00'), (?, 'alg_plug_in', 1, 0, 42000, 0, '2026-12-02 11:00:00')")->execute([$mika, $mika]);
+        $this->assertSame('2026-12-02 11:00:00', LightningManagement::lastRoundAt($mika));
+        $html = LightningUI::workHtml($row);
+        $this->assertStringContainsString('2 rounds finished, 1 with no wrong answers', $html);
+        $this->assertStringContainsString('Arithmetic sequences', $html);
+        $this->assertStringContainsString('Last played Dec 2, 2026', $html);
+    }
+}

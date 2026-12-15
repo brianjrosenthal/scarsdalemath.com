@@ -2,7 +2,7 @@
 // Evaluates the forms on manage/class.php and manage/student_edit.php: add someone to the class, save a
 // student's name and grade, or give a student a new password (the class's
 // teachers and admins; UserManagement checks each one), say which games a student
-// is given, or who a parent's children are; and, for admins only,
+// is given; and, for admins only, make a teacher a parent,
 // add or remove a teacher of the class, or move an account into the class
 // (ClassManagement checks those).
 require_once __DIR__ . '/../partials.php';
@@ -54,10 +54,6 @@ try {
             UserManagement::setDefaults($ctx, $userId, (string)($_POST['lightning'] ?? ''), (string)($_POST['puzzles'] ?? ''), (string)($_POST['algebra'] ?? ''));
             $msg = 'Saved.';
             break;
-        case 'children':
-            ClassManagement::setChildren($ctx, $userId, array_map('intval', (array)($_POST['children'] ?? [])));
-            $msg = 'Saved.';
-            break;
         case 'teacher':
             if (!empty($_POST['is_teacher'])) {
                 ClassManagement::addTeacher($ctx, $classId, $userId);
@@ -66,6 +62,11 @@ try {
             }
             $person = UserManagement::findById($userId);
             $msg = ($person['first_name'] ?? 'They') . (!empty($_POST['is_teacher']) ? ' is now a teacher of this class.' : ' no longer teaches this class.');
+            break;
+        case 'make_parent':
+            ClassManagement::makeParent($ctx, $userId);
+            $person = UserManagement::findById($userId);
+            $msg = ($person['first_name'] ?? 'They') . ' is now a parent. Choose their children below.';
             break;
         case 'move':
             ClassManagement::move($ctx, $userId, $classId, !empty($_POST['is_teacher']));

@@ -253,7 +253,7 @@ final class FirstGradeTest extends TestCase
         $this->assertStringContainsString('<span>0 of 43 levels done</span>', $html);
         $this->assertStringContainsString('<span>0 of 69 levels done</span>', $html);
         $this->assertStringContainsString('<li><b>0</b> lightning rounds finished</li>', $html);
-        $this->assertStringContainsString('href="/dean/my_puzzles/">My puzzles</a>', $html);
+        $this->assertStringNotContainsString('My puzzles', $html, 'there are no puzzle sites any more');
 
         LightningManagement::recordRound($this->dean, LightningSkills::gameLevels()[0], 30000, 0);
         LightningManagement::recordRound($this->dean, LightningSkills::gameLevels()[0], 31000, 1);

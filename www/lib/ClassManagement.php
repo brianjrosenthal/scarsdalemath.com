@@ -382,6 +382,20 @@ final class ClassManagement {
         self::log($ctx, 'class.set_children', ['parent_id' => $parentId, 'child_ids' => $childIds]);
     }
 
+    /** Link one more student to a parent (see setChildren() for who may). */
+    public static function addChild(?UserContext $ctx, int $parentId, int $childId): void {
+        self::setChildren($ctx, $parentId, [...array_map(static fn(array $c): int => (int)$c['id'], self::childrenOf($parentId)), $childId]);
+    }
+
+    /** Unlink one child from a parent: an admin, or a teacher of the parent's class who may also manage the child. */
+    public static function removeChild(?UserContext $ctx, int $parentId, int $childId): void {
+        if (!self::canManageStudent($ctx, $parentId) || !self::canManageStudent($ctx, $childId)) {
+            throw new RuntimeException('Only a teacher of the class can say whose children are whose.');
+        }
+        self::setChildren($ctx, $parentId, array_values(array_filter(
+            array_map(static fn(array $c): int => (int)$c['id'], self::childrenOf($parentId)), static fn(int $id): bool => $id !== $childId)));
+    }
+
     // ---- a class's own address ---------------------------------------------------
 
     /** True when classes have addresses of their own: on unless config.local.php says define('CLASS_DOMAINS', false). */
@@ -608,6 +622,11 @@ final class ClassManagement {
             throw new InvalidArgumentException('That class is not there.');
         }
         self::writeTeacher($classId, $userId);
+        // A parent who becomes a teacher is called a teacher from then on.
+        require_once __DIR__ . '/UserManagement.php';
+        if (UserManagement::isParent(UserManagement::findById($userId))) {
+            UserManagement::setGrade($ctx, $userId, UserManagement::TEACHER_GRADE);
+        }
         self::log($ctx, 'class.add_teacher', ['user_id' => $userId, 'class_id' => $classId]);
     }
 
@@ -634,6 +653,24 @@ final class ClassManagement {
             $st->execute([$classId, $userId]);
         }
         self::log($ctx, 'class.remove_teacher', ['user_id' => $userId, 'class_id' => $classId]);
+    }
+
+    /**
+     * Make a teacher a parent instead: they are taken off the teachers of every class they teach, and their
+     * grade becomes "Parent" (so they stay off the leaderboards and are still no student). Their children are
+     * then chosen on their page. Admins only.
+     */
+    public static function makeParent(?UserContext $ctx, int $userId): void {
+        self::assertAdmin($ctx);
+        require_once __DIR__ . '/UserManagement.php';
+        if (self::hasTeachersTable()) {
+            $st = self::pdo()->prepare('DELETE FROM class_teachers WHERE user_id = ?');
+        } else {
+            $st = self::pdo()->prepare('UPDATE class_members SET is_teacher = 0 WHERE user_id = ?');
+        }
+        $st->execute([$userId]);
+        UserManagement::setGrade($ctx, $userId, UserManagement::PARENT_GRADE);
+        self::log($ctx, 'class.make_parent', ['user_id' => $userId]);
     }
 
     /** Record that a person teaches a class. No permission check: the callers have made theirs. */

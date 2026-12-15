@@ -363,3 +363,10 @@ body.manage .notice { background: var(--soft); border: 1px solid var(--line); co
 .pick-list a.pick-name:hover { color: var(--accent); }
 .check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .3rem 1rem; }
 .check-list label { flex-direction: row; align-items: center; gap: .5rem; font-weight: 400; }
+
+/* A dialog over the page (main.js "Dialogs"): "Add a child". */
+dialog.modal { border: 2px solid var(--ink); border-radius: var(--radius-card); background: var(--paper); color: var(--ink); padding: 1.3rem 1.5rem; width: min(26rem, calc(100vw - 2rem)); }
+dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
+dialog.modal h3 { margin: 0; }
+dialog.modal select { width: 100%; }
+.error[hidden] { display: none; }
