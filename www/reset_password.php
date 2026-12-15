@@ -12,11 +12,7 @@ function h($s) {
     return htmlspecialchars($s ?? '', ENT_QUOTES, 'UTF-8');
 }
 
-// If already logged in, redirect to home
-if (current_user()) {
-    header('Location: /manage/');
-    exit;
-}
+// Someone signed in may be here too: this is also the link of "Create a stronger password" (profile/strong_password.php).
 
 $token = $_GET['token'] ?? '';
 
@@ -52,11 +48,12 @@ if ($token) {
       <form method="post" action="/reset_password_eval.php" class="stack">
         <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
         <input type="hidden" name="token" value="<?=h($token)?>">
+        <p class="small">At least <?= UserManagement::STRONG_MIN_CHARS ?> characters, with a letter and a number.</p>
         <label>New Password
-          <input type="password" name="password" required minlength="8">
+          <input type="password" name="password" required minlength="<?= UserManagement::STRONG_MIN_CHARS ?>" autocomplete="new-password">
         </label>
         <label>Confirm New Password
-          <input type="password" name="confirm_password" required minlength="8">
+          <input type="password" name="confirm_password" required minlength="<?= UserManagement::STRONG_MIN_CHARS ?>" autocomplete="new-password">
         </label>
         <div class="actions">
           <button type="submit" class="button primary">Reset Password</button>

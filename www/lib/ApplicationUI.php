@@ -115,6 +115,14 @@ class ApplicationUI {
             }
         }
         echo '</header><main class="site-main">';
+        // Someone who cannot send these pages' forms yet is told so before they fill one in.
+        if ($u && (strpos($script, '/manage/') === 0 || strpos($script, '/admin/') === 0)) {
+            require_once __DIR__ . '/UserManagement.php';
+            if (!UserManagement::hasStrongPassword($u)) {
+                echo '<p class="notice">You can look around, but before you can change anything here you need a stronger password. '
+                   . '<a href="/profile/strong_password.php"><b>Create a stronger password</b></a></p>';
+            }
+        }
     }
 
     public static function footerHtml(): void {

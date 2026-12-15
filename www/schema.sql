@@ -16,6 +16,7 @@ CREATE TABLE users (
   last_name VARCHAR(100) NOT NULL,
   email VARCHAR(255) DEFAULT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL DEFAULT '',
+  strong_password_at DATETIME DEFAULT NULL COMMENT 'When a strong password was last set through an emailed link; NULL = not yet',
   is_admin TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'App administrator',
   email_verify_token VARCHAR(64) DEFAULT NULL,
   email_verified_at DATETIME DEFAULT NULL,
@@ -102,7 +103,8 @@ INSERT IGNORE INTO schema_migrations (filename) VALUES
   ('009_class_teachers.sql'),
   ('010_class_curriculum.sql'),
   ('011_team_contests.sql'),
-  ('012_parents_and_defaults.sql');
+  ('012_parents_and_defaults.sql'),
+  ('013_strong_password.sql');
 
 -- ===== Sites =====
 -- One public puzzle site per user: its branding and About page, the slug that

@@ -279,6 +279,8 @@ class UserManagement {
         // A password set by a teacher also makes the account usable if it was waiting on an email.
         $st = self::pdo()->prepare('UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, NOW()), email_verify_token = NULL WHERE id = ?');
         $st->execute([password_hash($newPassword, PASSWORD_DEFAULT), $id]);
+        // A password someone else chose is not the account's own strong one.
+        self::markStrongPassword($id, false);
         self::logAs($ctx, 'user.set_student_password', $id, []);
     }
 
@@ -354,6 +356,72 @@ class UserManagement {
     }
 
     // Set password reset token
+    // ---- strong passwords ---------------------------------------------------------
+
+    /** The fewest characters of a strong password. */
+    public const STRONG_MIN_CHARS = 10;
+
+    /** What is wrong with a password that is not strong enough, in words for the person, or null when it is strong: at least STRONG_MIN_CHARS characters, with a letter and a digit. */
+    public static function strongPasswordProblem(string $password): ?string {
+        if (mb_strlen($password) < self::STRONG_MIN_CHARS) {
+            return 'A strong password has at least ' . self::STRONG_MIN_CHARS . ' characters.';
+        }
+        if (!preg_match('/\p{L}/u', $password) || !preg_match('/\d/', $password)) {
+            return 'A strong password has at least one letter and at least one number.';
+        }
+        if (strlen($password) > 200) {
+            return 'That password is too long.';
+        }
+        return null;
+    }
+
+    /**
+     * Whether an account may send forms on the class, parent and admin pages: it has set a strong password
+     * through a link sent to its email address (users.strong_password_at). True for everyone before
+     * migration 013, when nothing is asked.
+     */
+    public static function hasStrongPassword(?array $user): bool {
+        return $user !== null && (!array_key_exists('strong_password_at', $user) || $user['strong_password_at'] !== null);
+    }
+
+    /** Record (true) or forget (false) that an account's password is a strong one set from an emailed link. Nothing before migration 013. */
+    private static function markStrongPassword(int $id, bool $strong): void {
+        try {
+            $st = self::pdo()->prepare('UPDATE users SET strong_password_at = ' . ($strong ? 'NOW()' : 'NULL') . ' WHERE id = ?');
+            $st->execute([$id]);
+        } catch (\PDOException $e) {
+            // the column is not there yet
+        }
+    }
+
+    /**
+     * "Create a stronger password": email the signed-in person a link to set one (the password-reset link,
+     * which only takes a strong password). An account with no email address yet gives one here, $email, and
+     * it becomes the account's; one that has an address is sent to that, whatever $email says.
+     * @return string the address the link went to
+     */
+    public static function sendStrongPasswordLink(UserContext $ctx, string $email = ''): string {
+        $user = self::findById($ctx->id);
+        if (!$user) {
+            throw new RuntimeException('Login required');
+        }
+        $address = self::normEmail((string)($user['email'] ?? ''));
+        if ($address === null) {
+            $address = self::cleanEmail($email, $ctx->id);
+            if ($address === null) {
+                throw new InvalidArgumentException('Type your email address: the link is sent there.');
+            }
+            $st = self::pdo()->prepare('UPDATE users SET email = ? WHERE id = ?');
+            $st->execute([$address, $ctx->id]);
+            self::logAs($ctx, 'user.set_own_email', $ctx->id, []);
+        }
+        if (self::setPasswordResetToken($address) === null) {
+            throw new RuntimeException('The link could not be sent. Please try again.');
+        }
+        self::logAs($ctx, 'user.strong_password_link', $ctx->id, []);
+        return $address;
+    }
+
     public static function setPasswordResetToken(string $email): ?string {
         $email = self::normEmail($email);
         if (!$email) return null;
@@ -420,6 +488,12 @@ class UserManagement {
         $user = self::getUserByResetToken($token);
         if (!$user) return false;
 
+        // A password set from an emailed link is always a strong one: this is how an account gets one.
+        $problem = self::strongPasswordProblem($newPassword);
+        if ($problem !== null) {
+            throw new InvalidArgumentException($problem);
+        }
+
         // Completing a reset proves control of the email address, so also mark
         // it verified.
         $hash = password_hash($newPassword, PASSWORD_DEFAULT);
@@ -430,6 +504,7 @@ class UserManagement {
         $ok = $st->execute([$hash, (int)$user['id']]);
 
         if ($ok) {
+            self::markStrongPassword((int)$user['id'], true);
             self::log('user.password_reset', (int)$user['id']);
         }
 
@@ -704,6 +779,10 @@ class UserManagement {
         $ok = $st->execute([$hash, $id]);
 
         if ($ok) {
+            // Changed to a weaker one, the account has to make a strong one again before it changes anything.
+            if (self::strongPasswordProblem($newPassword) !== null) {
+                self::markStrongPassword($id, false);
+            }
             self::log('user.change_password', $id);
         }
 

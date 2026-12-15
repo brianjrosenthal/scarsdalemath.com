@@ -11,6 +11,11 @@ require_once __DIR__ . '/lib/EmailLog.php';
 function send_email_with_error(string $toEmail, string $subject, string $html, string $toName = '', string &$errorMessage = ''): bool {
   if ($toName === '') $toName = $toEmail;
 
+  // The unit tests set this (unit-tests/tests/bootstrap.php): nothing is sent, and the email counts as sent.
+  if (defined('EMAIL_DISABLED') && EMAIL_DISABLED) {
+    return true;
+  }
+
   if (!defined('SMTP_HOST') || !defined('SMTP_PORT') || !defined('SMTP_USER') || !defined('SMTP_PASS')) {
     $errorMessage = 'SMTP configuration missing (SMTP_HOST, SMTP_PORT, SMTP_USER, or SMTP_PASS not defined)';
     return false;

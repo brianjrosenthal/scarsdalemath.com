@@ -5,6 +5,8 @@ declare(strict_types=1);
 // test database (recreated from schema.sql on every run) so tests never touch
 // the real database.
 
+// No test sends a real email (mailer.php).
+define('EMAIL_DISABLED', true);
 require_once __DIR__ . '/../../www/config.php';
 require_once __DIR__ . '/../../www/lib/UserManagement.php';
 require_once __DIR__ . '/../../www/lib/ActivityLog.php';

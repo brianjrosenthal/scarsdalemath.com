@@ -30,8 +30,8 @@ if ($token === '' || !UserManagement::getUserByResetToken($token)) {
 if ($password === '') {
     redirect_back_with_error('Password is required.', $token);
 }
-if (strlen($password) < 8) {
-    redirect_back_with_error('Password must be at least 8 characters long.', $token);
+if (UserManagement::strongPasswordProblem($password) !== null) {
+    redirect_back_with_error((string)UserManagement::strongPasswordProblem($password), $token);
 }
 if ($password !== $confirmPassword) {
     redirect_back_with_error('Passwords do not match.', $token);
@@ -41,7 +41,8 @@ try {
     if (!UserManagement::completePasswordReset($token, $password)) {
         redirect_back_with_error('Failed to reset password. Please try again.', $token);
     }
-    header('Location: /login.php?reset=1');
+    // Signed in already (they came from "Create a stronger password"): back to their pages. Otherwise to sign in.
+    header('Location: ' . (current_user() ? '/profile/strong_password.php' : '/login.php?reset=1'));
     exit;
 } catch (Throwable $e) {
     redirect_back_with_error('Failed to reset password: ' . $e->getMessage(), $token);

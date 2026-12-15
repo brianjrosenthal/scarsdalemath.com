@@ -89,6 +89,48 @@ final class ParentsTest extends TestCase
         $this->assertNull(UserManagement::findById($pat)['email']);
     }
 
+    public function testNobodyChangesThingsUntilTheyHaveSetAStrongPasswordFromAnEmailedLink(): void
+    {
+        foreach (['short1' => false, 'longenoughbutnodigit' => false, '1234567890' => false, 'icecream2026' => true] as $password => $strong) {
+            $this->assertSame($strong, UserManagement::strongPasswordProblem((string)$password) === null, (string)$password);
+        }
+        $pat = $this->add('Pat', ['is_parent' => true]);
+        $patCtx = new UserContext($pat, false);
+        $this->assertFalse(UserManagement::hasStrongPassword(UserManagement::findById($pat)), 'the password a teacher gave is not one');
+        $this->assertFalse(UserManagement::hasStrongPassword(null));
+
+        // No email address on the account: one is asked for, and becomes the account's.
+        try {
+            UserManagement::sendStrongPasswordLink($patCtx);
+            $this->fail('an address is needed');
+        } catch (InvalidArgumentException $e) {
+        }
+        $this->assertSame('pat@example.com', UserManagement::sendStrongPasswordLink($patCtx, ' Pat@Example.com '));
+        $this->assertSame('pat@example.com', UserManagement::findById($pat)['email']);
+        $this->assertSame('pat@example.com', UserManagement::sendStrongPasswordLink($patCtx, 'other@example.com'), 'an account that has an address is sent to that');
+
+        // The link takes only a strong password, and setting one is what lets the account change things.
+        $token = (string)UserManagement::setPasswordResetToken('pat@example.com');
+        try {
+            UserManagement::completePasswordReset($token, 'weak');
+            $this->fail('a weak password is refused');
+        } catch (InvalidArgumentException $e) {
+        }
+        $this->assertFalse(UserManagement::hasStrongPassword(UserManagement::findById($pat)));
+        $this->assertTrue(UserManagement::completePasswordReset($token, 'icecream2026'));
+        $this->assertTrue(UserManagement::hasStrongPassword(UserManagement::findById($pat)));
+
+        // Changed to another strong one it stays; a weaker one, or one a teacher sets, and it is gone.
+        UserManagement::changePassword($patCtx, $pat, 'sprinkles2027');
+        $this->assertTrue(UserManagement::hasStrongPassword(UserManagement::findById($pat)));
+        UserManagement::changePassword($patCtx, $pat, 'weakone');
+        $this->assertFalse(UserManagement::hasStrongPassword(UserManagement::findById($pat)));
+        $token = (string)UserManagement::setPasswordResetToken('pat@example.com');
+        UserManagement::completePasswordReset($token, 'icecream2026');
+        UserManagement::setStudentPassword($this->teacher, $pat, 'abcd');
+        $this->assertFalse(UserManagement::hasStrongPassword(UserManagement::findById($pat)));
+    }
+
     public function testAParentIsOnNoLeaderboard(): void
     {
         $mika = $this->add('Mika');
