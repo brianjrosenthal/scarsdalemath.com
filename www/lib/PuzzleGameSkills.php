@@ -9,6 +9,7 @@ require_once __DIR__ . '/SecondGradePuzzles.php';
 require_once __DIR__ . '/ThirdGradePuzzles.php';
 require_once __DIR__ . '/BcCalcPuzzles.php';
 require_once __DIR__ . '/GeometryPuzzles.php';
+require_once __DIR__ . '/HardAlgebra2Puzzles.php';
 
 /**
  * The Puzzle Game: its levels, and the puzzles made for them.
@@ -206,6 +207,7 @@ final class PuzzleGameSkills {
         'g6' => ['title' => 'Pre-AMC8 Puzzles', 'grades' => [], 'about' => 'A bridge to the contest problems: probability, angles, solid shapes, careful counting and reading charts.', 'all_open' => true],
         'bc' => ['title' => 'Ad Hoc BC Calculus Review', 'grades' => [], 'about' => 'Review sets for a BC Calculus class, a unit at a time: trig equations, polar coordinates, and the calculus of polar curves.', 'all_open' => true],
         'geo' => ['title' => 'Honors Geometry: Hardest Parts', 'grades' => [], 'about' => 'The hard parts of an honors geometry course, for placing out of it: logic and its named laws, groups and fields, axiomatic systems, circles, solids, coordinate proofs, locus and construction.', 'all_open' => true],
+        'ha2' => ['title' => 'Hard Algebra II', 'grades' => [], 'about' => 'Drill on a whole honors Algebra II and Trigonometry course, for placing out of it: inequalities and rational expressions, radicals and complex numbers, quadratics and polynomials, functions, conics, transformations, logarithms, trigonometry, probability and statistics.', 'all_open' => true],
         'amc' => ['title' => 'AMC 8–10', 'grades' => [7, 8, 9, 10, 11, 12], 'about' => 'Problems in the style of the AMC 8 and AMC 10 contests, from the first questions to the last.'],
         // Last, so that a guest, who may open them all, starts on the first of the others.
         'g1' => ['title' => 'First grade puzzles', 'grades' => [1], 'about' => 'Picture puzzles: look, count and think.',
@@ -233,7 +235,7 @@ final class PuzzleGameSkills {
      * order it is offered: a sixth grader plays the 4th–6th Grade Puzzles, then the Pre-AMC8 Puzzles (the bridge),
      * then AMC 8–10; from seventh grade the bridge is there to go back to.
      */
-    public const ALSO_FOR_GRADE = [6 => ['g6', 'amc'], 7 => ['geo', 'g6'], 8 => ['geo', 'g6'], 9 => ['geo', 'g6'], 10 => ['geo', 'g6'], 11 => ['geo', 'g6'], 12 => ['bc', 'geo', 'g6']];
+    public const ALSO_FOR_GRADE = [6 => ['g6', 'amc'], 7 => ['geo', 'ha2', 'g6'], 8 => ['geo', 'ha2', 'g6'], 9 => ['geo', 'ha2', 'g6'], 10 => ['geo', 'ha2', 'g6'], 11 => ['geo', 'ha2', 'g6'], 12 => ['bc', 'geo', 'ha2', 'g6']];
 
     /** Every curriculum a student of a grade may open, their grade's own first. @return string[] */
     public static function curriculaForGrade(int $grade): array {
@@ -262,7 +264,7 @@ final class PuzzleGameSkills {
     /** The curriculum a level belongs to, or null if it is not a level. */
     public static function curriculumOf(string $skill): ?string {
         require_once __DIR__ . '/AmcSkills.php';
-        return isset(self::SKILLS[$skill]) ? 'g4' : (AmcSkills::isSkill($skill) ? 'amc' : (FirstGradePuzzles::isSkill($skill) ? 'g1' : (SixthGradePuzzles::isSkill($skill) ? 'g6' : (SecondGradePuzzles::isSkill($skill) ? 'g2' : (ThirdGradePuzzles::isSkill($skill) ? 'g3' : (BcCalcPuzzles::isSkill($skill) ? 'bc' : (GeometryPuzzles::isSkill($skill) ? 'geo' : null)))))));
+        return isset(self::SKILLS[$skill]) ? 'g4' : (AmcSkills::isSkill($skill) ? 'amc' : (FirstGradePuzzles::isSkill($skill) ? 'g1' : (SixthGradePuzzles::isSkill($skill) ? 'g6' : (SecondGradePuzzles::isSkill($skill) ? 'g2' : (ThirdGradePuzzles::isSkill($skill) ? 'g3' : (BcCalcPuzzles::isSkill($skill) ? 'bc' : (GeometryPuzzles::isSkill($skill) ? 'geo' : (HardAlgebra2Puzzles::isSkill($skill) ? 'ha2' : null))))))));
     }
 
     /** True for a level of any curriculum. */
@@ -297,13 +299,13 @@ final class PuzzleGameSkills {
     /** What a level is: ['title', 'trick', and for 'amc' also 'stage', 'cat', 'mixed'?]. Null if it is not a level. */
     public static function info(string $skill): ?array {
         require_once __DIR__ . '/AmcSkills.php';
-        return self::SKILLS[$skill] ?? (AmcSkills::SKILLS[$skill] ?? (FirstGradePuzzles::SKILLS[$skill] ?? (SixthGradePuzzles::SKILLS[$skill] ?? (SecondGradePuzzles::SKILLS[$skill] ?? (ThirdGradePuzzles::SKILLS[$skill] ?? (BcCalcPuzzles::SKILLS[$skill] ?? (GeometryPuzzles::SKILLS[$skill] ?? null)))))));
+        return self::SKILLS[$skill] ?? (AmcSkills::SKILLS[$skill] ?? (FirstGradePuzzles::SKILLS[$skill] ?? (SixthGradePuzzles::SKILLS[$skill] ?? (SecondGradePuzzles::SKILLS[$skill] ?? (ThirdGradePuzzles::SKILLS[$skill] ?? (BcCalcPuzzles::SKILLS[$skill] ?? (GeometryPuzzles::SKILLS[$skill] ?? HardAlgebra2Puzzles::info($skill))))))));
     }
 
     /** A curriculum's levels in order: level 1 is $levels[0]. @return string[] skill keys */
     public static function levels(string $curriculum = self::DEFAULT_CURRICULUM): array {
         require_once __DIR__ . '/AmcSkills.php';
-        return $curriculum === 'amc' ? AmcSkills::levels() : ($curriculum === 'g1' ? FirstGradePuzzles::levels() : ($curriculum === 'g6' ? SixthGradePuzzles::levels() : ($curriculum === 'g2' ? SecondGradePuzzles::levels() : ($curriculum === 'g3' ? ThirdGradePuzzles::levels() : ($curriculum === 'bc' ? BcCalcPuzzles::levels() : ($curriculum === 'geo' ? GeometryPuzzles::levels() : array_keys(self::SKILLS)))))));
+        return $curriculum === 'amc' ? AmcSkills::levels() : ($curriculum === 'g1' ? FirstGradePuzzles::levels() : ($curriculum === 'g6' ? SixthGradePuzzles::levels() : ($curriculum === 'g2' ? SecondGradePuzzles::levels() : ($curriculum === 'g3' ? ThirdGradePuzzles::levels() : ($curriculum === 'bc' ? BcCalcPuzzles::levels() : ($curriculum === 'geo' ? GeometryPuzzles::levels() : ($curriculum === 'ha2' ? HardAlgebra2Puzzles::levels() : array_keys(self::SKILLS))))))));
     }
 
     /** Which level of its curriculum a skill is, from 1; 0 if it is not one. */
@@ -379,6 +381,9 @@ final class PuzzleGameSkills {
         }
         if (self::curriculumOf($skill) === 'geo') {
             return GeometryPuzzles::puzzle($skill);
+        }
+        if (self::curriculumOf($skill) === 'ha2') {
+            return HardAlgebra2Puzzles::puzzle($skill);
         }
         $puzzle = self::{'gen_' . substr($skill, strlen(self::PREFIX))}();
         $puzzle['skill'] = $skill;

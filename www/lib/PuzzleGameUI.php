@@ -101,17 +101,17 @@ final class PuzzleGameUI {
     /** Whether a level has a page that teaches it: the AMC 8–10 levels and the BC Calculus review's do. */
     private static function hasLesson(string $skill): bool {
         return AmcLessons::hasLesson($skill) || (BcCalcPuzzles::isSkill($skill) && isset(BcCalcPuzzles::LESSONS[$skill]))
-            || (GeometryPuzzles::isSkill($skill) && isset(GeometryLessons::LESSONS[$skill]));
+            || (GeometryPuzzles::isSkill($skill) && isset(GeometryLessons::LESSONS[$skill])) || HardAlgebra2Puzzles::hasLesson($skill);
     }
 
     private static function examplesFor(string $skill): array {
-        return BcCalcPuzzles::isSkill($skill) ? BcCalcPuzzles::examplesFor($skill) : (GeometryPuzzles::isSkill($skill) ? GeometryPuzzles::examplesFor($skill) : AmcLessons::examplesFor($skill));
+        return BcCalcPuzzles::isSkill($skill) ? BcCalcPuzzles::examplesFor($skill) : (GeometryPuzzles::isSkill($skill) ? GeometryPuzzles::examplesFor($skill) : (HardAlgebra2Puzzles::isSkill($skill) ? HardAlgebra2Puzzles::examplesFor($skill) : AmcLessons::examplesFor($skill)));
     }
 
     /** "Unit 2: Polar coordinates" for a level of a curriculum whose levels are in units (the BC Calculus review); '' otherwise. */
     private static function unitHeading(string $skill): string {
         $unit = PuzzleGameSkills::info($skill)['unit'] ?? null;
-        $units = BcCalcPuzzles::isSkill($skill) ? BcCalcPuzzles::UNITS : (GeometryPuzzles::isSkill($skill) ? GeometryPuzzles::UNITS : null);
+        $units = BcCalcPuzzles::isSkill($skill) ? BcCalcPuzzles::UNITS : (GeometryPuzzles::isSkill($skill) ? GeometryPuzzles::UNITS : (HardAlgebra2Puzzles::isSkill($skill) ? HardAlgebra2Puzzles::UNITS : null));
         return $unit === null || $units === null ? '' : 'Unit ' . ((int)array_search($unit, array_keys($units), true) + 1) . ': ' . self::h($units[$unit]);
     }
 

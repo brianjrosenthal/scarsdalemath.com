@@ -58,8 +58,9 @@ final class AlgebraUI {
 
     /**
      * A line under a course's levels that leads to the other course, and under
-     * the algebra courses one more to Honors Geometry (a set of the Puzzle
-     * Game), for whoever may open it: 7th grade and up, teachers, admins and guests.
+     * the algebra courses one more each to Hard Algebra II and Honors Geometry
+     * (sets of the Puzzle Game), for whoever may open them: 7th grade and up,
+     * teachers, admins and guests.
      */
     private static function otherCourseHtml(string $basePath, string $course, int $userId = 0): string {
         if ($course === 'lightning1') {
@@ -77,6 +78,9 @@ final class AlgebraUI {
         $geometryHtml = in_array('geo', $geometry, true)
             ? '<p class="small">Geometry next? <a href="' . self::h(SiteResolver::puzzleGameUrl($basePath, 0, 'geo')) . '">Go to ' . self::h(PuzzleGameSkills::CURRICULA['geo']['title']) . '</a>.</p>'
             : '';
+        if (in_array('ha2', $geometry, true)) {
+            $geometryHtml = '<p class="small">Placing out of Algebra II? <a href="' . self::h(SiteResolver::puzzleGameUrl($basePath, 0, 'ha2')) . '">Go to ' . self::h(PuzzleGameSkills::CURRICULA['ha2']['title']) . '</a>.</p>' . $geometryHtml;
+        }
         return ($course === 'algebra2'
             ? '<p class="small">Want the basics first, from your first x to the quadratic formula? <a href="' . self::h(SiteResolver::algebraUrl($basePath)) . '">Go to Algebra</a>.</p>'
             : '<p class="small">Ready for more? <a href="' . self::h(SiteResolver::algebraUrl($basePath, 0, 'algebra2')) . '">Go on to Algebra II</a>.</p>') . $geometryHtml;
