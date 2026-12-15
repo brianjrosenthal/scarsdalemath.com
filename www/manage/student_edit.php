@@ -75,8 +75,8 @@ header_html($name);
         <input type="text" name="last_name" value="<?=h($student['last_name'])?>" maxlength="100" required>
       </label>
       <?php if ($isParent || $isTeacher || $teacherAccount): ?>
-      <label>Email <span class="hint">optional</span>
-        <input type="email" name="email" value="<?=h((string)($student['email'] ?? ''))?>" maxlength="255" autocomplete="off">
+      <label>Email
+        <input type="email" name="email" value="<?=h((string)($student['email'] ?? ''))?>" maxlength="255" autocomplete="off" placeholder="optional">
       </label>
       <?php endif; ?>
       <?php if ($isParent || $isTeacher): ?>
