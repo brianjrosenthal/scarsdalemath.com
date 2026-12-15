@@ -40,7 +40,9 @@ final class PuzzleGameTest extends TestCase
     public function testThereIsALevelForEveryFourthGradeTopic(): void
     {
         $topics = array_keys(PuzzleGenerationManagement::TOPICS);
-        $levels = array_map(static fn(string $key): string => substr($key, strlen(PuzzleGameSkills::PREFIX)), PuzzleGameSkills::levels());
+        $levels = array_map(static fn(string $key): string => substr($key, strlen(PuzzleGameSkills::PREFIX)), array_values(array_filter(PuzzleGameSkills::levels(), static fn(string $key): bool => !MixedSkillsPuzzles::isSkill($key))));
+        $this->assertCount(43, PuzzleGameSkills::levels(), 'and then the twenty multi-skill levels');
+        $this->assertSame(array_keys(MixedSkillsPuzzles::SKILLS), array_slice(PuzzleGameSkills::levels(), 23));
         sort($topics);
         $sortedLevels = $levels;
         sort($sortedLevels);
@@ -239,10 +241,11 @@ final class PuzzleGameTest extends TestCase
         $seen = [];
         $shapes = [];
         for ($i = 0; $i < 6; $i++) {
-            $shapes[PuzzleGameSkills::shapeOf(PuzzleGameSkills::unseenPuzzle('pz_sequences', $seen)['prompt'])] = true;
+            $prompt = PuzzleGameSkills::unseenPuzzle('pz_sequences', $seen)['prompt'];
+            $shapes[PuzzleGameSkills::shapeOf($prompt)] = $prompt;
         }
         $this->assertCount(6, $shapes, 'a round of Arithmetic sequences has six different kinds of problem');
-        $this->assertCount(1, array_filter(array_keys($shapes), static fn(string $shape): bool => str_contains($shape, 'three-digit numbers')));
+        $this->assertCount(1, array_filter($shapes, static fn(string $prompt): bool => str_contains($prompt, 'three-digit numbers')));
 
         $check('factors', '/packs of (\d+) and buns in packs of (\d+)/', $lcm);
         $check('factors', '/every (\d+) minutes and another every (\d+) minutes/', $lcm);
@@ -428,12 +431,12 @@ final class PuzzleGameTest extends TestCase
         $this->assertSame(['pzgame_clean', 'pzgame_first'], $won);
 
         $progress = LightningManagement::puzzleGameProgress($this->eve->id);
-        $this->assertSame([2, 1, 23], [$progress['current'], $progress['done'], count($progress['levels'])]);
+        $this->assertSame([2, 1, 43], [$progress['current'], $progress['done'], count($progress['levels'])]);
         $this->assertSame([true, true, false], [$progress['levels'][0]['open'], $progress['levels'][1]['open'], $progress['levels'][2]['open']]);
 
         // Neither lightning nor algebra counts these rounds.
         $counts = TrophyManagement::countsFor($this->eve->id);
-        $this->assertSame([0, 0, 0, 1, 23, 1], [
+        $this->assertSame([0, 0, 0, 1, 43, 1], [
             $counts['lightning_rounds'], $counts['game_levels'], $counts['algebra_levels'],
             $counts['pzgame_levels'], $counts['pzgame_levels_of'], $counts['pzgame_clean_levels'],
         ]);
@@ -459,12 +462,15 @@ final class PuzzleGameTest extends TestCase
     {
         $map = PuzzleGameUI::gameHtml('/eve', $this->eve->id);
         $this->assertStringContainsString('<h1>Puzzle Game</h1>', $map);
-        $this->assertStringContainsString('Level 1 of 23', $map);
+        $this->assertStringContainsString('Level 1 of 43', $map);
         $this->assertStringContainsString('href="/eve/puzzle-game/?level=1">Start</a>', $map);
         $this->assertStringContainsString('The first wrong answer at a puzzle adds 20 seconds, and each one after it 1 minute.', $map);
-        $this->assertSame(22, substr_count($map, 'Not open yet'));
+        $this->assertSame(42, substr_count($map, 'Not open yet'));
+        foreach (['One skill at a time', 'Multi-skill problems: Easy', 'Multi-skill problems: Medium', 'Multi-skill problems: Hard'] as $heading) {
+            $this->assertStringContainsString('<h2>' . $heading . '</h2>', $map);
+        }
         $this->assertStringContainsString('It opens when you have finished level 1', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 5));
-        $this->assertStringContainsString('There is no level 23', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 23));
+        $this->assertStringContainsString('There is no level 44', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 44));
 
         $level = PuzzleGameUI::gameHtml('/eve', $this->eve->id, 1);
         $this->assertStringContainsString('<h1>Level 1: Measurement</h1>', $level);
@@ -492,7 +498,7 @@ final class PuzzleGameTest extends TestCase
 
         $guestMap = PuzzleGameUI::gameHtml('', 0);
         $this->assertStringContainsString('without signing in', $guestMap);
-        $this->assertSame(23, substr_count($guestMap, '>Play</a>'));
+        $this->assertSame(43, substr_count($guestMap, '>Play</a>'));
         $this->assertStringContainsString('<h1>Level 23: Puzzles</h1>', PuzzleGameUI::gameHtml('', 0, 23));
 
         $this->assertSame(['page' => 'puzzle_game'], SiteResolver::parseSitePath('puzzle-game/'));
@@ -501,5 +507,34 @@ final class PuzzleGameTest extends TestCase
         $this->assertNull(SiteResolver::parseSitePath('puzzle-game/worksheet'));
         $this->assertSame('/eve/puzzle-game/?level=3', SiteResolver::puzzleGameUrl('/eve', 3));
         $this->assertTrue(Slugger::isReserved('puzzle-game'));
+    }
+
+    public function testCleverComputationIsOneLevelInBothSets(): void
+    {
+        // The level is in the 4th–6th Grade Puzzles as pz_shortcuts and in AMC 8–10 as amc_compute.
+        $this->assertSame(['pz_shortcuts', 'amc_compute'], PuzzleGameSkills::sameLevelAs('pz_shortcuts'));
+        $this->assertSame(['amc_compute', 'pz_shortcuts'], PuzzleGameSkills::sameLevelAs('amc_compute'));
+        $this->assertSame(['pz_area'], PuzzleGameSkills::sameLevelAs('pz_area'));
+        $level = static function (array $progress, string $skill): array {
+            return array_values(array_filter($progress['levels'], static fn(array $l): bool => $l['skill'] === $skill))[0];
+        };
+        $this->assertFalse($level(LightningManagement::puzzleGameProgress($this->eve->id, 'g4'), 'pz_shortcuts')['done']);
+        $this->assertFalse($level(LightningManagement::puzzleGameProgress($this->eve->id, 'amc'), 'amc_compute')['done']);
+
+        // Finished in the 4th–6th grade set: finished in AMC 8–10 too, with the same time.
+        LightningManagement::recordRound($this->eve, 'pz_shortcuts', 90000, 1);
+        $amc = $level(LightningManagement::puzzleGameProgress($this->eve->id, 'amc'), 'amc_compute');
+        $this->assertSame([true, 1, 90000], [$amc['done'], $amc['rounds'], $amc['best_ms']]);
+        $this->assertSame(2, LightningManagement::puzzleGameProgress($this->eve->id, 'amc')['current'], 'so AMC 8–10 goes on from its second level');
+        $counts = LightningManagement::puzzleGameTrophyCounts($this->eve->id);
+        $this->assertSame([1, 1], [$counts['pzgame_levels'], $counts['amc_levels']]);
+
+        // And the other way round; the better of the two times is the best in both.
+        LightningManagement::recordRound($this->dean, 'amc_compute', 70000, 0);
+        $g4 = $level(LightningManagement::puzzleGameProgress($this->dean->id, 'g4'), 'pz_shortcuts');
+        $this->assertSame([true, 70000], [$g4['done'], $g4['best_ms']]);
+        LightningManagement::recordRound($this->dean, 'pz_shortcuts', 60000, 0);
+        $this->assertSame(60000, $level(LightningManagement::puzzleGameProgress($this->dean->id, 'amc'), 'amc_compute')['best_ms']);
+        $this->assertSame(2, $level(LightningManagement::puzzleGameProgress($this->dean->id, 'g4'), 'pz_shortcuts')['rounds']);
     }
 }

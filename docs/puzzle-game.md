@@ -77,7 +77,7 @@ The Puzzle Game has a curriculum for each stretch of grades
 |---|---|---|---|
 | `g2` | 2 | "Second grade puzzles", see below | `SecondGradePuzzles` |
 | `g3` | 3 | "Third grade puzzles", see below | `ThirdGradePuzzles` |
-| `g4` | K, 4 to 6 | "4th–6th Grade Puzzles": the 23 levels described above (Percents and Ratios were added for the upper grades; Clever computation, `pz_shortcuts`, is the first level of AMC 8–10 played here too: its problems come from `AmcSkills`) | `PuzzleGameSkills` |
+| `g4` | K, 4 to 6 | "4th–6th Grade Puzzles": the 23 levels described above (Percents and Ratios were added for the upper grades; Clever computation, `pz_shortcuts`, is the first level of AMC 8–10 played here too: its problems come from `AmcSkills`, and the two keys are one level, `PuzzleGameSkills::SAME_LEVEL`: a round played under either key counts for both sets' progress, best time and trophies, while each round stays saved under the key it was played with) | `PuzzleGameSkills` |
 | `g6` | offered to 6 and up, beside their own | "Pre-AMC8 Puzzles": the bridge to AMC 8–10, see below | `SixthGradePuzzles` |
 | `amc` | 6 to 8 | "AMC 8–10": problems in the style of the AMC 8 and AMC 10 | `AmcSkills`, `AmcLessons` |
 

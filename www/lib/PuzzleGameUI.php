@@ -110,6 +110,10 @@ final class PuzzleGameUI {
 
     /** "Unit 2: Polar coordinates" for a level of a curriculum whose levels are in units (the BC Calculus review); '' otherwise. */
     private static function unitHeading(string $skill): string {
+        if (isset(PuzzleGameSkills::SKILLS[$skill])) {
+            // The 4th–6th Grade Puzzles: a level for each skill, and then the multi-skill levels in three sections.
+            return MixedSkillsPuzzles::isSkill($skill) ? self::h(MixedSkillsPuzzles::sectionHeading($skill)) : 'One skill at a time';
+        }
         $unit = PuzzleGameSkills::info($skill)['unit'] ?? null;
         $units = BcCalcPuzzles::isSkill($skill) ? BcCalcPuzzles::UNITS : (GeometryPuzzles::isSkill($skill) ? GeometryPuzzles::UNITS : (HardAlgebra2Puzzles::isSkill($skill) ? HardAlgebra2Puzzles::UNITS : null));
         return $unit === null || $units === null ? '' : 'Unit ' . ((int)array_search($unit, array_keys($units), true) + 1) . ': ' . self::h($units[$unit]);

@@ -520,8 +520,15 @@ final class LightningManagement {
         $bests = self::personalBests($userId);
         $progress = ['current' => 0, 'done' => 0, 'levels' => []];
         foreach ($levelSkills as $i => $skill) {
-            $done = ($rounds[$skill] ?? 0) > 0;
-            $progress['levels'][] = ['level' => $i + 1, 'skill' => $skill, 'done' => $done, 'open' => $done, 'rounds' => $rounds[$skill] ?? 0, 'best_ms' => $bests[$skill] ?? null];
+            // A level that is in two sets of the Puzzle Game under two keys is one level: a round of either counts for both.
+            $count = 0;
+            $best = null;
+            foreach (PuzzleGameSkills::sameLevelAs($skill) as $key) {
+                $count += $rounds[$key] ?? 0;
+                $best = isset($bests[$key]) && ($best === null || $bests[$key] < $best) ? $bests[$key] : $best;
+            }
+            $done = $count > 0;
+            $progress['levels'][] = ['level' => $i + 1, 'skill' => $skill, 'done' => $done, 'open' => $done, 'rounds' => $count, 'best_ms' => $best];
             $progress['done'] += (int)$done;
             if (!$done && $progress['current'] === 0) {
                 $progress['current'] = $i + 1;
@@ -818,7 +825,18 @@ final class LightningManagement {
         } catch (\Throwable $e) {
             return $counts;                 // the table is not there yet
         }
+        // A level that is in two sets under two keys is finished in both when it is finished in either.
+        $byKey = array_column($done, null, 'skills');
         foreach ($done as $row) {
+            foreach (PuzzleGameSkills::sameLevelAs((string)$row['skills']) as $twin) {
+                if (!isset($byKey[$twin])) {
+                    $byKey[$twin] = ['skills' => $twin, 'fewest' => $row['fewest']];
+                } else {
+                    $byKey[$twin]['fewest'] = min((int)$byKey[$twin]['fewest'], (int)$row['fewest']);
+                }
+            }
+        }
+        foreach ($byKey as $row) {
             $key = (string)$row['skills'];
             if (isset(PuzzleGameSkills::SKILLS[$key])) {
                 $counts['pzgame_levels']++;

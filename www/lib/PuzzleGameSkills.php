@@ -10,6 +10,7 @@ require_once __DIR__ . '/ThirdGradePuzzles.php';
 require_once __DIR__ . '/BcCalcPuzzles.php';
 require_once __DIR__ . '/GeometryPuzzles.php';
 require_once __DIR__ . '/HardAlgebra2Puzzles.php';
+require_once __DIR__ . '/MixedSkillsPuzzles.php';
 
 /**
  * The Puzzle Game: its levels, and the puzzles made for them.
@@ -76,7 +77,7 @@ final class PuzzleGameSkills {
         'pz_equations' => ['title' => 'Equations', 'trick' => 'Work backwards: undo the last thing that was done first.'],
         'pz_work' => ['title' => 'Work problems', 'trick' => 'Think about how much of the job each one does in ONE hour, add those, and see how many hours the whole job takes.'],
         'pz_puzzles' => ['title' => 'Puzzles', 'trick' => 'Read it twice. Try a small case, draw a picture, or work backwards from the end.'],
-    ];
+    ] + MixedSkillsPuzzles::SKILLS;       // and then the twenty multi-skill levels, whose problems are made there
 
     private const NAMES = ['Ava', 'Ben', 'Cal', 'Dia', 'Eli', 'Fay', 'Gus', 'Hana', 'Ivy', 'Jack', 'Kai', 'Lena', 'Max', 'Nora', 'Omar', 'Priya', 'Quinn', 'Rosa', 'Sam', 'Tess', 'Uma', 'Vik', 'Wren', 'Zoe'];
 
@@ -230,6 +231,7 @@ final class PuzzleGameSkills {
         'pz_measurement' => 0, 'pz_decimals' => 0, 'pz_fractions' => 0, 'pz_conversion' => 0, 'pz_area' => 0, 'pz_averages' => 0, 'pz_divisibility' => 0,
         'pz_percents' => 1, 'pz_rates' => 1, 'pz_ratios' => 1, 'pz_distance' => 1, 'pz_factors' => 1, 'pz_primes' => 1, 'pz_remainders' => 1, 'pz_sequences' => 1, 'pz_shortcuts' => 1,
         'pz_triangular' => 2, 'pz_equations' => 2, 'pz_venn' => 2, 'pz_counting' => 2, 'pz_work' => 2, 'pz_puzzles' => 2, 'pz_cryptarithms' => 2,
+        'pz_mix_01' => 1, 'pz_mix_02' => 1, 'pz_mix_03' => 1, 'pz_mix_04' => 1, 'pz_mix_05' => 1, 'pz_mix_06' => 1, 'pz_mix_07' => 1, 'pz_mix_08' => 2, 'pz_mix_09' => 2, 'pz_mix_10' => 2, 'pz_mix_11' => 2, 'pz_mix_12' => 2, 'pz_mix_13' => 2, 'pz_mix_14' => 2, 'pz_mix_15' => 2, 'pz_mix_16' => 2, 'pz_mix_17' => 2, 'pz_mix_18' => 2, 'pz_mix_19' => 2, 'pz_mix_20' => 2,
     ];
 
     /**
@@ -238,6 +240,23 @@ final class PuzzleGameSkills {
      * then AMC 8–10; from seventh grade the bridge is there to go back to.
      */
     public const ALSO_FOR_GRADE = [6 => ['g6', 'amc'], 7 => ['geo', 'ha2', 'g6'], 8 => ['geo', 'ha2', 'g6'], 9 => ['geo', 'ha2', 'g6'], 10 => ['geo', 'ha2', 'g6'], 11 => ['geo', 'ha2', 'g6'], 12 => ['bc', 'geo', 'ha2', 'g6']];
+
+    /**
+     * Levels that are in two sets under two keys and are one level: finish it in either set and it is finished in
+     * both, with the better of the two times (LightningManagement::progressThrough()). Each round stays saved under
+     * the key it was played with.
+     */
+    public const SAME_LEVEL = [['pz_shortcuts', 'amc_compute']];
+
+    /** A level's key and the keys of the same level in other sets, itself first. @return string[] */
+    public static function sameLevelAs(string $skill): array {
+        foreach (self::SAME_LEVEL as $group) {
+            if (in_array($skill, $group, true)) {
+                return array_values(array_unique([$skill, ...$group]));
+            }
+        }
+        return [$skill];
+    }
 
     /** Every curriculum a student of a grade may open, their grade's own first. @return string[] */
     public static function curriculaForGrade(int $grade): array {
@@ -386,6 +405,9 @@ final class PuzzleGameSkills {
         }
         if (self::curriculumOf($skill) === 'ha2') {
             return HardAlgebra2Puzzles::puzzle($skill);
+        }
+        if (MixedSkillsPuzzles::isSkill($skill)) {
+            return MixedSkillsPuzzles::puzzle($skill);
         }
         $puzzle = self::{'gen_' . substr($skill, strlen(self::PREFIX))}();
         $puzzle['skill'] = $skill;
