@@ -108,33 +108,39 @@ final class ParentsTest extends TestCase
         } catch (RuntimeException $e) {
         }
 
-        // Not the parent, not a student, and only a parent's account has children.
-        foreach ([[$patCtx, $pat, [$mika]], [new UserContext($mika, false), $pat, [$mika]]] as [$ctx, $parent, $children]) {
+        // Not the parent, not a student; only a grown-up has children, and only a student is one.
+        foreach ([[$patCtx, $pat, [$mika]], [new UserContext($mika, false), $pat, [$mika]], [$this->teacher, $mika, [$noor]], [$this->teacher, $pat, [$this->teacher->id]]] as [$ctx, $parent, $children]) {
             try {
                 ClassManagement::setChildren($ctx, $parent, $children);
-                $this->fail('only a teacher of the class links children');
-            } catch (RuntimeException $e) {
+                $this->fail('refused');
+            } catch (RuntimeException | InvalidArgumentException $e) {
             }
         }
-        // A teacher can be a parent too (an admin says so: a teacher is not another teacher's to change).
-        ClassManagement::setChildren($this->admin, $this->teacher->id, [$noor]);
+        // A teacher can be a parent too.
+        ClassManagement::addChild($this->teacher, $this->teacher->id, $noor);
         $this->assertSame(['Noor'], array_column(ClassManagement::childrenOf($this->teacher->id), 'first_name'));
-        foreach ([[$mika, [$noor]], [$pat, [$pat]] , [$pat, [$this->teacher->id]]] as [$parent, $children]) {
-            try {
-                ClassManagement::setChildren($this->teacher, $parent, $children);
-                if ($children !== [$pat]) {
-                    $this->fail('refused');
-                }
-            } catch (InvalidArgumentException $e) {
-            }
-        }
 
-        // A child of another class is not this teacher's to link, and one linked by an admin is not theirs to unlink.
+        // A parent of another class can be linked to a student of this one; a student of a class the teacher
+        // does not teach cannot, and one linked by an admin is not theirs to unlink.
         $far = $this->add('Zed', [], $this->other, $this->admin);
+        $farParent = $this->add('Yara', ['is_parent' => true], $this->other, $this->admin);
+        ClassManagement::addChild($this->teacher, $farParent, $mika);
+        $this->assertSame(['Yara'], array_column(ClassManagement::parentsOf($mika), 'first_name'));
         try {
             ClassManagement::setChildren($this->teacher, $pat, [$far]);
             $this->fail('a student of a class they do not teach');
-        } catch (InvalidArgumentException $e) {
+        } catch (RuntimeException $e) {
+        }
+
+        // Looking for a parent finds the grown-ups of every class, not students, and not the parents the child has.
+        $found = array_column(ClassManagement::searchParents($this->teacher, '', $mika), 'name');
+        $this->assertSame(['Pat Test', 'Tess Tester'], array_values(array_intersect($found, ['Pat Test', 'Tess Tester', 'Yara Test', 'Mika Test', 'Zed Test'])));
+        $this->assertSame(['Yara Test'], array_column(ClassManagement::searchParents($this->teacher, 'yar'), 'name'));
+        $this->assertSame('Harbor School · parent', ClassManagement::searchParents($this->teacher, 'yar')[0]['detail']);
+        try {
+            ClassManagement::searchParents($patCtx, '');
+            $this->fail('a parent does not search');
+        } catch (RuntimeException $e) {
         }
         ClassManagement::setChildren($this->admin, $pat, [$far, $omar]);
         ClassManagement::setChildren($this->teacher, $pat, [$mika]);

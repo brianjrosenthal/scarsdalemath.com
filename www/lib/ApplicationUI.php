@@ -48,6 +48,7 @@ class ApplicationUI {
      *   'selected'     ['id' => int, 'name' => string]: who is chosen to begin with
      *   'not_teaching' a class id: do not offer the people who already teach it
      *   'not_home'     a class id: do not offer the people whose own class it is
+     *   'url'          who to ask in place of admin/user_search_eval.php (same answer: {ok, people: [{id, name, detail}]})
      *   'submit'       true: send the form as soon as someone is chosen (or the box is emptied)
      */
     public static function userPickerHtml(string $name, array $options = []): string {
@@ -57,7 +58,8 @@ class ApplicationUI {
             'not_teaching' => (int)($options['not_teaching'] ?? 0),
             'not_home' => (int)($options['not_home'] ?? 0),
         ]);
-        return '<span class="user-picker" data-user-picker data-url="/admin/user_search_eval.php' . ($query !== [] ? '?' . h(http_build_query($query)) : '') . '"'
+        $url = (string)($options['url'] ?? '/admin/user_search_eval.php' . ($query !== [] ? '?' . http_build_query($query) : ''));
+        return '<span class="user-picker" data-user-picker data-url="' . h($url) . '"'
              . (!empty($options['required']) ? ' data-required' : '') . (!empty($options['submit']) ? ' data-submit' : '') . '>'
              . '<input type="text" class="user-picker-text" value="' . h((string)($selected['name'] ?? '')) . '" placeholder="' . h($placeholder) . '"'
              . ' aria-label="' . h((string)($options['label'] ?? $placeholder)) . '" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list">'

@@ -206,17 +206,14 @@ header_html($name);
 <?php
     $parents = ClassManagement::parentsOf($userId);
     $parentIds = array_map(static fn(array $p): int => (int)$p['id'], $parents);
-    // Who can be added: the grown-ups of the class (parents, teachers) who are not theirs yet and whose account the viewer may change.
-    $canBeParent = array_values(array_filter(ClassManagement::membersOf($classId), static fn(array $m): bool =>
-        ($m['is_parent'] || $m['is_teacher'] || $m['teaches_elsewhere'] || $m['grade'] === UserManagement::TEACHER_GRADE)
-        && $m['id'] !== $userId && !in_array($m['id'], $parentIds, true) && ClassManagement::canManageStudent($ctx, $m['id']))); ?>
+    $mayLink = ClassManagement::canManageStudent($ctx, $userId); ?>
 <div class="card">
   <div class="page-head">
     <h3>Parents</h3>
-    <?php if ($canBeParent !== []): ?><button type="button" class="button primary" data-open-dialog="add-parent">Add a parent</button><?php endif; ?>
+    <button type="button" class="button primary" data-open-dialog="add-parent">Add a parent</button>
   </div>
   <?php if ($parents === []): ?>
-    <p class="small">None yet. A parent sees what <?=h($student['first_name'])?> has done, under "My Children".<?= $canBeParent === [] ? ' Add the parent to the class first ("Add someone" on the class page), then come back here.' : '' ?></p>
+    <p class="small">None yet. A parent sees what <?=h($student['first_name'])?> has done, under "My Children".</p>
   <?php else: ?>
     <div class="table-scroll"><table class="list">
       <tbody>
@@ -224,7 +221,7 @@ header_html($name);
           <tr>
             <td><?php if ($mayChange): ?><a href="/manage/student_edit.php?user_id=<?= (int)$p['id'] ?>"><b><?=h($parentName)?></b></a><?php else: ?><b><?=h($parentName)?></b><?php endif; ?></td>
             <td>
-              <?php if ($mayChange): ?>
+              <?php if ($mayLink): ?>
               <form method="post" action="/manage/parent_child_ajax.php" data-ajax-form>
                 <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
                 <input type="hidden" name="action" value="remove">
@@ -246,13 +243,20 @@ header_html($name);
     <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
     <input type="hidden" name="action" value="add">
     <input type="hidden" name="child_id" value="<?= $userId ?>">
-    <label>Which parent?
-      <select name="parent_id" required>
-        <option value="">Choose a parent</option>
-        <?php foreach ($canBeParent as $p): ?>
-          <option value="<?= $p['id'] ?>"><?=h($p['first_name'] . ' ' . $p['last_name'])?><?= $p['is_parent'] ? '' : ' (teacher)' ?></option>
-        <?php endforeach; ?>
-      </select>
+    <label>Someone who has an account
+      <?= ApplicationUI::userPickerHtml('parent_id', ['placeholder' => 'Type a parent\'s name', 'url' => '/manage/parent_search_ajax.php?child=' . $userId]) ?>
+    </label>
+    <p class="small">Any parent or teacher, of any class. Or, for a parent who has no account yet, make one in <?=h($class['name'])?>:</p>
+    <div class="grid form-grid">
+      <label>First name
+        <input type="text" name="first_name" maxlength="100" autocomplete="off">
+      </label>
+      <label>Last name
+        <input type="text" name="last_name" maxlength="100" autocomplete="off">
+      </label>
+    </div>
+    <label>Password <span class="hint">at least <?= ClassManagement::MIN_PASSWORD_CHARS ?> characters; you can see it as you type</span>
+      <input type="text" name="password" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
     </label>
     <p class="error" data-ajax-error hidden></p>
     <div class="actions">

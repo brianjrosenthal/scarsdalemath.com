@@ -345,56 +345,98 @@ final class ClassManagement {
     }
 
     /**
-     * Say who a parent's children are (all of them: those left out are unlinked, except a child the caller
-     * may not manage, who stays). For an admin, and for a teacher of the parent's class; each child must be a
-     * student that teacher may manage. A parent cannot do this themself.
-     * @param int[] $childIds
+     * Link a student to a parent. For an admin, and for a teacher of the student's class
+     * (canManageStudent() on the child): the parent can be any parent or teacher in the system, of any class,
+     * since a teacher can be a parent too. A parent cannot do this themself.
      */
-    public static function setChildren(?UserContext $ctx, int $parentId, array $childIds): void {
+    public static function addChild(?UserContext $ctx, int $parentId, int $childId): void {
         require_once __DIR__ . '/UserManagement.php';
-        if (!self::canManageStudent($ctx, $parentId)) {
-            throw new RuntimeException('Only a teacher of the class can say whose children are whose.');
-        }
         if (!self::hasParents()) {
             throw new InvalidArgumentException('Linking children to a parent needs a database update: apply 012_parents_and_defaults.sql under Admin → Migrations.');
         }
-        // A parent, and a teacher too (a teacher can be a parent): any grown-up, never a student.
-        if (!UserManagement::isTeacherGrade(UserManagement::findById($parentId)) && !self::isTeacher($parentId)) {
+        $parent = UserManagement::findById($parentId);
+        $child = UserManagement::findById($childId);
+        if ($parent === null || (!UserManagement::isTeacherGrade($parent) && !self::isTeacher($parentId))) {
             throw new InvalidArgumentException('Only a parent or a teacher can be given children.');
         }
+        if ($child === null || $childId === $parentId || UserManagement::isTeacherGrade($child) || self::isTeacher($childId)) {
+            throw new InvalidArgumentException('A parent\'s children are students.');
+        }
+        if (!self::canManageStudent($ctx, $childId)) {
+            throw new RuntimeException('Only a teacher of the student\'s class can say who their parents are.');
+        }
+        $st = self::pdo()->prepare('INSERT IGNORE INTO parent_children (parent_id, child_id) VALUES (?, ?)');
+        $st->execute([$parentId, $childId]);
+        self::log($ctx, 'class.add_child', ['parent_id' => $parentId, 'child_id' => $childId]);
+    }
+
+    /** Unlink a child from a parent: an admin, or a teacher of the child's class. */
+    public static function removeChild(?UserContext $ctx, int $parentId, int $childId): void {
+        if (!self::canManageStudent($ctx, $childId)) {
+            throw new RuntimeException('Only a teacher of the student\'s class can say who their parents are.');
+        }
+        if (!self::hasParents()) {
+            return;
+        }
+        $st = self::pdo()->prepare('DELETE FROM parent_children WHERE parent_id = ? AND child_id = ?');
+        $st->execute([$parentId, $childId]);
+        self::log($ctx, 'class.remove_child', ['parent_id' => $parentId, 'child_id' => $childId]);
+    }
+
+    /**
+     * Say who a parent's children are, all at once: each one is linked (addChild()), and a child left out is
+     * unlinked, unless they are not the caller's to manage, in which case they stay.
+     * @param int[] $childIds
+     */
+    public static function setChildren(?UserContext $ctx, int $parentId, array $childIds): void {
         $childIds = array_values(array_unique(array_filter(array_map('intval', $childIds), static fn(int $id): bool => $id > 0 && $id !== $parentId)));
         foreach ($childIds as $childId) {
-            if (!self::canManageStudent($ctx, $childId) || UserManagement::isTeacherGrade(UserManagement::findById($childId))) {
-                throw new InvalidArgumentException('A parent\'s children are students of a class you teach.');
-            }
+            self::addChild($ctx, $parentId, $childId);
         }
-        // A child in a class this teacher does not teach is not theirs to unlink: it stays.
         foreach (self::childrenOf($parentId) as $child) {
-            if (!self::canManageStudent($ctx, (int)$child['id']) && !in_array((int)$child['id'], $childIds, true)) {
-                $childIds[] = (int)$child['id'];
+            if (!in_array((int)$child['id'], $childIds, true) && self::canManageStudent($ctx, (int)$child['id'])) {
+                self::removeChild($ctx, $parentId, (int)$child['id']);
             }
         }
-        $st = self::pdo()->prepare('DELETE FROM parent_children WHERE parent_id = ?');
-        $st->execute([$parentId]);
-        $st = self::pdo()->prepare('INSERT INTO parent_children (parent_id, child_id) VALUES (?, ?)');
-        foreach ($childIds as $childId) {
-            $st->execute([$parentId, $childId]);
-        }
-        self::log($ctx, 'class.set_children', ['parent_id' => $parentId, 'child_ids' => $childIds]);
     }
 
-    /** Link one more student to a parent (see setChildren() for who may). */
-    public static function addChild(?UserContext $ctx, int $parentId, int $childId): void {
-        self::setChildren($ctx, $parentId, [...array_map(static fn(array $c): int => (int)$c['id'], self::childrenOf($parentId)), $childId]);
-    }
-
-    /** Unlink one child from a parent: an admin, or a teacher of the parent's class who may also manage the child. */
-    public static function removeChild(?UserContext $ctx, int $parentId, int $childId): void {
-        if (!self::canManageStudent($ctx, $parentId) || !self::canManageStudent($ctx, $childId)) {
-            throw new RuntimeException('Only a teacher of the class can say whose children are whose.');
+    /**
+     * The parents and teachers of the whole system whose name has every word of $query in it, for "Add a
+     * parent" on a student's page: for admins and for anyone who teaches a class. $notChildId leaves out the
+     * people who are that student's parents already.
+     * @return array<int,array{id:int,name:string,detail:string}> detail = their class, and "teacher" or "parent"
+     */
+    public static function searchParents(?UserContext $ctx, string $query, int $notChildId = 0, int $limit = 12): array {
+        require_once __DIR__ . '/UserManagement.php';
+        if ($ctx === null || (!$ctx->admin && !self::isTeacher($ctx->id))) {
+            throw new RuntimeException('Only a teacher can look for a parent.');
         }
-        self::setChildren($ctx, $parentId, array_values(array_filter(
-            array_map(static fn(array $c): int => (int)$c['id'], self::childrenOf($parentId)), static fn(int $id): bool => $id !== $childId)));
+        if (!self::isAvailable()) {
+            return [];
+        }
+        $where = ['(u.grade IN (' . implode(', ', UserManagement::GROWN_UP_GRADES) . ') OR u.id IN (SELECT user_id FROM ' . self::teachersSql() . ' t))', 'u.id <> ?'];
+        $params = [$notChildId];
+        foreach (array_slice(preg_split('/\s+/', trim(mb_substr($query, 0, 100)), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 4) as $word) {
+            $word = addcslashes($word, '%_\\');
+            $where[] = '(u.first_name LIKE ? OR u.last_name LIKE ?)';
+            array_push($params, '%' . $word . '%', '%' . $word . '%');
+        }
+        if ($notChildId > 0 && self::hasParents()) {
+            $where[] = 'u.id NOT IN (SELECT parent_id FROM parent_children WHERE child_id = ?)';
+            $params[] = $notChildId;
+        }
+        $st = self::pdo()->prepare(
+            'SELECT u.id, u.first_name, u.last_name, u.grade, c.name AS class_name
+             FROM users u LEFT JOIN class_members m ON m.user_id = u.id LEFT JOIN classes c ON c.id = m.class_id
+             WHERE ' . implode(' AND ', $where) . ' ORDER BY u.first_name, u.last_name, u.id LIMIT ' . max(1, min(50, $limit))
+        );
+        $st->execute($params);
+        $people = [];
+        foreach ($st->fetchAll() as $row) {
+            $people[] = ['id' => (int)$row['id'], 'name' => trim($row['first_name'] . ' ' . $row['last_name']),
+                         'detail' => ($row['class_name'] ?? 'no class') . ' · ' . ((int)$row['grade'] === UserManagement::PARENT_GRADE ? 'parent' : 'teacher')];
+        }
+        return $people;
     }
 
     // ---- a class's own address ---------------------------------------------------
