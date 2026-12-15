@@ -62,9 +62,11 @@ final class PuzzleGameSkills {
         'pz_distance' => ['title' => 'Distance, speed and time', 'trick' => 'Distance = speed × time. Two people moving toward each other close the gap at their speeds added together.'],
         'pz_area' => ['title' => 'Area', 'trick' => 'Rectangle: length × width. Triangle: half of base × height. For an odd shape, cut it into rectangles or take a piece away from a bigger one.'],
         'pz_averages' => ['title' => 'Mean, median and mode', 'trick' => 'Mean: add them all and divide by how many. Median: the middle one when they are in order. Mode: the one that turns up most.'],
-        'pz_sequences' => ['title' => 'Arithmetic sequences', 'trick' => 'To get to the nth number you take n − 1 steps: first number + (n − 1) × step. To add them up: (first + last) × how many ÷ 2.'],
+        'pz_sequences' => ['title' => 'Arithmetic sequences', 'goal' => 6, 'trick' => 'To get to the nth number you take n − 1 steps: first number + (n − 1) × step. To add them up: (first + last) × how many ÷ 2.'],
         'pz_factors' => ['title' => 'Factors and multiples', 'trick' => '"The biggest that divides both" is the greatest common factor. "The first time they match up" is the least common multiple.'],
         'pz_counting' => ['title' => 'Counting', 'trick' => 'When you make one choice and then another, multiply the numbers of choices. When the order does not matter, divide out the repeats.'],
+        // The first level of AMC 8–10 (AmcSkills 'amc_compute'), played here too: its problems are made there.
+        'pz_shortcuts' => ['title' => 'Clever computation', 'trick' => 'Look for a shortcut before you multiply: a common factor to pull out, or a number that is nearly 100.'],
         'pz_venn' => ['title' => 'Venn diagrams', 'trick' => 'Draw two overlapping circles and fill in the overlap first. People in both groups are counted twice if you just add the two groups.'],
         'pz_cryptarithms' => ['title' => 'Cryptarithms', 'trick' => 'Each letter is one digit, different letters are different digits, and no number starts with 0. Start where a carry forces a digit.'],
         'pz_remainders' => ['title' => 'Remainders', 'trick' => 'The remainder is what is left after taking out as many whole groups as you can. Things that repeat (clocks, days) only care about the remainder.'],
@@ -226,7 +228,7 @@ final class PuzzleGameSkills {
      */
     public const G4_DIFFICULTY = [
         'pz_measurement' => 0, 'pz_decimals' => 0, 'pz_fractions' => 0, 'pz_conversion' => 0, 'pz_area' => 0, 'pz_averages' => 0, 'pz_divisibility' => 0,
-        'pz_percents' => 1, 'pz_rates' => 1, 'pz_ratios' => 1, 'pz_distance' => 1, 'pz_factors' => 1, 'pz_primes' => 1, 'pz_remainders' => 1, 'pz_sequences' => 1,
+        'pz_percents' => 1, 'pz_rates' => 1, 'pz_ratios' => 1, 'pz_distance' => 1, 'pz_factors' => 1, 'pz_primes' => 1, 'pz_remainders' => 1, 'pz_sequences' => 1, 'pz_shortcuts' => 1,
         'pz_triangular' => 2, 'pz_equations' => 2, 'pz_venn' => 2, 'pz_counting' => 2, 'pz_work' => 2, 'pz_puzzles' => 2, 'pz_cryptarithms' => 2,
     ];
 
@@ -892,7 +894,22 @@ final class PuzzleGameSkills {
         $first = self::r(1, 12);
         $step = self::r(2, 9);
         $start = implode(', ', [$first, $first + $step, $first + 2 * $step, $first + 3 * $step]) . ', …';
-        switch (self::r(1, 4)) {
+        switch (self::r(1, 6)) {
+            case 5:
+                // How many three-digit numbers are in a list that runs from a small number to just past 1,000.
+                $start = self::r(2, 30);
+                $by = self::pick([3, 4, 6, 7, 8, 9, 11, 12]);
+                $last = $start + $by * (intdiv(999 - $start, $by) + self::r(1, 3));
+                $count = 0;
+                for ($term = $start; $term <= $last; $term += $by) {
+                    $count += (int)($term >= 100 && $term <= 999);
+                }
+                return self::whole("In the sequence $start, " . ($start + $by) . ', ' . ($start + 2 * $by) . ", and so on, each number is $by more than the one before. The last number in the list is " . number_format($last)
+                    . '. How many three-digit numbers are in the list?', $count);
+            case 6:
+                // How many numbers are in a list, from its first and its last.
+                $terms = self::r(12, 40);
+                return self::whole("The list $first, " . ($first + $step) . ', ' . ($first + 2 * $step) . ', …, ' . ($first + ($terms - 1) * $step) . " goes up by $step each time. How many numbers are in the list?", $terms);
             case 1:
                 $n = self::pick([10, 12, 15, 20, 25, 30, 50]);
                 return self::whole("$start  What is the {$n}th number in this pattern?", $first + ($n - 1) * $step);
@@ -979,6 +996,14 @@ final class PuzzleGameSkills {
             default:
                 return self::whole("In a group of $total kids, $inX $x, $inY $y and $both do both. How many do exactly one of the two?", $onlyX + $onlyY);
         }
+    }
+
+    /** Clever computation: a problem of the first level of AMC 8–10. */
+    private static function gen_shortcuts(): array {
+        require_once __DIR__ . '/AmcSkills.php';
+        $puzzle = AmcSkills::puzzle('amc_compute');
+        unset($puzzle['skill']);
+        return $puzzle;
     }
 
     private static function gen_counting(): array {

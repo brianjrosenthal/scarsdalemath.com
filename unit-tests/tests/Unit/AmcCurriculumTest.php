@@ -924,8 +924,9 @@ final class AmcCurriculumTest extends TestCase
         $this->assertStringContainsString('Level 1: Clever computation', $html);
         $this->assertStringContainsString('href="/eve/puzzle-game/?level=2">Next level: Fractions</a>', $html);
         $this->assertStringContainsString('<h1>Puzzle Levels</h1>', PuzzleGameUI::boardHtml('/eve', $this->eve->id));
-        $this->assertStringContainsString('Clever computation', PuzzleGameUI::boardHtml('/eve', $this->eve->id));
-        $this->assertStringNotContainsString('Clever computation', PuzzleGameUI::boardHtml('/dean', $this->dean->id));
+        $this->assertStringContainsString('Prime factorization', PuzzleGameUI::boardHtml('/eve', $this->eve->id));
+        $this->assertStringNotContainsString('Prime factorization', PuzzleGameUI::boardHtml('/dean', $this->dean->id));
+        $this->assertStringContainsString('Clever computation', PuzzleGameUI::boardHtml('/dean', $this->dean->id), 'that AMC level is in the 4th–6th grade set too');
 
         // An admin (grade 4 by default) sees their own, with no buttons to switch (PuzzleGameUI::CURRICULUM_BUTTONS is off),
         // but can open the other by its address, and links then carry the curriculum.

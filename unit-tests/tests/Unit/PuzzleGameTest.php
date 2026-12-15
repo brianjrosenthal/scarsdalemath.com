@@ -37,17 +37,18 @@ final class PuzzleGameTest extends TestCase
         return $puzzles;
     }
 
-    public function testThereIsALevelForEveryFourthGradeTopicButTheShortcuts(): void
+    public function testThereIsALevelForEveryFourthGradeTopic(): void
     {
         $topics = array_keys(PuzzleGenerationManagement::TOPICS);
         $levels = array_map(static fn(string $key): string => substr($key, strlen(PuzzleGameSkills::PREFIX)), PuzzleGameSkills::levels());
         sort($topics);
         $sortedLevels = $levels;
         sort($sortedLevels);
-        $this->assertSame(array_values(array_diff($topics, ['shortcuts'])), $sortedLevels);
-        $this->assertCount(22, $levels);
-        $this->assertSame(['cryptarithms', 'remainders'], array_slice($levels, 14, 2), 'Cryptarithms is level 15 and Remainders level 16');
-        $this->assertSame('puzzles', $levels[21]);
+        $this->assertSame($topics, $sortedLevels);
+        $this->assertCount(23, $levels);
+        $this->assertSame(['counting', 'shortcuts'], array_slice($levels, 12, 2), 'Clever computation (the first level of AMC 8–10, played here too) comes after Counting');
+        $this->assertSame(['cryptarithms', 'remainders'], array_slice($levels, 15, 2), 'Cryptarithms is level 16 and Remainders level 17');
+        $this->assertSame('puzzles', $levels[22]);
 
         foreach (PuzzleGameSkills::SKILLS as $key => $skill) {
             $this->assertFalse(LightningSkills::isSkill($key));
@@ -217,6 +218,31 @@ final class PuzzleGameTest extends TestCase
         });
         $check('sequences', '/^(\d+), (\d+), .+ sum of the first (\d+) numbers/u', fn($a, $b, $n) => array_sum(range($a, $a + ($n - 1) * ($b - $a), $b - $a)));
         $check('sequences', '/has (\d+) seats in its first row, and each row has (\d+) more .+ in row (\d+)\?$/', fn($a, $d, $n) => $a + ($n - 1) * $d);
+
+        // How many three-digit numbers: from the first that is at least 100 to the last that is at most 999, by division.
+        $check('sequences', '/^In the sequence (\d+), (\d+), (\d+), and so on, each number is (\d+) more .+ The last number in the list is ([\d,]+)\. How many three-digit numbers/', function ($a, $b, $c, $d, $last) {
+            $last = (int)str_replace(',', '', (string)$last);
+            $this->assertSame([$d, $d], [$b - $a, $c - $b]);
+            $this->assertSame(0, ($last - $a) % $d, 'the last number is in the list');
+            $this->assertGreaterThan(999, $last);
+            $firstThree = $a + $d * (int)ceil((100 - $a) / $d);
+            $lastThree = $a + $d * intdiv(999 - $a, $d);
+            return intdiv($lastThree - $firstThree, $d) + 1;
+        });
+        $check('sequences', '/^The list (\d+), (\d+), (\d+), …, (\d+) goes up by (\d+) each time\. How many numbers are in the list\?$/u', function ($a, $b, $c, $last, $d) {
+            $this->assertSame([$d, $d], [$b - $a, $c - $b]);
+            return count(range($a, $last, $d));
+        });
+        // Arithmetic sequences is six right answers, so that a round has each of its six kinds of problem once.
+        $this->assertSame(6, PuzzleGameSkills::goalFor('pz_sequences'));
+        $this->assertSame(5, PuzzleGameSkills::goalFor('pz_counting'));
+        $seen = [];
+        $shapes = [];
+        for ($i = 0; $i < 6; $i++) {
+            $shapes[PuzzleGameSkills::shapeOf(PuzzleGameSkills::unseenPuzzle('pz_sequences', $seen)['prompt'])] = true;
+        }
+        $this->assertCount(6, $shapes, 'a round of Arithmetic sequences has six different kinds of problem');
+        $this->assertCount(1, array_filter(array_keys($shapes), static fn(string $shape): bool => str_contains($shape, 'three-digit numbers')));
 
         $check('factors', '/packs of (\d+) and buns in packs of (\d+)/', $lcm);
         $check('factors', '/every (\d+) minutes and another every (\d+) minutes/', $lcm);
@@ -402,12 +428,12 @@ final class PuzzleGameTest extends TestCase
         $this->assertSame(['pzgame_clean', 'pzgame_first'], $won);
 
         $progress = LightningManagement::puzzleGameProgress($this->eve->id);
-        $this->assertSame([2, 1, 22], [$progress['current'], $progress['done'], count($progress['levels'])]);
+        $this->assertSame([2, 1, 23], [$progress['current'], $progress['done'], count($progress['levels'])]);
         $this->assertSame([true, true, false], [$progress['levels'][0]['open'], $progress['levels'][1]['open'], $progress['levels'][2]['open']]);
 
         // Neither lightning nor algebra counts these rounds.
         $counts = TrophyManagement::countsFor($this->eve->id);
-        $this->assertSame([0, 0, 0, 1, 22, 1], [
+        $this->assertSame([0, 0, 0, 1, 23, 1], [
             $counts['lightning_rounds'], $counts['game_levels'], $counts['algebra_levels'],
             $counts['pzgame_levels'], $counts['pzgame_levels_of'], $counts['pzgame_clean_levels'],
         ]);
@@ -433,10 +459,10 @@ final class PuzzleGameTest extends TestCase
     {
         $map = PuzzleGameUI::gameHtml('/eve', $this->eve->id);
         $this->assertStringContainsString('<h1>Puzzle Game</h1>', $map);
-        $this->assertStringContainsString('Level 1 of 22', $map);
+        $this->assertStringContainsString('Level 1 of 23', $map);
         $this->assertStringContainsString('href="/eve/puzzle-game/?level=1">Start</a>', $map);
         $this->assertStringContainsString('The first wrong answer at a puzzle adds 20 seconds, and each one after it 1 minute.', $map);
-        $this->assertSame(21, substr_count($map, 'Not open yet'));
+        $this->assertSame(22, substr_count($map, 'Not open yet'));
         $this->assertStringContainsString('It opens when you have finished level 1', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 5));
         $this->assertStringContainsString('There is no level 23', PuzzleGameUI::gameHtml('/eve', $this->eve->id, 23));
 
@@ -466,8 +492,8 @@ final class PuzzleGameTest extends TestCase
 
         $guestMap = PuzzleGameUI::gameHtml('', 0);
         $this->assertStringContainsString('without signing in', $guestMap);
-        $this->assertSame(22, substr_count($guestMap, '>Play</a>'));
-        $this->assertStringContainsString('<h1>Level 22: Puzzles</h1>', PuzzleGameUI::gameHtml('', 0, 22));
+        $this->assertSame(23, substr_count($guestMap, '>Play</a>'));
+        $this->assertStringContainsString('<h1>Level 23: Puzzles</h1>', PuzzleGameUI::gameHtml('', 0, 23));
 
         $this->assertSame(['page' => 'puzzle_game'], SiteResolver::parseSitePath('puzzle-game/'));
         $this->assertSame(['page' => 'puzzle_game_levels'], SiteResolver::parseSitePath('puzzle-game/levels'));

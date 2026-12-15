@@ -1,6 +1,6 @@
 # The Puzzle Game
 
-A game of 22 levels at `/puzzle-game/` on every site: one level for each kind
+A game of 23 levels at `/puzzle-game/` on every site: one level for each kind
 of fourth-grade puzzle (the topics of `PuzzleGenerationManagement::TOPICS`,
 less the arithmetic shortcuts, which the lightning game covers). A guest on
 the main host may play any level; nothing of theirs is saved.
@@ -12,7 +12,7 @@ Puzzles and Cryptarithms, draw from banks written out in the code.
 
 ## The rules of a level
 
-- Solve 5 puzzles (`PuzzleGameSkills::ROUND_GOAL`) against the clock; 3 (`HARD_ROUND_GOAL`) on the levels of the AMC curriculum's Stages 4 and 5, where one problem can take minutes. Ask `PuzzleGameSkills::goalFor($skill)`.
+- Solve 5 puzzles (`PuzzleGameSkills::ROUND_GOAL`) against the clock (a level can set its own number with `'goal'` in its `SKILLS` entry: Arithmetic sequences is 6, one of each of its six kinds of problem); 3 (`HARD_ROUND_GOAL`) on the levels of the AMC curriculum's Stages 4 and 5, where one problem can take minutes. Ask `PuzzleGameSkills::goalFor($skill)`.
 - 3 tries at each puzzle (`TRIES`). The first wrong answer at a puzzle adds
   20 seconds (`PuzzleGameManagement::FIRST_MISS_PENALTY_MS`) and each one
   after it 1 minute (`WRONG_PENALTY_MS`), also when the puzzle is then
@@ -77,7 +77,7 @@ The Puzzle Game has a curriculum for each stretch of grades
 |---|---|---|---|
 | `g2` | 2 | "Second grade puzzles", see below | `SecondGradePuzzles` |
 | `g3` | 3 | "Third grade puzzles", see below | `ThirdGradePuzzles` |
-| `g4` | K, 4 to 6 | "4th–6th Grade Puzzles": the 22 levels described above (Percents and Ratios were added for the upper grades) | `PuzzleGameSkills` |
+| `g4` | K, 4 to 6 | "4th–6th Grade Puzzles": the 23 levels described above (Percents and Ratios were added for the upper grades; Clever computation, `pz_shortcuts`, is the first level of AMC 8–10 played here too: its problems come from `AmcSkills`) | `PuzzleGameSkills` |
 | `g6` | offered to 6 and up, beside their own | "Pre-AMC8 Puzzles": the bridge to AMC 8–10, see below | `SixthGradePuzzles` |
 | `amc` | 6 to 8 | "AMC 8–10": problems in the style of the AMC 8 and AMC 10 | `AmcSkills`, `AmcLessons` |
 
