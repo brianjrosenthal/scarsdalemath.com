@@ -77,6 +77,7 @@ class ApplicationUI {
     private const ADMIN_PAGES = [
         ['path' => '/admin/users.php', 'label' => 'Users', 'also' => ['user_add.php', 'user_edit.php']],
         ['path' => '/admin/classes.php', 'label' => 'Classes', 'also' => ['class_edit.php']],
+        ['path' => '/admin/recent_activity.php', 'label' => 'Recent Activity', 'also' => []],
         ['path' => '/admin/sites.php', 'label' => 'Home pages', 'also' => []],
         ['path' => '/admin/party_preview.php', 'label' => 'End-of-level party', 'also' => []],
         ['path' => '/admin/settings.php', 'label' => 'Settings', 'also' => []],

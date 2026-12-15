@@ -666,6 +666,27 @@ final class LightningUI {
         return $html . '</tbody></table></div>';
     }
 
+    /**
+     * "Recent activity" (admin/recent_activity.php for the whole site, manage/class_activity.php for a class):
+     * the rounds of LightningManagement::recentActivity(), each with who, what level, the time and the wrong
+     * answers; a name leads to that person's history. $showClass adds whose class they are in.
+     */
+    public static function activityHtml(array $rounds, bool $showClass): string {
+        if ($rounds === []) {
+            return '<p class="empty">Nothing has been finished yet.</p>';
+        }
+        $html = '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>When</th><th>Who</th>' . ($showClass ? '<th>Class</th>' : '')
+              . '<th>Level</th><th>Time</th><th>Wrong</th></tr></thead><tbody>';
+        foreach ($rounds as $round) {
+            $html .= '<tr><td>' . self::h(date('M j, g:i a', (int)strtotime($round['created_at']))) . '</td>'
+                   . '<td><a href="/manage/student_history.php?user_id=' . (int)$round['user_id'] . '">' . self::h(trim($round['first_name'] . ' ' . $round['last_name'])) . '</a></td>'
+                   . ($showClass ? '<td>' . self::h($round['class_name']) . '</td>' : '')
+                   . '<td>' . self::h(self::setLabel($round['skills'])) . '</td>'
+                   . '<td><b>' . self::timeLabel($round['time_ms']) . '</b></td><td>' . $round['wrong_count'] . '</td></tr>';
+        }
+        return $html . '</tbody></table></div>';
+    }
+
     // ---- learning a skill, and its worksheet ----------------------------------
 
     private static function noSuchSkillHtml(string $basePath): string {

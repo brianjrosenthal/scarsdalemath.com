@@ -64,6 +64,7 @@ header_html($class['name']);
   <div class="actions">
     <button type="button" class="button primary" data-open-dialog="add-someone">Add someone</button>
     <?php if ($classHost !== ''): ?><a class="button" href="https://<?=h($classHost)?>/">View Class Site</a><?php endif; ?>
+    <a class="button" href="/manage/class_activity.php?class_id=<?= $classId ?>">Recent Activity</a>
     <?php if (TeamContestManagement::isAvailable()): ?><a class="button" href="/manage/contest.php?class_id=<?= $classId ?>">Team competition</a><?php endif; ?>
     <?php if (count($taught) > 1): ?><a class="button" href="/manage/classes.php">My Classes</a><?php endif; ?>
     <?php if ($ctx->admin): ?><a class="button" href="/admin/classes.php">All classes</a><?php endif; ?>

@@ -241,6 +241,12 @@ final class ParentsTest extends TestCase
         $this->assertNull(LightningManagement::lastRoundAt($mika));
         pdo()->prepare("INSERT INTO lightning_rounds (user_id, skills, skill_count, is_all, time_ms, wrong_count, created_at) VALUES (?, 'pz_sequences', 1, 0, 61000, 1, '2026-12-01 10:00:00'), (?, 'alg_plug_in', 1, 0, 42000, 0, '2026-12-02 11:00:00')")->execute([$mika, $mika]);
         $this->assertSame('2026-12-02 11:00:00', LightningManagement::lastRoundAt($mika));
+        // Recent activity: the whole site's, and one class's.
+        $this->assertSame(['alg_plug_in', 'pz_sequences'], array_column(LightningManagement::recentActivity(), 'skills'), 'newest first');
+        $this->assertSame('Scarsdale Math', LightningManagement::recentActivity()[0]['class_name']);
+        $this->assertCount(2, LightningManagement::recentActivity($this->class));
+        $this->assertSame([], LightningManagement::recentActivity($this->other));
+        $this->assertStringContainsString('Mika Test', LightningUI::activityHtml(LightningManagement::recentActivity($this->class), false));
         $html = LightningUI::workHtml($row);
         $this->assertStringContainsString('2 rounds finished, 1 with no wrong answers', $html);
         $this->assertStringContainsString('Arithmetic sequences', $html);

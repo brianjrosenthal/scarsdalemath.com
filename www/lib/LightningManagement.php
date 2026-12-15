@@ -578,6 +578,38 @@ final class LightningManagement {
         return $rows;
     }
 
+    /**
+     * The rounds finished most recently, newest first, in every game: across the whole site ($classId null,
+     * for admins) or by the people whose class $classId is (for its teachers). The pages check who is asking.
+     * @return array<int,array{user_id:int,first_name:string,last_name:string,class_name:string,skills:string,time_ms:int,wrong_count:int,created_at:string}>
+     */
+    public static function recentActivity(?int $classId = null, int $limit = 100): array {
+        if (!self::isAvailable()) {
+            return [];
+        }
+        require_once __DIR__ . '/ClassManagement.php';
+        $classes = ClassManagement::isAvailable();
+        if ($classId !== null && !$classes) {
+            return [];
+        }
+        $st = self::pdo()->prepare(
+            'SELECT r.user_id, u.first_name, u.last_name, ' . ($classes ? "COALESCE(c.name, '')" : "''") . ' AS class_name, r.skills, r.time_ms, r.wrong_count, r.created_at
+             FROM lightning_rounds r JOIN users u ON u.id = r.user_id'
+            . ($classes ? ' LEFT JOIN class_members m ON m.user_id = r.user_id LEFT JOIN classes c ON c.id = m.class_id' : '')
+            . ($classId !== null ? ' WHERE m.class_id = ?' : '')
+            . ' ORDER BY r.created_at DESC, r.id DESC LIMIT ' . max(1, min(500, $limit))
+        );
+        $st->execute($classId !== null ? [$classId] : []);
+        $rows = $st->fetchAll();
+        foreach ($rows as &$row) {
+            $row['user_id'] = (int)$row['user_id'];
+            $row['time_ms'] = (int)$row['time_ms'];
+            $row['wrong_count'] = (int)$row['wrong_count'];
+        }
+        unset($row);
+        return $rows;
+    }
+
     /** When a person last finished a round of anything ('Y-m-d H:i:s'), or null if they never have. */
     public static function lastRoundAt(int $userId): ?string {
         if (!self::isAvailable()) {
