@@ -66,7 +66,7 @@ try {
         case 'make_parent':
             ClassManagement::makeParent($ctx, $userId);
             $person = UserManagement::findById($userId);
-            $msg = ($person['first_name'] ?? 'They') . ' is now a parent. Choose their children below.';
+            $msg = ($person['first_name'] ?? 'They') . ' is now a parent.';
             break;
         case 'move':
             ClassManagement::move($ctx, $userId, $classId, !empty($_POST['is_teacher']));

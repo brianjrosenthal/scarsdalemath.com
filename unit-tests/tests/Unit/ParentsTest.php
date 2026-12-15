@@ -116,6 +116,9 @@ final class ParentsTest extends TestCase
             } catch (RuntimeException $e) {
             }
         }
+        // A teacher can be a parent too (an admin says so: a teacher is not another teacher's to change).
+        ClassManagement::setChildren($this->admin, $this->teacher->id, [$noor]);
+        $this->assertSame(['Noor'], array_column(ClassManagement::childrenOf($this->teacher->id), 'first_name'));
         foreach ([[$mika, [$noor]], [$pat, [$pat]] , [$pat, [$this->teacher->id]]] as [$parent, $children]) {
             try {
                 ClassManagement::setChildren($this->teacher, $parent, $children);

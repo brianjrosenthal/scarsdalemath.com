@@ -46,7 +46,9 @@ if ($class === null || !ClassManagement::canManage($ctx, (int)$class['id'])) {
 
 $classId = (int)$class['id'];
 $members = ClassManagement::membersOf($classId);
-$students = array_values(array_filter($members, static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere'] && !$m['is_parent']));
+// An account whose grade is "Teacher" is a teacher, whether or not it has been given this class to run.
+$students = array_values(array_filter($members, static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere'] && !$m['is_parent'] && $m['grade'] !== UserManagement::TEACHER_GRADE));
+$teacherAccounts = array_values(array_filter($members, static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere'] && $m['grade'] === UserManagement::TEACHER_GRADE));
 $parents = array_values(array_filter($members, static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere'] && $m['is_parent']));
 $teachers = array_values(array_filter($members, static fn(array $m): bool => $m['is_teacher']));
 // Their home class is this one, but they teach only other classes: not students here.
@@ -157,8 +159,8 @@ header_html($class['name']);
 </div>
 
 <div class="card">
-  <h3>Teachers (<?= count($teachers) ?>)</h3>
-  <?php if ($teachers === []): ?>
+  <h3>Teachers (<?= count($teachers) + count($teacherAccounts) ?>)</h3>
+  <?php if ($teachers === [] && $teacherAccounts === []): ?>
     <p class="small">This class has no teacher yet.</p>
   <?php else: ?>
     <div class="table-scroll"><table class="list">
@@ -175,6 +177,24 @@ header_html($class['name']);
               <input type="hidden" name="user_id" value="<?= $t['id'] ?>">
               <input type="hidden" name="is_teacher" value="0">
               <button type="submit" class="button small">Remove as a teacher of this class</button>
+            </form>
+          </td>
+          <?php endif; ?>
+        </tr>
+      <?php endforeach; ?>
+      <?php foreach ($teacherAccounts as $t): ?>
+        <tr>
+          <td><?php if (ClassManagement::canManageStudent($ctx, $t['id'])): ?><a href="/manage/student_edit.php?user_id=<?= $t['id'] ?>"><b><?=h($t['first_name'] . ' ' . $t['last_name'])?></b></a><?php else: ?><?=h($t['first_name'] . ' ' . $t['last_name'])?><?php endif; ?>
+            <span class="small">(does not run this class<?= !$t['has_password'] ? '; no password yet' : '' ?>)</span></td>
+          <?php if ($ctx->admin): ?>
+          <td>
+            <form method="post" action="/manage/class_eval.php">
+              <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+              <input type="hidden" name="action" value="teacher">
+              <input type="hidden" name="class_id" value="<?= $classId ?>">
+              <input type="hidden" name="user_id" value="<?= $t['id'] ?>">
+              <input type="hidden" name="is_teacher" value="1">
+              <button type="submit" class="button small">Let them run this class</button>
             </form>
           </td>
           <?php endif; ?>

@@ -37,6 +37,8 @@ $hasPassword = (string)$student['password_hash'] !== '';
 $isTeacher = ClassManagement::isTeacher($userId);
 $grade = UserManagement::gradeOf($student);
 $isParent = UserManagement::isParent($student);
+// A grown-up who runs no class (grade "Teacher"): no games to choose and no history, like a teacher.
+$teacherAccount = !$isParent && UserManagement::isTeacherGrade($student);
 $defaults = UserManagement::defaultsOf($student);
 // "By grade" says what that comes to for this student.
 $plain = ['lightning_course' => '', 'puzzle_curriculum' => '', 'algebra_course' => ''] + $student;
@@ -50,7 +52,7 @@ header_html($name);
 <div class="page-head">
   <h2><?= Avatars::svg((string)($student['avatar'] ?? ''), 40, $student['first_name']) ?> <?=h($name)?></h2>
   <div class="actions">
-    <?php if (!$isParent && !$isTeacher): ?><a class="button" href="/manage/student_history.php?user_id=<?= $userId ?>">History</a><?php endif; ?>
+    <?php if (!$isParent && !$isTeacher && !$teacherAccount): ?><a class="button" href="/manage/student_history.php?user_id=<?= $userId ?>">History</a><?php endif; ?>
     <a class="button" href="<?=h($back)?>">Back to <?=h($class['name'])?></a>
   </div>
 </div>
@@ -92,7 +94,7 @@ header_html($name);
 <div class="card">
   <h3>Teacher</h3>
   <p class="small"><?=h($student['first_name'])?> teaches <?=h(implode(', ', array_map(static fn(int $id): string => (string)(ClassManagement::findById($id)['name'] ?? ''), ClassManagement::classesTaughtBy($userId))))?>.
-    Making them a parent takes them off the teachers of every class: they keep their account and stay off the leaderboards, can no longer add people or set passwords, and get "My Children" once you choose their children here.</p>
+    Making them a parent takes them off the teachers of every class: they keep their account and stay off the leaderboards, and can no longer add people or set passwords. (A teacher can have children too, below, without this.)</p>
   <form method="post" action="/manage/class_eval.php">
     <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
     <input type="hidden" name="action" value="make_parent">
@@ -102,7 +104,8 @@ header_html($name);
     <button type="submit" class="button" data-confirm="Make <?=h($student['first_name'])?> a parent, and no longer a teacher?">Make a parent instead</button>
   </form>
 </div>
-<?php elseif ($isParent):
+<?php endif; ?>
+<?php if ($isParent || $isTeacher || $teacherAccount):       // any grown-up can have children: a teacher can be a parent too
     $children = ClassManagement::childrenOf($userId);
     $childIds = array_map(static fn(array $c): int => (int)$c['id'], $children);
     // Who can still be added: the class's students who are not theirs yet.
@@ -161,7 +164,7 @@ header_html($name);
   </form>
 </dialog>
 <?php endif; ?>
-<?php if (!$isParent && !$isTeacher): ?>
+<?php if (!$isParent && !$isTeacher && !$teacherAccount): ?>
 <div class="card">
   <h3>Games</h3>
   <p class="small">What <?=h($student['first_name'])?>'s "Lightning Skills", "Puzzles" and algebra links lead to. "By grade" is what their grade gives them.</p>

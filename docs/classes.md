@@ -33,6 +33,9 @@ class: it cannot add anyone or set a password.
   both post to `manage/parent_child_ajax.php`, `ClassManagement::addChild()` /
   `removeChild()`, table `parent_children`, migration 012). A
   child of a class the teacher does not teach is neither theirs to link nor to unlink.
+- A teacher can be a parent too: an account whose grade is "Teacher", or that teaches a class, has the same
+  "Children" card on its page (an admin fills it in for someone who teaches a class, since a teacher cannot
+  change another teacher), and gets "My Children" once it has a child.
 - A parent's header has "My Children" (`/manage/children.php`): everything each
   child has done, with times, a tab per child, the child who played most
   recently first (`LightningUI::workHtml()`, `LightningManagement::lastRoundAt()`).

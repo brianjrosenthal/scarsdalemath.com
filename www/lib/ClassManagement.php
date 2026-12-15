@@ -358,8 +358,9 @@ final class ClassManagement {
         if (!self::hasParents()) {
             throw new InvalidArgumentException('Linking children to a parent needs a database update: apply 012_parents_and_defaults.sql under Admin → Migrations.');
         }
-        if (!UserManagement::isParent(UserManagement::findById($parentId))) {
-            throw new InvalidArgumentException('Only a parent\'s account can be given children.');
+        // A parent, and a teacher too (a teacher can be a parent): any grown-up, never a student.
+        if (!UserManagement::isTeacherGrade(UserManagement::findById($parentId)) && !self::isTeacher($parentId)) {
+            throw new InvalidArgumentException('Only a parent or a teacher can be given children.');
         }
         $childIds = array_values(array_unique(array_filter(array_map('intval', $childIds), static fn(int $id): bool => $id > 0 && $id !== $parentId)));
         foreach ($childIds as $childId) {
