@@ -126,6 +126,41 @@ document.addEventListener('DOMContentLoaded', function () {
 // canvas laid over the page. Used when an answer is right and when a trophy
 // is won. Readers who have asked their device for less motion get a quiet
 // burst of stars that does not move instead.
+// Before a round is started by someone who is not signed in (the game's box has data-guest="1", LightningUI::guestAttrs()):
+// say that nothing will be saved, with a big button to sign in and a small one to go on anyway. Asked every time a
+// round starts. `proceed` starts the round.
+function loggedOutGate(root, proceed) {
+  if (!root || root.getAttribute('data-guest') !== '1') { proceed(); return; }
+  var old = document.querySelector('.guest-gate');
+  if (old) old.remove();
+  var gate = document.createElement('div');
+  gate.className = 'guest-gate';
+  gate.setAttribute('role', 'dialog');
+  gate.setAttribute('aria-modal', 'true');
+  gate.setAttribute('aria-labelledby', 'guest-gate-words');
+  var box = document.createElement('div');
+  box.className = 'guest-gate-box';
+  var words = document.createElement('p');
+  words.id = 'guest-gate-words';
+  words.className = 'guest-gate-words';
+  words.textContent = 'You are logged out and your work will not be saved.';
+  var login = document.createElement('a');
+  login.className = 'big-button guest-gate-login';
+  login.href = root.getAttribute('data-login-url') || '/login.php';
+  login.textContent = 'Log in';
+  var on = document.createElement('button');
+  on.type = 'button';
+  on.className = 'guest-gate-continue';
+  on.textContent = 'continue logged out';
+  on.addEventListener('click', function () { gate.remove(); proceed(); });
+  box.appendChild(words);
+  box.appendChild(login);
+  box.appendChild(on);
+  gate.appendChild(box);
+  document.body.appendChild(gate);
+  login.focus();
+}
+
 function celebrate() {
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var canvas = document.createElement('canvas');

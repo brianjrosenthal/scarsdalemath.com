@@ -561,3 +561,11 @@ h2 .contest-time { font: 700 1rem 'DM Sans', system-ui, sans-serif; margin-left:
 /* A heading inside a table of levels: a difficulty, and how many of its levels are done (My lightning times). */
 .lt-table .lt-table-heading th { padding-top: 1.1rem; text-align: left; font: 400 1.3rem 'DM Serif Text', Georgia, serif; color: var(--ink); }
 .lt-table .lt-table-heading th span { font: 700 .85rem 'DM Sans', system-ui, sans-serif; color: var(--muted); margin-left: .5rem; }
+
+/* Asked before a round when nobody is signed in (main.js: loggedOutGate()). */
+.guest-gate { position: fixed; inset: 0; z-index: 980; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgb(0 0 0 / .45); }
+.guest-gate-box { max-width: 26rem; width: 100%; padding: 1.6rem 1.4rem 1.2rem; border-radius: 1rem; background: var(--paper, #fff); color: var(--ink, #222); text-align: center; box-shadow: 0 12px 40px rgb(0 0 0 / .3); }
+.guest-gate-words { margin: 0 0 1.2rem; font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
+.guest-gate-login { display: block; font-size: 1.5rem; padding: .9rem 1.2rem; }
+.guest-gate-continue { margin-top: 1rem; border: 0; background: none; padding: .3rem; font: inherit; font-size: .85rem; color: var(--muted, #666); text-decoration: underline; cursor: pointer; }
+.guest-gate-continue:hover { color: var(--ink, #222); }

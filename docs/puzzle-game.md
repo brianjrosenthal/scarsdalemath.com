@@ -298,3 +298,66 @@ same learn page as the AMC lessons.
   (`mt_srand(...)` in its `setUp`) after changing a generator.
   `MathAnswerTest` covers the reader itself.
 
+## Honors Geometry: Hardest Parts
+
+`geo` ("Honors Geometry: Hardest Parts", `www/lib/GeometryPuzzles.php`, keys
+start `geo_`): the parts of a high school honors geometry course that are
+hardest for someone who has already taken an ordinary one, for a student
+getting ready to place out of the course. Its units follow Scarsdale High
+School's Math 424 curriculum guide. It is offered to 7th to 12th grade beside
+AMC 8–10 (`ALSO_FOR_GRADE`); every level is open. 51 levels in ten units
+(`UNITS`):
+
+1. **Logic** (8): converse, inverse and contrapositive; the laws by name
+   (Detachment, Modus Tollens, Disjunctive Inference, Syllogism,
+   Contrapositive, De Morgan); what follows; negations; truth values and
+   tautologies; quantifiers; logic proofs; "and", "or" and inequalities.
+2. **Mathematical systems** (6): clock arithmetic, an operation from its
+   table, the properties by name, groups, fields, solving equations.
+3. **Axiomatic systems and the first theorems** (6): what an axiomatic
+   system is, the first postulates, angle theorems with algebra, parallel
+   lines, polygons, indirect proof.
+4. **Congruent triangles** (5): the criteria, AAS and why SSA fails,
+   overlapping triangles and double congruence, isosceles triangles and
+   special segments, inequalities.
+5. **Quadrilaterals and similarity** (4).
+6. **Circles** (6): tangents; arcs and chords; inscribed angles; angles
+   inside and outside; lengths of segments; a review of all five.
+7. **Solid geometry** (5): prisms and cylinders, pyramids and cones, where
+   the formulas come from, the frustum, similar solids.
+8. **Coordinate geometry** (4): lines of a triangle, proofs with numbers and
+   area, proofs with variables, the inscribed angle proved with coordinates.
+9. **Locus and construction** (6): the basic loci, loci on the coordinate
+   plane, compound loci, the parabola, basic constructions, the four centers.
+10. **Probability** (1): "or" and the counting principle. (Permutations are
+    left to the AMC levels.)
+
+How it is put together:
+
+- **A unit or two to a file**, as traits of `GeometryPuzzles`:
+  `GeometryLogic`, `GeometrySystems`, `GeometryPlane`, `GeometryCircles`,
+  `GeometrySolids`, `GeometryCoordinates`, `GeometryLocus`. A level is made
+  by `gen_{key without geo_}()`, by a bank of hand-written questions
+  (`GeometryBanks::BANKS[key]`, each `[question, right answer, wrong
+  answers]`; the later units' banks are in `GeometryBanksMore`), or by a
+  function that sometimes draws on its bank. A level with no function is all
+  bank. Lessons are `GeometryLessons::LESSONS`.
+- **Five choices (one try), or a number typed.** A number with π or a root
+  in it is typed as mathematics (`'expect'`, as in the BC Calculus review).
+- **Logic is checked by truth tables.** A statement is a small tree
+  (`['imp', X, Y]`, ...); the right answer and every wrong one are told
+  apart by their truth tables, and a "wrong" conclusion that would in fact
+  follow from the premises is never offered.
+- **`'given'`**: a computed problem carries its numbers under `'given'`, for
+  the tests. `PuzzleGameManagement::shown()` never sends it to the browser.
+- **The only drawing** so far is the table of an operation
+  (`GeometryFigures::table()`); the geometry itself is described in words.
+- **Tests** (`GeometryPuzzlesTest`): every level for shape, and every
+  computed problem worked out again another way: logic by a parser and truth
+  tables of its own; clock arithmetic and tables by trying every element;
+  angles in a circle by putting points on a circle and measuring; chords and
+  secants by turning a line until it crosses where the problem says; volumes
+  by thin slices; areas by counting lattice points; loci by intersecting
+  them. The banks are checked for shape only: **nothing checks a bank's
+  answers, so work a new question out twice.**
+

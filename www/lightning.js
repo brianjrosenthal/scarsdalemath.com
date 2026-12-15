@@ -240,6 +240,8 @@ function setupLightning(root) {
 
   // ---- starting -----------------------------------------------------------
 
+  var gatePassed = false;
+
   function start(skills) {
     pickError.textContent = '';
     if (skills.length === 0) {
@@ -247,6 +249,17 @@ function setupLightning(root) {
       show('pick');
       return;
     }
+    // Nobody signed in: ask first, every time (main.js). "continue logged out" comes back here.
+    if (!gatePassed && root.getAttribute('data-guest') === '1') {
+      if (typeof loggedOutGate !== 'function') {
+        // A round that starts as the page loads, before main.js has: ask once it is there.
+        if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { start(skills); }); return; }
+      } else {
+        loggedOutGate(root, function () { gatePassed = true; start(skills); });
+        return;
+      }
+    }
+    gatePassed = false;
     lastSkills = skills;
     startButton.disabled = true;
     post(root.getAttribute('data-start-url'), { 'skills[]': skills }).then(function (reply) {

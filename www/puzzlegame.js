@@ -187,7 +187,15 @@ function setupPuzzleGame(root) {
     round = null;
   }
 
+  var gatePassed = false;
+
   function start() {
+    // Nobody signed in: ask first, every time (main.js). "continue logged out" comes back here.
+    if (!gatePassed && typeof loggedOutGate === 'function' && root.getAttribute('data-guest') === '1') {
+      loggedOutGate(root, function () { gatePassed = true; start(); });
+      return;
+    }
+    gatePassed = false;
     introError.textContent = '';
     startButton.disabled = true;
     post(root.getAttribute('data-start-url'), { skill: root.getAttribute('data-skill') }).then(function (reply) {

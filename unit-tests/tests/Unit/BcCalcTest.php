@@ -1212,9 +1212,9 @@ final class BcCalcTest extends TestCase
     public function testATwelfthGraderIsOfferedTheReviewAndEveryLevelIsOpen(): void
     {
         $user = static fn(UserContext $ctx): array => (array)UserManagement::findById($ctx->id);
-        $this->assertSame(['amc', 'bc', 'g6'], PuzzleGameManagement::curriculaFor($user($this->eve)));
+        $this->assertSame(['amc', 'bc', 'geo', 'g6'], PuzzleGameManagement::curriculaFor($user($this->eve)));
         pdo()->prepare('UPDATE users SET grade = 11 WHERE id = ?')->execute([$this->dean->id]);
-        $this->assertSame(['amc', 'g6'], PuzzleGameManagement::curriculaFor($user($this->dean)));
+        $this->assertSame(['amc', 'geo', 'g6'], PuzzleGameManagement::curriculaFor($user($this->dean)));
 
         $this->assertSame(BcCalcPuzzles::levels(), PuzzleGameSkills::levels('bc'));
         $this->assertCount(28, BcCalcPuzzles::SKILLS);

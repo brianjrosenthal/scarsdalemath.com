@@ -155,11 +155,23 @@ final class LightningUI {
         return $html . self::roundCloseHtml();
     }
 
+    /**
+     * For the box a round is played in, when nobody is signed in: data-guest and where to sign in (and come back to
+     * this page). main.js then asks, every time a round is started, whether to sign in first (loggedOutGate()).
+     */
+    public static function guestAttrs(): string {
+        if (UserContext::getLoggedInUserContext() !== null) {
+            return '';
+        }
+        $here = validate_relative_next_path((string)($_SERVER['REQUEST_URI'] ?? ''));
+        return ' data-guest="1" data-login-url="' . self::h('/login.php' . ($here !== '' && $here !== '/' ? '?next=' . urlencode($here) : '')) . '"';
+    }
+
     /** Opens the box lightning.js runs a round in. $mode is '' (practice) or 'game'. Then comes the form [data-lt-pick]. */
     public static function roundOpenHtml(string $basePath, string $mode, int $penaltyMs = LightningManagement::WRONG_PENALTY_MS): string {
         return '<div class="lt" data-lightning data-start-url="/lightning_start_eval.php" data-finish-url="/lightning_finish_eval.php"'
              . ' data-csrf="' . self::h(csrf_token()) . '" data-base="' . self::h($basePath) . '" data-mode="' . self::h($mode) . '"'
-             . ' data-penalty="' . intdiv($penaltyMs, 1000) . '">'
+             . ' data-penalty="' . intdiv($penaltyMs, 1000) . '"' . self::guestAttrs() . '>'
              . '<noscript><p class="notice">Lightning arithmetic needs JavaScript to be turned on.</p></noscript>';
     }
 
