@@ -77,6 +77,14 @@ final class ParentsTest extends TestCase
             } catch (InvalidArgumentException $e) {
             }
         }
+        // A new parent can be given one as the account is made.
+        $quinn = $this->add('Quinn', ['is_parent' => true, 'email' => 'Quinn@Example.com']);
+        $this->assertSame('quinn@example.com', UserManagement::findById($quinn)['email']);
+        try {
+            $this->add('Rae', ['is_parent' => true, 'email' => 'quinn@example.com']);
+            $this->fail('an address another account has');
+        } catch (InvalidArgumentException $e) {
+        }
         UserManagement::updateStudent($this->teacher, $pat, 'Pat', 'Test', UserManagement::PARENT_GRADE, '');
         $this->assertNull(UserManagement::findById($pat)['email']);
     }

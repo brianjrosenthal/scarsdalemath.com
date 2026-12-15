@@ -172,7 +172,7 @@ class UserManagement {
      * (ClassManagement::canManage). The account has no email: its password is
      * the one given here, and it can sign in straight away. It gets a puzzle
      * site like every account.
-     * @param array $data first_name, last_name, password, grade?, is_teacher?
+     * @param array $data first_name, last_name, password, grade?, is_teacher?, is_parent?, email?
      * @return int the new user's id
      */
     public static function createInClass(UserContext $ctx, int $classId, array $data): int {
@@ -198,15 +198,17 @@ class UserManagement {
         if (!isset(self::GRADES[$grade])) {
             throw new InvalidArgumentException('Pick a grade.');
         }
+        // An email address is optional (a parent's, for password-reset mail); nobody signs in with it.
+        $email = self::cleanEmail((string)($data['email'] ?? ''), 0);
         if (!$asTeacher && !$asParent && ClassManagement::studentCount($classId) >= ClassManagement::MAX_STUDENTS) {
             throw new InvalidArgumentException('This class already has ' . ClassManagement::MAX_STUDENTS . ' students, which is as many as a class can hold.');
         }
 
         $st = self::pdo()->prepare(
             "INSERT INTO users (first_name, last_name, email, password_hash, is_admin, email_verify_token, email_verified_at, grade)
-             VALUES (?, ?, NULL, ?, 0, NULL, NOW(), ?)"
+             VALUES (?, ?, ?, ?, 0, NULL, NOW(), ?)"
         );
-        $st->execute([$first, $last, password_hash($password, PASSWORD_DEFAULT), $grade]);
+        $st->execute([$first, $last, $email, password_hash($password, PASSWORD_DEFAULT), $grade]);
         $id = (int)self::pdo()->lastInsertId();
         ClassManagement::place($ctx, $id, $classId, $asTeacher);
         self::logAs($ctx, 'user.create_in_class', $id, ['class_id' => $classId, 'is_teacher' => $asTeacher, 'is_parent' => $asParent, 'grade' => $grade]);
@@ -239,17 +241,7 @@ class UserManagement {
             throw new InvalidArgumentException('Pick a grade.');
         }
         if ($email !== null) {
-            $email = self::normEmail($email);
-            if ($email !== null && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255)) {
-                throw new InvalidArgumentException('That does not look like an email address.');
-            }
-            if ($email !== null) {
-                $taken = self::pdo()->prepare('SELECT 1 FROM users WHERE email = ? AND id <> ? LIMIT 1');
-                $taken->execute([$email, $id]);
-                if ($taken->fetchColumn()) {
-                    throw new InvalidArgumentException('Another account already has that email address.');
-                }
-            }
+            $email = self::cleanEmail($email, $id);
         }
         $st = self::pdo()->prepare('UPDATE users SET first_name = ?, last_name = ?, grade = ? WHERE id = ?');
         $st->execute([$first, $last, $grade, $id]);
@@ -258,6 +250,23 @@ class UserManagement {
             $st->execute([$email, $id]);
         }
         self::logAs($ctx, 'user.update_student', $id, ['first_name' => $first, 'last_name' => $last, 'grade' => $grade] + (func_num_args() > 5 ? ['email_changed' => true] : []));
+    }
+
+    /** An email address typed for an account ($exceptId: the account's own id, 0 for a new one): tidied, null for none; refused when it is no address or another account's. */
+    private static function cleanEmail(string $email, int $exceptId): ?string {
+        $email = self::normEmail($email);
+        if ($email === null) {
+            return null;
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
+            throw new InvalidArgumentException('That does not look like an email address.');
+        }
+        $taken = self::pdo()->prepare('SELECT 1 FROM users WHERE email = ? AND id <> ? LIMIT 1');
+        $taken->execute([$email, $exceptId]);
+        if ($taken->fetchColumn()) {
+            throw new InvalidArgumentException('Another account already has that email address.');
+        }
+        return $email;
     }
 
     /** Give a student a new password: an admin, or a teacher of the student's class. */

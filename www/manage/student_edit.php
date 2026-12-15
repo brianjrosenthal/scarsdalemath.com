@@ -275,9 +275,14 @@ header_html($name);
         <input type="text" name="last_name" maxlength="100" autocomplete="off">
       </label>
     </div>
-    <label>Password <span class="hint">at least <?= ClassManagement::MIN_PASSWORD_CHARS ?> characters; you can see it as you type</span>
-      <input type="text" name="password" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
-    </label>
+    <div class="grid form-grid">
+      <label>Email
+        <input type="email" name="email" maxlength="255" autocomplete="off" placeholder="optional">
+      </label>
+      <label>Password
+        <input type="text" name="password" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="at least <?= ClassManagement::MIN_PASSWORD_CHARS ?> characters">
+      </label>
+    </div>
     <p class="error" data-ajax-error hidden></p>
     <div class="actions">
       <button type="submit" class="button primary">Add</button>

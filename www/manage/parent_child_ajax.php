@@ -42,7 +42,7 @@ try {
                 }
                 $parentId = UserManagement::createInClass($ctx, (int)ClassManagement::classIdOf($childId), [
                     'first_name' => $first, 'last_name' => (string)($_POST['last_name'] ?? ''),
-                    'password' => (string)($_POST['password'] ?? ''), 'is_parent' => true,
+                    'password' => (string)($_POST['password'] ?? ''), 'email' => (string)($_POST['email'] ?? ''), 'is_parent' => true,
                 ]);
             }
             if ($parentId <= 0) {
