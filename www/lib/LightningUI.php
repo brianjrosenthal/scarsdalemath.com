@@ -596,6 +596,27 @@ final class LightningUI {
         return AlgebraCourses::isSkill($setKey) ? AlgebraCourses::label($setKey) : LightningSkills::label($setKey);
     }
 
+    /**
+     * A round's level or set of skills by name, as a link to where it is played: its level of the Puzzle Game,
+     * of a course or of the Lightning Skills Game, or for a set of several skills the practice page with them
+     * chosen. Plain words when it can no longer be played (a skill that has gone).
+     */
+    private static function levelLinkHtml(string $setKey): string {
+        $label = self::h(self::setLabel($setKey));
+        if (PuzzleGameSkills::isSkill($setKey)) {
+            $url = SiteResolver::puzzleGameUrl('', PuzzleGameSkills::levelOf($setKey), (string)PuzzleGameSkills::curriculumOf($setKey));
+        } elseif (AlgebraCourses::isSkill($setKey)) {
+            $url = SiteResolver::algebraUrl('', AlgebraCourses::levelOf($setKey), (string)AlgebraCourses::of($setKey));
+        } elseif (LightningSkills::isSkill($setKey) && LightningSkills::gameLevelOf($setKey) > 0) {
+            $url = SiteResolver::lightningGameUrl('', LightningSkills::gameLevelOf($setKey));
+        } elseif (LightningSkills::selection($setKey) !== []) {
+            $url = self::playUrl('', $setKey);
+        } else {
+            return $label;
+        }
+        return '<a href="' . self::h($url) . '">' . $label . '</a>';
+    }
+
     /** @param array $person users row of whose history it is */
     public static function historyHtml(string $basePath, array $person, int $viewerId): string {
         $userId = (int)$person['id'];
@@ -651,7 +672,7 @@ final class LightningUI {
               . ($last !== null ? '. Last played ' . self::h(date('M j, Y', (int)strtotime($last))) : '') . '.</p>';
         $html .= '<h3>What they have played</h3><div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Level</th><th>Rounds</th><th>Best</th><th>Latest</th></tr></thead><tbody>';
         foreach ($summary['sets'] as $set) {
-            $html .= '<tr><td>' . self::h(self::setLabel($set['skills'])) . '</td><td>' . $set['rounds'] . '</td>'
+            $html .= '<tr><td>' . self::levelLinkHtml($set['skills']) . '</td><td>' . $set['rounds'] . '</td>'
                    . '<td><b>' . self::timeLabel($set['best_ms']) . '</b></td><td>' . self::timeLabel($set['latest_ms']) . '</td></tr>';
         }
         $html .= '</tbody></table></div>';
@@ -660,7 +681,7 @@ final class LightningUI {
                . '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>When</th><th>Level</th><th>Time</th><th>Wrong</th></tr></thead><tbody>';
         foreach ($rounds as $round) {
             $html .= '<tr><td>' . self::h(date('M j, g:i a', (int)strtotime($round['created_at']))) . '</td>'
-                   . '<td>' . self::h(self::setLabel($round['skills'])) . '</td>'
+                   . '<td>' . self::levelLinkHtml($round['skills']) . '</td>'
                    . '<td><b>' . self::timeLabel($round['time_ms']) . '</b></td><td>' . $round['wrong_count'] . '</td></tr>';
         }
         return $html . '</tbody></table></div>';
@@ -691,7 +712,7 @@ final class LightningUI {
             $html .= '<tr><td>' . self::h(date('M j, g:i a', (int)strtotime($round['created_at']))) . '</td>'
                    . '<td><a href="/manage/student_history.php?user_id=' . (int)$round['user_id'] . '">' . self::h(trim($round['first_name'] . ' ' . $round['last_name'])) . '</a></td>'
                    . ($showClass ? '<td>' . self::h($round['class_name']) . '</td>' : '')
-                   . '<td>' . self::h(self::setLabel($round['skills'])) . '</td>'
+                   . '<td>' . self::levelLinkHtml($round['skills']) . '</td>'
                    . '<td><b>' . self::timeLabel($round['time_ms']) . '</b></td><td>' . $round['wrong_count'] . '</td></tr>';
         }
         return $html . '</tbody></table></div>';
