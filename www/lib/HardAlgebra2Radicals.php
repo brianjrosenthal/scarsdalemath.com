@@ -425,8 +425,8 @@ final class HardAlgebra2Radicals {
             $expr = self::rt($c * $c * $m . self::pw('x', 2 * $h + 1));
             $x = self::pw('x', $h);
             return self::mc('odd power under a square root', "Simplify: $expr\n(For this root to be a real number, x cannot be negative.)", self::coef($c) . $x . "√({$m}x)", [
-                self::coef($c * $c + ($c === 1 ? 1 : 0)) . $x . "√({$m}x)", self::coef($c) . $x . "√$m", self::coef($c) . self::pw('x', $h + 1) . "√({$m}x)", $c > 1 ? $m . $x . "√({$c}x)" : $m . $x . '√x', self::coef($c) . self::pw('x', 2 * $h) . "√({$m}x)",
-                self::coef($c) . self::pw('x', 2 * $h + 1) . "√$m", $c * $m . $x . '√x',
+                self::coef($c * $c + ($c === 1 ? 1 : 0)) . $x . "√({$m}x)", self::coef($c) . $x . "√$m", self::coef($c) . self::pw('x', $h === 1 ? 2 : 1) . "√({$m}x)", $c > 1 ? $m . $x . "√({$c}x)" : $m . $x . '√x', self::coef($c + 1) . $x . "√({$m}x)",
+                $c * $m . $x . '√x', self::coef($c) . $x . '√x',
             ], ['expr' => $expr, 'where' => 'positive']);
         }
         if ($kind === 7) {
@@ -451,7 +451,8 @@ final class HardAlgebra2Radicals {
             $n = abs($a);
             [$same, $other] = $a > 0 ? [' − ', ' + '] : [' + ', ' − '];
             return self::mc($trinomial ? 'perfect square trinomial under the root' : 'binomial squared under the root', "$any\nSimplify: $expr", "|$lin|",
-                [$lin, $a > 0 ? "$n − x" : "−x − $n", "|x|$same$n", "|x|$other$n", self::poly([1, $a]), "±($lin)", '|' . self::poly([1, $a]) . '|'], ['expr' => $expr, 'where' => 'all']);
+                [$lin, $a > 0 ? "$n − x" : "−x − $n", "|x|$same$n", "|x|$other$n", self::poly([1, $a]), "±($lin)", '|' . self::poly([1, $a]) . '|'],
+                ['expr' => $expr, 'where' => [$a - 7.3, $a - 2.1, $a - 0.4, $a + 0.6, $a + 3.3, -$a - 1.7, -$a + 0.9]]);
         }
         if ($kind === 10 || $kind === 11) {
             // The sign of x is known: the bars come off.

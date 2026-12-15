@@ -842,8 +842,8 @@ final class HardAlgebra2Functions {
             // A polynomial over a root: the polynomial's zero does not matter.
             $falls = self::r(1, 2) === 1;
             [$f, $g] = [self::poly([1, -$b]), self::rt($falls ? self::line(-1, $a) : self::poly([1, -$a]))];
-            if ($a === 0) {
-                return null;
+            if ($a === 0 || ($falls ? $b > $a : $b < $a)) {
+                return null;                // the polynomial's zero is to be inside the root's domain, to tempt
             }
             [$gt, $geq, $lt] = $falls ? ['<', '≤', '>'] : ['>', '≥', '<'];
             return self::mc('domain, a polynomial over a root', $ask($f, $g, '(f/g)'), "x $gt $ta",
@@ -983,7 +983,7 @@ final class HardAlgebra2Functions {
             $right = self::poly([1, $c - $s]);
             $other = self::poly([1, $c + $s]);
             return self::mc('a formula with its domain, a root inside', $two($f, $g) . ' Which is f(g(x)), with its domain?', self::on($right, "x ≥ $ts"), [
-                self::on($right, 'all real numbers'), self::on($right, 'x ≥ 0'), self::on($right, 'x ≥ ' . self::m($s - $c)), self::on($other, "x ≥ $ts"), self::on($other, 'x ≥ ' . self::m(-$s)), self::on(self::rt(self::poly([1, 0, $c - $s])), "x ≥ $ts"),
+                self::on($right, 'all real numbers'), self::on($right, 'x ≥ 0'), self::on($right, 'x ≥ ' . self::m($s - $c)), self::on($other, "x ≥ $ts"), self::on($other, 'x ≥ ' . self::m(-$s)), ...($c === $s ? [] : [self::on(self::rt(self::poly([1, 0, $c - $s])), "x ≥ $ts")]),
                 self::on($other, 'all real numbers'),
             ], ['f' => $f, 'g' => $g, 'with formula' => true, 'special' => [$s, -$s, 0, $s - $c]]);
         }

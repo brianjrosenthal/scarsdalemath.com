@@ -676,12 +676,16 @@ final class HardAlgebra2Circular {
             $write = static fn(array $set): array => [count($set) === 1 ? self::ang($set[0], $rad) . ' only' : implode(' and ', array_map(static fn(int $x): string => self::ang($x, $rad), $set)), $set];
             $right = $with($fn, $v);
             $must = [];
-            $rest = [[$right[0]], [$right[1]], [$right[0], self::norm($right[0] + 180)], [$right[0], 180 - $right[0] % 180 + 180 * intdiv($right[0], 180)]];
+            $rest = [[$right[0]], [$right[1]], [$right[0], self::norm($right[0] + 180)], [$right[0], self::norm(180 - $right[0])]];
             foreach (['sin', 'cos', 'tan'] as $g) {
                 foreach ([$v, self::neg($v)] as $w) {
                     $set = $with($g, $w);
                     if ($set !== []) {
-                        ($g === $fn ? $must : $rest)[] = $set;
+                        if ($g === $fn) {
+                            $must[] = $set;
+                        } else {
+                            $rest[] = $set;
+                        }
                     }
                 }
             }
@@ -1368,11 +1372,8 @@ final class HardAlgebra2Circular {
             $count = count(self::solve($g, [$w], 1, 2));
         } else {
             [$equation, $count] = self::pick([
-                ["4 {$fn}²{$v} = 1", 4], ["{$fn}²{$v} = 1", 2], ["2 {$fn}²{$v} $v = 0", -1], ["sin $v cos $v = 0", 4], ["tan²{$v} = 3", 4], ["{$fn}²{$v} = $fn $v", 3], ["2 {$fn}²{$v} − 5 $fn $v + 2 = 0", 2], ["{$fn}²{$v} = 2", 0],
+                ["4 {$fn}²{$v} = 1", 4], ["{$fn}²{$v} = 1", 2], ["sin $v cos $v = 0", 4], ["tan²{$v} = 3", 4], ["{$fn}²{$v} = $fn $v", 3], ["2 {$fn}²{$v} − 5 $fn $v + 2 = 0", 2], ["{$fn}²{$v} = 2", 0],
             ]);
-            if ($count < 0) {
-                return null;
-            }
         }
         return self::whole('how many solutions', "How many solutions does $equation have for $interval?", $count, ['equation' => $equation, 'unit' => $rad ? 'radians' : 'degrees', 'count' => true]);
     }
