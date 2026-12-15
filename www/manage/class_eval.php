@@ -1,7 +1,8 @@
 <?php
 // Evaluates the forms on manage/class.php and manage/student_edit.php: add someone to the class, save a
 // student's name and grade, or give a student a new password (the class's
-// teachers and admins; UserManagement checks each one); and, for admins only,
+// teachers and admins; UserManagement checks each one), say which games a student
+// is given, or who a parent's children are; and, for admins only,
 // add or remove a teacher of the class, or move an account into the class
 // (ClassManagement checks those).
 require_once __DIR__ . '/../partials.php';
@@ -28,14 +29,17 @@ try {
     switch ((string)($_POST['action'] ?? '')) {
         case 'add':
             $first = trim((string)($_POST['first_name'] ?? ''));
+            $role = (string)($_POST['role'] ?? (!empty($_POST['is_teacher']) ? 'teacher' : 'student'));
             UserManagement::createInClass($ctx, $classId, [
                 'first_name' => $first,
                 'last_name' => (string)($_POST['last_name'] ?? ''),
                 'grade' => (int)($_POST['grade'] ?? UserManagement::DEFAULT_GRADE),
                 'password' => (string)($_POST['password'] ?? ''),
-                'is_teacher' => !empty($_POST['is_teacher']),
+                'is_teacher' => $role === 'teacher',
+                'is_parent' => $role === 'parent',
             ]);
-            $msg = $first . ' has been added' . (!empty($_POST['is_teacher']) ? ' as a teacher' : '') . ' and can sign in now.';
+            $msg = $first . ' has been added' . ($role === 'teacher' ? ' as a teacher' : ($role === 'parent' ? ' as a parent' : '')) . ' and can sign in now.'
+                 . ($role === 'parent' ? ' Choose their children on their page.' : '');
             break;
         case 'update':
             UserManagement::updateStudent($ctx, $userId, (string)($_POST['first_name'] ?? ''), (string)($_POST['last_name'] ?? ''), (int)($_POST['grade'] ?? -1));
@@ -45,6 +49,14 @@ try {
             UserManagement::setStudentPassword($ctx, $userId, (string)($_POST['password'] ?? ''));
             $student = UserManagement::findById($userId);
             $msg = 'New password set for ' . ($student['first_name'] ?? 'the student') . '.';
+            break;
+        case 'defaults':
+            UserManagement::setDefaults($ctx, $userId, (string)($_POST['lightning'] ?? ''), (string)($_POST['puzzles'] ?? ''), (string)($_POST['algebra'] ?? ''));
+            $msg = 'Saved.';
+            break;
+        case 'children':
+            ClassManagement::setChildren($ctx, $userId, array_map('intval', (array)($_POST['children'] ?? [])));
+            $msg = 'Saved.';
             break;
         case 'teacher':
             if (!empty($_POST['is_teacher'])) {

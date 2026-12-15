@@ -28,7 +28,6 @@ $userId = (int)$site['user_id'];
 
 header_html('Site settings');
 ?>
-<div class="crumbs"><a href="<?=h(ManageUI::dashboardUrl($userId))?>">My Puzzles</a> › Site settings</div>
 <div class="page-head">
   <h2>Site settings</h2>
   <a class="button" href="<?=h(SiteResolver::publicHomeUrl($site))?>">View site</a>

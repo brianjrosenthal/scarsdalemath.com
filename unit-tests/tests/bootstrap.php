@@ -22,7 +22,6 @@ require_once __DIR__ . '/../../www/lib/LeaderboardManagement.php';
 require_once __DIR__ . '/../../www/lib/TeamContestManagement.php';
 require_once __DIR__ . '/../../www/lib/TeamContestUI.php';
 require_once __DIR__ . '/../../www/lib/TeamContestSetupUI.php';
-require_once __DIR__ . '/../../www/lib/PuzzleGenerationManagement.php';
 require_once __DIR__ . '/../../www/lib/MigrationRunner.php';
 require_once __DIR__ . '/../../www/lib/ClassManagement.php';
 require_once __DIR__ . '/../../www/lib/LightningSkills.php';

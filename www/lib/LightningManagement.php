@@ -578,6 +578,17 @@ final class LightningManagement {
         return $rows;
     }
 
+    /** When a person last finished a round of anything ('Y-m-d H:i:s'), or null if they never have. */
+    public static function lastRoundAt(int $userId): ?string {
+        if (!self::isAvailable()) {
+            return null;
+        }
+        $st = self::pdo()->prepare('SELECT MAX(created_at) FROM lightning_rounds WHERE user_id = ?');
+        $st->execute([$userId]);
+        $at = $st->fetchColumn();
+        return $at === false || $at === null ? null : (string)$at;
+    }
+
     /**
      * What a person has done altogether, for their history page.
      * @return array{rounds:int,clean:int,sets:array<int,array{skills:string,rounds:int,best_ms:int,latest_ms:int}>}

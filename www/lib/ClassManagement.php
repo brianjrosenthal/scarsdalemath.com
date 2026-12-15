@@ -125,11 +125,11 @@ final class ClassManagement {
         return self::hasTeachersTable() ? 'class_teachers' : '(SELECT class_id, user_id FROM class_members WHERE is_teacher = 1)';
     }
 
-    /** SQL true for a column holding the user id of someone who teaches no class and whose grade is not "Teacher": a student. */
+    /** SQL true for a column holding the user id of someone who teaches no class and whose grade is neither "Teacher" nor "Parent": a student. */
     private static function isStudentSql(string $column): string {
         require_once __DIR__ . '/UserManagement.php';
         return $column . ' NOT IN (SELECT user_id FROM ' . self::teachersSql() . ' every_teacher)'
-             . ' AND ' . $column . ' NOT IN (SELECT id FROM users WHERE grade = ' . UserManagement::TEACHER_GRADE . ')';
+             . ' AND ' . $column . ' NOT IN (SELECT id FROM users WHERE grade IN (' . implode(', ', UserManagement::GROWN_UP_GRADES) . '))';
     }
 
     /** SQL to add to a WHERE: " OR {column} IN (the teachers of class $classId)". For UserManagement's login list. */
@@ -221,12 +221,13 @@ final class ClassManagement {
      * 'home' = this is their home class. Someone whose home class this is but
      * who teaches only other classes is listed too, with 'is_teacher' false
      * and 'teaches_elsewhere' true: they are not a student here.
-     * @return array<int,array{id:int,first_name:string,last_name:string,avatar:string,grade:int,is_teacher:bool,home:bool,teaches_elsewhere:bool,is_admin:bool,has_password:bool,created_at:string}>
+     * @return array<int,array{id:int,first_name:string,last_name:string,avatar:string,grade:int,is_parent:bool,is_teacher:bool,home:bool,teaches_elsewhere:bool,is_admin:bool,has_password:bool,created_at:string}>
      */
     public static function membersOf(int $classId): array {
         if (!self::isAvailable()) {
             return [];
         }
+        require_once __DIR__ . '/UserManagement.php';
         $teachers = self::teachersSql();
         $st = self::pdo()->prepare(
             "SELECT u.*, (u.password_hash <> '') AS has_password,
@@ -246,6 +247,7 @@ final class ClassManagement {
                 'is_teacher' => (int)$row['teaches_this'] === 1, 'home' => (int)$row['home'] === 1,
                 'teaches_elsewhere' => (int)$row['teaches_this'] === 0 && (int)$row['teaches_any'] === 1,
                 'is_admin' => (int)$row['is_admin'] === 1,
+                'is_parent' => (int)($row['grade'] ?? 4) === UserManagement::PARENT_GRADE,
                 'has_password' => (int)$row['has_password'] === 1, 'created_at' => (string)$row['created_at'],
             ];
         }
@@ -289,6 +291,95 @@ final class ClassManagement {
             $byUser[(int)$row['user_id']] = ['class_id' => (int)$row['class_id'], 'name' => (string)$row['name'], 'is_teacher' => isset($teachers[$row['user_id']])];
         }
         return $byUser;
+    }
+
+    // ---- parents and their children -----------------------------------------------
+
+    /** True when parent_children exists (migration 012 has been applied). */
+    public static function hasParents(): bool {
+        static $there = null;
+        if ($there === null) {
+            try {
+                self::pdo()->query('SELECT 1 FROM parent_children LIMIT 1');
+                $there = true;
+            } catch (\Throwable $e) {
+                $there = false;
+            }
+        }
+        return $there;
+    }
+
+    /** A person's children, by first name: users rows. Empty for most people, and before migration 012. */
+    public static function childrenOf(int $parentId): array {
+        if ($parentId <= 0 || !self::hasParents()) {
+            return [];
+        }
+        $st = self::pdo()->prepare('SELECT u.* FROM parent_children p JOIN users u ON u.id = p.child_id WHERE p.parent_id = ? ORDER BY u.first_name, u.last_name, u.id');
+        $st->execute([$parentId]);
+        return $st->fetchAll();
+    }
+
+    /** A student's parents, by first name: users rows. */
+    public static function parentsOf(int $childId): array {
+        if ($childId <= 0 || !self::hasParents()) {
+            return [];
+        }
+        $st = self::pdo()->prepare('SELECT u.* FROM parent_children p JOIN users u ON u.id = p.parent_id WHERE p.child_id = ? ORDER BY u.first_name, u.last_name, u.id');
+        $st->execute([$childId]);
+        return $st->fetchAll();
+    }
+
+    public static function isParentOf(int $parentId, int $childId): bool {
+        return in_array($childId, array_map(static fn(array $c): int => (int)$c['id'], self::childrenOf($parentId)), true);
+    }
+
+    /**
+     * May $ctx see what this person has done (every round and its time)? Themself, an admin, a teacher of
+     * their class, and their parent.
+     */
+    public static function canSeeWorkOf(?UserContext $ctx, int $userId): bool {
+        if ($ctx === null || $userId <= 0) {
+            return false;
+        }
+        return $ctx->id === $userId || $ctx->admin || self::canManageStudent($ctx, $userId) || self::isParentOf($ctx->id, $userId);
+    }
+
+    /**
+     * Say who a parent's children are (all of them: those left out are unlinked, except a child the caller
+     * may not manage, who stays). For an admin, and for a teacher of the parent's class; each child must be a
+     * student that teacher may manage. A parent cannot do this themself.
+     * @param int[] $childIds
+     */
+    public static function setChildren(?UserContext $ctx, int $parentId, array $childIds): void {
+        require_once __DIR__ . '/UserManagement.php';
+        if (!self::canManageStudent($ctx, $parentId)) {
+            throw new RuntimeException('Only a teacher of the class can say whose children are whose.');
+        }
+        if (!self::hasParents()) {
+            throw new InvalidArgumentException('Linking children to a parent needs a database update: apply 012_parents_and_defaults.sql under Admin → Migrations.');
+        }
+        if (!UserManagement::isParent(UserManagement::findById($parentId))) {
+            throw new InvalidArgumentException('Only a parent\'s account can be given children.');
+        }
+        $childIds = array_values(array_unique(array_filter(array_map('intval', $childIds), static fn(int $id): bool => $id > 0 && $id !== $parentId)));
+        foreach ($childIds as $childId) {
+            if (!self::canManageStudent($ctx, $childId) || UserManagement::isTeacherGrade(UserManagement::findById($childId))) {
+                throw new InvalidArgumentException('A parent\'s children are students of a class you teach.');
+            }
+        }
+        // A child in a class this teacher does not teach is not theirs to unlink: it stays.
+        foreach (self::childrenOf($parentId) as $child) {
+            if (!self::canManageStudent($ctx, (int)$child['id']) && !in_array((int)$child['id'], $childIds, true)) {
+                $childIds[] = (int)$child['id'];
+            }
+        }
+        $st = self::pdo()->prepare('DELETE FROM parent_children WHERE parent_id = ?');
+        $st->execute([$parentId]);
+        $st = self::pdo()->prepare('INSERT INTO parent_children (parent_id, child_id) VALUES (?, ?)');
+        foreach ($childIds as $childId) {
+            $st->execute([$parentId, $childId]);
+        }
+        self::log($ctx, 'class.set_children', ['parent_id' => $parentId, 'child_ids' => $childIds]);
     }
 
     // ---- a class's own address ---------------------------------------------------

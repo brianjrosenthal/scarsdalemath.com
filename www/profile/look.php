@@ -41,7 +41,7 @@ header_html('My look');
 
     <div class="actions">
       <button type="submit" class="button primary"><?= $welcome ? "That's me!" : 'Save my look' ?></button>
-      <?php if (!$welcome): ?><a class="button" href="<?=h($site ? SiteResolver::publicHomeUrl($site) : '/manage/')?>">Cancel</a><?php endif; ?>
+      <?php if (!$welcome): ?><a class="button" href="<?=h($site ? SiteResolver::publicHomeUrl($site) : '/')?>">Cancel</a><?php endif; ?>
     </div>
   </form>
 </div>

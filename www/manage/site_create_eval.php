@@ -1,5 +1,5 @@
 <?php
-// Creates a user's site (POST from the dashboard when none exists yet).
+// Creates a user's home page (their sites row), for an account that has none: POST from admin/user_edit.php.
 require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/../lib/ManageUI.php';
 Application::init();
@@ -18,8 +18,8 @@ $dash = ManageUI::dashboardUrl($userId);
 try {
     $ctx = UserContext::getLoggedInUserContext();
     SiteManagement::createForUser($ctx, $userId, (string)$target['first_name'], (string)($_POST['title'] ?? ''));
-    header('Location: ' . $dash . (strpos($dash, '?') === false ? '?' : '&') . 'msg=' . urlencode('Your site is ready. Write your first puzzle!'));
+    header('Location: ' . $dash . (strpos($dash, '?') === false ? '?' : '&') . 'msg=' . urlencode('Their home page is ready.'));
 } catch (Throwable $e) {
-    header('Location: ' . $dash . (strpos($dash, '?') === false ? '?' : '&') . 'err=' . urlencode('Could not create the site: ' . $e->getMessage()));
+    header('Location: ' . $dash . (strpos($dash, '?') === false ? '?' : '&') . 'err=' . urlencode('Could not create the home page: ' . $e->getMessage()));
 }
 exit;

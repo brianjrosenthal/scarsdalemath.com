@@ -1,7 +1,8 @@
 <?php
 // A class's roster, for its teachers (and for admins, who can open any class):
-// who is in it, and add a student or another teacher. A student's name, grade
-// and password are changed on manage/student_edit.php. An admin also says here
+// who is in it, and add a student, a parent or another teacher. A student's
+// name, grade, password and games are changed on manage/student_edit.php, a
+// parent's children too; what a student has done is manage/student_history.php. An admin also says here
 // who teaches the class, and moves an account in from another class.
 // Evaluates to manage/class_eval.php.
 // Which class: ?class_id= if it is one of theirs; else the class whose address
@@ -45,34 +46,27 @@ if ($class === null || !ClassManagement::canManage($ctx, (int)$class['id'])) {
 
 $classId = (int)$class['id'];
 $members = ClassManagement::membersOf($classId);
-$students = array_values(array_filter($members, static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere']));
+$students = array_values(array_filter($members, static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere'] && !$m['is_parent']));
+$parents = array_values(array_filter($members, static fn(array $m): bool => !$m['is_teacher'] && !$m['teaches_elsewhere'] && $m['is_parent']));
 $teachers = array_values(array_filter($members, static fn(array $m): bool => $m['is_teacher']));
 // Their home class is this one, but they teach only other classes: not students here.
 $elsewhere = array_values(array_filter($members, static fn(array $m): bool => $m['teaches_elsewhere']));
-// The other classes the viewer teaches, to switch to.
-$otherClasses = [];
-foreach (ClassManagement::listClasses() as $c) {
-    if ((int)$c['id'] !== $classId && in_array((int)$c['id'], $taught, true)) {
-        $otherClasses[] = $c;
-    }
-}
 $room = ClassManagement::MAX_STUDENTS - count($students);
 
 header_html($class['name']);
 ?>
+<?php $classHost = ClassManagement::hostFor($class); ?>
 <div class="page-head">
   <h2><?=h($class['name'])?></h2>
-  <?php if (TeamContestManagement::isAvailable()): ?><a class="button" href="/manage/contest.php?class_id=<?= $classId ?>">Team competition</a><?php endif; ?>
-  <?php if ($ctx->admin): ?><a class="button" href="/admin/classes.php">All classes</a><?php endif; ?>
+  <div class="actions">
+    <?php if ($classHost !== ''): ?><a class="button" href="https://<?=h($classHost)?>/">View Class Site</a><?php endif; ?>
+    <?php if (TeamContestManagement::isAvailable()): ?><a class="button" href="/manage/contest.php?class_id=<?= $classId ?>">Team competition</a><?php endif; ?>
+    <?php if (count($taught) > 1): ?><a class="button" href="/manage/classes.php">My Classes</a><?php endif; ?>
+    <?php if ($ctx->admin): ?><a class="button" href="/admin/classes.php">All classes</a><?php endif; ?>
+  </div>
 </div>
-<?php if ($otherClasses !== []): ?>
-<p class="small">Your other classes:
-  <?php foreach ($otherClasses as $i => $c): ?><?= $i > 0 ? ' · ' : '' ?><a href="/manage/class.php?class_id=<?= (int)$c['id'] ?>"><b><?=h($c['name'])?></b></a><?php endforeach; ?>
-</p>
-<?php endif; ?>
 <?php if ($msg): ?><p class="flash"><?=h($msg)?></p><?php endif; ?>
 <?php if ($err): ?><p class="error"><?=h($err)?></p><?php endif; ?>
-<?php $classHost = ClassManagement::hostFor($class); ?>
 <?php if ($classHost !== ''): ?>
 <p class="small">This class's address is <b><a href="https://<?=h($classHost)?>/"><?=h($classHost)?></a></b>. To sign in, a student goes there, picks their name, and types their password.</p>
 <?php else: ?>
@@ -102,14 +96,18 @@ header_html($class['name']);
       <label>Password <span class="hint">at least <?= ClassManagement::MIN_PASSWORD_CHARS ?> characters; you can see it as you type</span>
         <input type="text" name="password" minlength="<?= ClassManagement::MIN_PASSWORD_CHARS ?>" maxlength="200" required autocomplete="off" autocapitalize="off" spellcheck="false">
       </label>
+      <label>Who is it?
+        <select name="role">
+          <option value="student" selected>A student</option>
+          <option value="parent">A parent (the grade is not used)</option>
+          <option value="teacher">Another teacher of the class</option>
+        </select>
+      </label>
     </div>
-    <label class="inline">
-      <input type="checkbox" name="is_teacher" value="1">
-      This is another teacher of the class (they will be able to add students and set passwords too)
-    </label>
     <p class="small"><?= $room > 0
         ? 'Room for ' . $room . ' more ' . ($room === 1 ? 'student' : 'students') . ' (a class holds ' . ClassManagement::MAX_STUDENTS . ').'
-        : 'The class is full: it has ' . ClassManagement::MAX_STUDENTS . ' students. You can still add a teacher.' ?></p>
+        : 'The class is full: it has ' . ClassManagement::MAX_STUDENTS . ' students. You can still add a parent or a teacher.' ?>
+      A parent is on no leaderboard and sees what their children have done; another teacher can add people and set passwords too.</p>
     <div class="actions"><button type="submit" class="button primary">Add to the class</button></div>
   </form>
 </div>
@@ -130,12 +128,31 @@ header_html($class['name']);
               <?= $s['is_admin'] ? ' <span class="small">(admin)</span>' : '' ?><?= !$s['has_password'] ? ' <span class="small">(no password yet)</span>' : '' ?>
             </td>
             <td><?=h(UserManagement::gradeLabel($s['grade']))?></td>
-            <td><?php if (ClassManagement::canManageStudent($ctx, $s['id'])): ?><a class="button small" href="<?=h($edit)?>">Edit</a><?php endif; ?></td>
+            <td><a href="/manage/student_history.php?user_id=<?= $s['id'] ?>">History</a></td>
           </tr>
         <?php endforeach; ?>
       </tbody>
     </table></div>
-    <p class="small">"Edit" is where a student's name, grade and password are changed.</p>
+    <p class="small">A student's name leads to their page: name, grade, password, and which games they are given. "History" is everything they have done, with their times.</p>
+  <?php endif; ?>
+</div>
+
+<div class="card">
+  <h3>Parents (<?= count($parents) ?>)</h3>
+  <?php if ($parents === []): ?>
+    <p class="small">No parents yet. Add one above, then choose their children on their page.</p>
+  <?php else: ?>
+    <div class="table-scroll"><table class="list">
+      <thead><tr><th>Name</th><th>Children</th></tr></thead>
+      <tbody>
+        <?php foreach ($parents as $p): $children = ClassManagement::childrenOf($p['id']); ?>
+          <tr>
+            <td><a href="/manage/student_edit.php?user_id=<?= $p['id'] ?>"><b><?=h($p['first_name'] . ' ' . $p['last_name'])?></b></a><?= !$p['has_password'] ? ' <span class="small">(no password yet)</span>' : '' ?></td>
+            <td><?= $children === [] ? '<span class="small">none chosen yet</span>' : h(implode(', ', array_map(static fn(array $c): string => (string)$c['first_name'], $children))) ?></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table></div>
   <?php endif; ?>
 </div>
 

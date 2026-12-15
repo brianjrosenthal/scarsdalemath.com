@@ -39,7 +39,9 @@ final class PuzzleGameTest extends TestCase
 
     public function testThereIsALevelForEveryFourthGradeTopic(): void
     {
-        $topics = array_keys(PuzzleGenerationManagement::TOPICS);
+        // The fourth-grade puzzle topics (once the topics of the puzzles Claude wrote for each child's site).
+        $topics = ['shortcuts', 'divisibility', 'factors', 'remainders', 'fractions', 'decimals', 'distance', 'rates', 'ratios', 'percents', 'work', 'venn',
+                   'equations', 'area', 'sequences', 'triangular', 'counting', 'primes', 'measurement', 'averages', 'conversion', 'puzzles', 'cryptarithms'];
         $levels = array_map(static fn(string $key): string => substr($key, strlen(PuzzleGameSkills::PREFIX)), array_values(array_filter(PuzzleGameSkills::levels(), static fn(string $key): bool => !MixedSkillsPuzzles::isSkill($key))));
         $this->assertCount(43, PuzzleGameSkills::levels(), 'and then the twenty multi-skill levels');
         $this->assertSame(array_keys(MixedSkillsPuzzles::SKILLS), array_slice(PuzzleGameSkills::levels(), 23));

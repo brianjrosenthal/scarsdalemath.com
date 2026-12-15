@@ -42,10 +42,14 @@ header_html('Edit ' . $userName);
   <h2>Edit <?= h($userName) ?></h2>
   <div class="actions">
     <?php if ($site): ?>
-      <a class="button" href="/manage/?user_id=<?= (int)$userId ?>">Puzzles</a>
-      <a class="button" href="/manage/site_settings.php?site_id=<?= (int)$site['id'] ?>">Site settings</a>
+      <a class="button" href="/manage/site_settings.php?site_id=<?= (int)$site['id'] ?>">Home page settings</a>
     <?php else: ?>
-      <a class="button" href="/manage/?user_id=<?= (int)$userId ?>">Create site</a>
+      <form method="post" action="/manage/site_create_eval.php">
+        <input type="hidden" name="csrf" value="<?=h(csrf_token())?>">
+        <input type="hidden" name="user_id" value="<?= (int)$userId ?>">
+        <input type="hidden" name="title" value="<?=h(SiteManagement::defaultTitleFor((string)$user['first_name']))?>">
+        <button type="submit" class="button">Create their home page</button>
+      </form>
     <?php endif; ?>
     <a class="button" href="/admin/users.php">Back to Users</a>
   </div>

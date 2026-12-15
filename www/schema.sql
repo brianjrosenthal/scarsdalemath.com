@@ -20,7 +20,10 @@ CREATE TABLE users (
   email_verify_token VARCHAR(64) DEFAULT NULL,
   email_verified_at DATETIME DEFAULT NULL,
   avatar VARCHAR(30) NOT NULL DEFAULT '' COMMENT 'Key of the picture the user chose (lib/Avatars.php); empty = not chosen yet',
-  grade TINYINT NOT NULL DEFAULT 4 COMMENT 'School grade puzzles are written for: 0 = kindergarten, 1-12, 13 = Teacher (UserManagement::GRADES)',
+  grade TINYINT NOT NULL DEFAULT 4 COMMENT 'School grade: 0 = kindergarten, 1-12, 13 = Teacher, 14 = Parent (UserManagement::GRADES)',
+  lightning_course VARCHAR(20) NOT NULL DEFAULT '' COMMENT 'Which lightning game the header leads to; empty = by grade',
+  puzzle_curriculum VARCHAR(20) NOT NULL DEFAULT '' COMMENT 'Which Puzzle Game set is theirs (PuzzleGameSkills::CURRICULA); empty = by class, then grade',
+  algebra_course VARCHAR(20) NOT NULL DEFAULT '' COMMENT 'algebra, algebra2 or none; empty = by grade',
   password_reset_token_hash CHAR(64) DEFAULT NULL,
   password_reset_expires_at DATETIME DEFAULT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -98,7 +101,8 @@ INSERT IGNORE INTO schema_migrations (filename) VALUES
   ('008_site_names_per_class.sql'),
   ('009_class_teachers.sql'),
   ('010_class_curriculum.sql'),
-  ('011_team_contests.sql');
+  ('011_team_contests.sql'),
+  ('012_parents_and_defaults.sql');
 
 -- ===== Sites =====
 -- One public puzzle site per user: its branding and About page, the slug that
@@ -243,6 +247,18 @@ CREATE TABLE class_teachers (
   KEY idx_ct_user (user_id),
   CONSTRAINT fk_ct_class FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE CASCADE,
   CONSTRAINT fk_ct_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ===== Parents and their children =====
+-- A parent (an account whose grade is 14) sees what their children have done.
+CREATE TABLE parent_children (
+  parent_id INT NOT NULL,
+  child_id INT NOT NULL,
+  added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (parent_id, child_id),
+  KEY idx_pc_child (child_id),
+  CONSTRAINT fk_pc_parent FOREIGN KEY (parent_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_pc_child FOREIGN KEY (child_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- ===== Team competitions =====

@@ -71,6 +71,11 @@ final class PuzzleGameManagement {
             // A student: the one their class has been given, else the one for the grade on their account.
             $ofClass = ClassManagement::curriculumOf(ClassManagement::classIdOf($userId));
             $own = PuzzleGameSkills::isCurriculum($ofClass) ? [$ofClass] : PuzzleGameSkills::curriculaForGrade(UserManagement::gradeOf($user));
+            // The one a teacher of their class has given them (the student's page) comes first, and the others stay.
+            $given = UserManagement::defaultsOf($user)['puzzles'];
+            if (PuzzleGameSkills::isCurriculum($given)) {
+                array_unshift($own, $given);
+            }
             // And any set a level of a team competition they are in belongs to, while it runs.
             require_once __DIR__ . '/TeamContestManagement.php';
             return array_values(array_unique(array_merge($own, TeamContestManagement::openCurriculaFor($userId))));

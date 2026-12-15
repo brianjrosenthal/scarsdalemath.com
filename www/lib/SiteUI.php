@@ -13,7 +13,6 @@ require_once __DIR__ . '/TrophyManagement.php';
 require_once __DIR__ . '/LeaderboardManagement.php';
 require_once __DIR__ . '/TeamContestManagement.php';
 require_once __DIR__ . '/TeamContestUI.php';
-require_once __DIR__ . '/PuzzleGenerationManagement.php';
 require_once __DIR__ . '/UserManagement.php';
 require_once __DIR__ . '/ClassManagement.php';
 require_once __DIR__ . '/Avatars.php';
@@ -80,19 +79,12 @@ final class SiteUI {
      * @param array  $ownerActions [['label' => ..., 'url' => ..., 'method' => 'get'|'post', 'fields' => [...], 'confirm' => ?, 'danger' => bool], ...]
      */
     public static function headerHtml(array $site, string $basePath, bool $canEdit, string $title, string $canonicalUrl, array $ownerActions, string $headerExtraHtml = ''): void {
-        $siteTitle = (string)$site['title'];
-        $extraHead = '<style>' . self::accentStyle($site) . '</style>'
-                   . '<link rel="canonical" href="' . self::h($canonicalUrl) . '">'
-                   . '<link rel="alternate" type="application/rss+xml" title="' . self::h($siteTitle) . '" href="' . self::h(SiteResolver::feedUrl($basePath)) . '">';
-        echo self::headHtml($title === '' ? $siteTitle : $title . ' · ' . $siteTitle, $extraHead);
-
-        $owner = UserManagement::findById((int)$site['user_id']);
+        // A person's pages carry their colours; the name at the top is the site's own, and goes to the front page
+        // of the address we are on (a class's, or the main one).
+        $appTitle = Settings::siteTitle();
+        echo self::headHtml($title === '' ? $appTitle : $title . ' · ' . $appTitle, '<style>' . self::accentStyle($site) . '</style>');
         echo '<header class="site-header">';
-        // The name goes to the front page of the address we are on (a class's, or the main one), not to this site's puzzles.
-        echo '<a class="brand" href="/">'
-           . Avatars::svg((string)($owner['avatar'] ?? ''), 44, (string)($owner['first_name'] ?? ''))
-           . '<span>' . self::h($siteTitle)
-           . '<small class="brand-grade">' . self::h(UserManagement::gradeLabel(UserManagement::gradeOf($owner))) . '</small></span></a>';
+        echo '<a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>';
         echo self::accountLinksHtml($canEdit ? $ownerActions : []);
         echo '<nav class="site-nav">'
            . self::gamesNavHtml($basePath, SiteResolver::myPuzzlesUrl($basePath))
@@ -102,67 +94,6 @@ final class SiteUI {
         echo '</header>';
         echo '<main class="site-main">';
         echo self::newTrophiesHtml(TrophyManagement::takeFlash());
-        if (empty($site['is_public'])) {
-            echo '<p class="notice">This site is not public yet. Only you and the admins can see it.</p>';
-        }
-    }
-
-    /** True when the person looking can ask for a puzzle to be written for their own site. */
-    private static function viewerCanAskForPuzzles(): bool {
-        $me = current_user();
-        return $me !== null && PuzzleGenerationManagement::isEnabled() && SiteManagement::findByUserId((int)$me['id']) !== null;
-    }
-
-    /**
-     * The same request as a small form, shown inside the answer box once a
-     * puzzle has been solved, so the next one is a click away. The new puzzle
-     * goes on the visitor's own site. Posts to manage/puzzle_generate_eval.php
-     * like the full form on My Puzzles. '' when they cannot ask for one.
-     */
-    public static function writeMeAPuzzleInlineHtml(): string {
-        if (!self::viewerCanAskForPuzzles()) {
-            return '';
-        }
-        $html = '<div class="write-next"><h3>Ready for another? Get a new puzzle written for your site</h3>'
-              . '<form method="post" action="/manage/puzzle_generate_eval.php" class="write-next-form">'
-              . '<input type="hidden" name="csrf" value="' . self::h(csrf_token()) . '">'
-              . '<input type="hidden" name="user_id" value="' . (int)current_user()['id'] . '">'
-              . '<span class="write-next-levels" role="group" aria-label="How hard?">';
-        foreach (PuzzleGenerationManagement::LEVELS as $level => $stars) {
-            $html .= '<label><input type="radio" name="level" value="' . self::h($level) . '"'
-                   . ($level === PuzzleGenerationManagement::DEFAULT_LEVEL ? ' checked' : '') . '><span>' . self::h(ucfirst($level)) . '</span></label>';
-        }
-        $html .= '</span>';
-        // Fourth and fifth graders choose a topic; for other grades one is chosen for them.
-        $grade = UserManagement::gradeOf(current_user());
-        if (PuzzleGenerationManagement::gradeChoosesTopic($grade)) {
-            $html .= '<label class="visually-hidden" for="write-next-topic">About what?</label>'
-                   . '<select name="topic" id="write-next-topic"><option value="">Surprise me</option>';
-            foreach (PuzzleGenerationManagement::topicsForGrade($grade) as $key => $topic) {
-                $from = $topic['from'] ?? 'easy';
-                $html .= '<option value="' . self::h($key) . '">' . self::h($topic['label']) . ($from !== 'easy' ? ' (' . self::h($from) . ' or harder)' : '') . '</option>';
-            }
-            $html .= '</select>';
-        }
-        return $html . '<button type="submit">✦ Write me a puzzle</button></form></div>';
-    }
-
-    /**
-     * "Generate another puzzle like this one", under a puzzle: a new puzzle of
-     * the same kind and level is written for the visitor's own site. '' when
-     * they cannot ask for one.
-     */
-    public static function anotherLikeThisHtml(array $puzzle): string {
-        if (!self::viewerCanAskForPuzzles()) {
-            return '';
-        }
-        return '<form method="post" action="/manage/puzzle_generate_eval.php" class="another-like-this">'
-             . '<input type="hidden" name="csrf" value="' . self::h(csrf_token()) . '">'
-             . '<input type="hidden" name="user_id" value="' . (int)current_user()['id'] . '">'
-             . '<input type="hidden" name="like" value="' . (int)$puzzle['id'] . '">'
-             . '<button type="submit">✦ Generate another puzzle like this one</button>'
-             . '<span>It goes on your own site.</span>'
-             . '</form>';
     }
 
     /**
@@ -285,25 +216,15 @@ final class SiteUI {
      *                              leave it out (on a site's custom domain)
      */
     public static function footerHtml(array $site, string $basePath, ?array $owner, bool $canEdit, ?string $directoryUrl): void {
-        $by = $owner ? trim((string)($owner['first_name'] ?? '')) : '';
         $here = (string)($_SERVER['REQUEST_URI'] ?? '/');
         echo '</main>';
         echo '<footer class="site-footer">';
-        // "Eve's Math Puzzles" already says whose it is; "Number Fun by Eve" needs the name.
-        $titleNamesOwner = $by !== '' && mb_stripos((string)$site['title'], $by) !== false;
-        echo '<span>' . self::h($site['title']) . ($by !== '' && !$titleNamesOwner ? ' by ' . self::h($by) : '') . '</span>';
+        echo '<span>' . self::h(Settings::siteTitle()) . '</span>';
         echo '<span class="site-footer-links">';
-        // No "RSS" and no "More puzzle sites" here any more ($directoryUrl is unused): the feed is still in the page's <head>.
         if (current_user()) {
-            if ($canEdit) {
-                echo '<a href="/manage/?user_id=' . (int)$site['user_id'] . '">Manage</a>';
-                echo '<a href="/manage/site_settings.php?site_id=' . (int)$site['id'] . '&amp;next=' . self::h(urlencode($here)) . '">Site settings</a>';
-            }
             echo '<a href="/profile/look.php">My look</a>';
             echo '<a href="/logout.php">Log out</a>';
         } else {
-            // Cookies are per hostname, so the owner may be signed in on the
-            // main site yet anonymous on their own domain; this is their way in.
             echo '<a href="/login.php?next=' . self::h(urlencode($here)) . '">Log in</a>';
         }
         echo '</span>';
@@ -348,7 +269,12 @@ final class SiteUI {
         // A teacher's way to their class (its students, its team competition): the class whose address this is, if they teach it.
         $teaching = count(ClassManagement::classesTaughtBy((int)$user['id']));
         if ($teaching > 0) {
-            $html .= '<a class="site-account-link" href="/manage/class.php">' . ($teaching > 1 ? 'My Classes' : 'My Class') . '</a>';
+            // One class: straight to it. Several: the list of them.
+            $html .= '<a class="site-account-link" href="' . ($teaching > 1 ? '/manage/classes.php' : '/manage/class.php') . '">' . ($teaching > 1 ? 'My Classes' : 'My Class') . '</a>';
+        }
+        // A parent's way to what their children have done.
+        if (UserManagement::isParent($user) || ClassManagement::childrenOf((int)$user['id']) !== []) {
+            $html .= '<a class="site-account-link" href="/manage/children.php">My Children</a>';
         }
         if (!empty($user['is_admin'])) {
             $html .= '<a class="site-account-link" href="/admin/users.php">Admin</a>';
@@ -439,7 +365,7 @@ final class SiteUI {
              . '</form>'
              . '<p class="answer-verdict' . ($state !== '' ? ' ' . $state : '') . '" data-answer-verdict role="status" aria-live="polite">' . self::h($message) . '</p>'
              . '<p class="answer-solvers" data-answer-solvers>' . self::h(self::solversLabel($solvers)) . '</p>'
-             . '<div data-answer-next>' . ($solved ? self::writeMeAPuzzleInlineHtml() : '') . '</div>'
+             . '<div data-answer-next>' . '' . '</div>'
              . '<div data-answer-explanations>' . (isset($answering['explanations']) ? self::explanationsHtml($answering['explanations']) : '') . '</div>'
              . '</section>';
     }
@@ -631,6 +557,11 @@ final class SiteUI {
         if (!$user) {
             return 'algebra';
         }
+        // A teacher of their class has said which (the student's page): that, whatever the grade.
+        $set = UserManagement::defaultsOf($user)['algebra'];
+        if ($set !== '') {
+            return $set === 'none' ? null : $set;
+        }
         $userId = (int)$user['id'];
         $signedIn = UserContext::getLoggedInUserContext();
         $classId = $signedIn !== null && $signedIn->id === $userId ? ClassManagement::viewingClassId() : ClassManagement::classIdOf($userId);
@@ -681,6 +612,11 @@ final class SiteUI {
         if (!$user) {
             return null;
         }
+        // A teacher of their class has said which (the student's page): that, whatever the grade.
+        $set = UserManagement::defaultsOf($user)['lightning'];
+        if ($set !== '') {
+            return $set === 'lightning' ? null : $set;
+        }
         $signedIn = UserContext::getLoggedInUserContext();
         $classId = $signedIn !== null && $signedIn->id === (int)$user['id'] ? ClassManagement::viewingClassId() : ClassManagement::classIdOf((int)$user['id']);
         return [1 => 'lightning1', 2 => 'lightning2', 3 => 'lightning3'][self::gradeToShow($user, $classId)] ?? null;
@@ -694,6 +630,11 @@ final class SiteUI {
     /** algebraOffered() for a users row (null: a guest). */
     public static function algebraOfferedTo(?array $user): bool {
         return self::algebraCourseFor($user) === 'algebra';
+    }
+
+    /** The header's menu (the games, the leaderboard) for a page that is nobody's in particular: a class page, an admin page. */
+    public static function navHtml(): string {
+        return '<nav class="site-nav">' . self::gamesNavHtml('', '/') . '<a href="/leaderboard/">Leaderboard</a></nav>';
     }
 
     private static function gamesNavHtml(string $basePath, string $puzzlesUrl): string {
@@ -719,11 +660,11 @@ final class SiteUI {
         echo self::headHtml($title . ' · ' . $appTitle);
         echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
            . self::accountLinksHtml()
-           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a></nav>' . $headerExtraHtml . TeamContestUI::stripSlotHtml('') . '</header>';
+           . '<nav class="site-nav">' . self::gamesNavHtml('', '/') . '<a href="/leaderboard/">Leaderboard</a></nav>' . $headerExtraHtml . TeamContestUI::stripSlotHtml('') . '</header>';
         echo '<main class="site-main">' . self::newTrophiesHtml(TrophyManagement::takeFlash()) . $boardHtml . '</main>';
         // Signed out here only on the games a guest may play (the Lightning Skills Game, Algebra, the Puzzle Game).
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">'
-           . (current_user() ? '<a href="/manage/">Manage</a><a href="/logout.php">Log out</a>' : '<a href="/login.php">Log in</a>') . '</span></footer>';
+           . (current_user() ? '<a href="/profile/look.php">My look</a><a href="/logout.php">Log out</a>' : '<a href="/login.php">Log in</a>') . '</span></footer>';
         echo ApplicationUI::jsScript('/main.js') . '</body></html>';
     }
 
@@ -755,7 +696,7 @@ final class SiteUI {
         echo '</main>';
         echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">';
         if (current_user()) {
-            echo '<a href="/leaderboard/">Leaderboard</a><a href="/manage/">Manage</a><a href="/logout.php">Log out</a>';
+            echo '<a href="/leaderboard/">Leaderboard</a><a href="/profile/look.php">My look</a><a href="/logout.php">Log out</a>';
         } else {
             echo '<a href="/login.php">Log in</a>';
         }
@@ -770,6 +711,8 @@ final class SiteUI {
      */
     public static function welcomeHtml(array $user, string $basePath): string {
         $userId = (int)$user['id'];
+        // Shown to someone else (a teacher, a parent), it is the same page without the greeting.
+        $mine = $userId === (int)(current_user()['id'] ?? $userId);
         $lightningCourse = self::lightningCourseFor($user);
         $lightning = $lightningCourse !== null ? LightningManagement::algebraProgress($userId, $lightningCourse) : LightningManagement::gameProgress($userId);
         $puzzleSet = PuzzleGameManagement::curriculaFor($user)[0];
@@ -790,8 +733,8 @@ final class SiteUI {
              . '<span class="front-dragon">🐉</span><span class="front-unicorn">🦄</span>'
              . '<span class="front-ice front-ice-left">🍦</span><span class="front-ice front-ice-right">🍨</span>'
              . '<i></i><i></i><i></i><i></i><i></i><i></i></div>'
-             . '<h1>Welcome, ' . self::h($user['first_name'] ?? '') . '!</h1>'
-             . '<p class="front-tagline">What will you play today?</p></div>'
+             . '<h1>' . ($mine ? 'Welcome, ' . self::h($user['first_name'] ?? '') . '!' : self::h($user['first_name'] ?? '')) . '</h1>'
+             . '<p class="front-tagline">' . ($mine ? 'What will you play today?' : 'How far they are') . '</p></div>'
              . TeamContestUI::noticeHtml($userId, $basePath)
              . '<nav class="front-buttons' . ($algebra === null ? ' front-buttons-two' : '') . '" aria-label="Your games">'
              . $button('front-game', $lightningCourse !== null ? SiteResolver::algebraUrl($basePath, 0, $lightningCourse) : SiteResolver::lightningGameUrl($basePath), '⚡', 'Lightning Math', $lightning)
@@ -804,51 +747,7 @@ final class SiteUI {
              . $stat($puzzles['done'], 'puzzle level done', 'puzzle levels done')
              . ($algebra !== null ? $stat($algebra['done'], 'algebra level done', 'algebra levels done') : '')
              . $stat($trophies, 'trophy won', 'trophies won')
-             . '</ul></section>'
-             . '<p class="welcome-more"><a href="' . self::h(SiteResolver::myPuzzlesUrl($basePath)) . '">My puzzles</a></p></div>';
-    }
-
-    /**
-     * "Puzzles" on the main site (/puzzles/): a link to every public site.
-     * @param array $sites rows from SiteManagement::listPublicSitesForDirectory()
-     */
-    public static function directoryPage(array $sites): void {
-        $appTitle = Settings::siteTitle();
-        echo self::headHtml($appTitle);
-        echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . self::h($appTitle) . '</a>'
-           . self::accountLinksHtml()
-           . '<nav class="site-nav">' . self::gamesNavHtml('', '/puzzles/') . '<a href="/leaderboard/">Leaderboard</a></nav>' . $headerExtraHtml . '</header>';
-        echo '<main class="site-main">';
-        echo '<h1>' . self::h($appTitle) . '</h1>';
-        echo '<p>Puzzles written by kids, for anyone who enjoys figuring things out. Pick a site, grab a pencil and some scrap paper, and try one.</p>';
-        if ($sites === []) {
-            echo '<p class="empty">The first puzzles are on their way.</p>';
-        } else {
-            $grades = UserManagement::gradesByUser();
-            echo '<ul class="site-list">';
-            foreach ($sites as $s) {
-                $by = trim((string)($s['first_name'] ?? ''));
-                $count = (int)$s['published_count'];
-                $trophies = (int)($s['trophy_count'] ?? 0);
-                $grade = UserManagement::gradeLabel($grades[(int)$s['user_id']] ?? UserManagement::DEFAULT_GRADE);
-                echo '<li class="site-card">' . Avatars::svg((string)($s['avatar'] ?? ''), 64, $by)
-                   . '<p><a class="site-name" href="' . self::h(SiteResolver::publicHomeUrl($s)) . '">' . self::h($s['title']) . '</a><br>'
-                   . '<span class="site-by">' . ($by !== '' ? 'by ' . self::h($by) . ' · ' : '') . self::h($grade) . ' · '
-                   . ($count > 0 ? self::countLabel($count, 'puzzle') : 'no puzzles yet')
-                   . ($trophies > 0 ? ' · ' . self::countLabel($trophies, 'trophy') : '') . '</span>'
-                   . (trim((string)$s['tagline']) !== '' ? '<br>' . self::h($s['tagline']) : '')
-                   . '</p></li>';
-            }
-            echo '</ul>';
-        }
-        echo '</main>';
-        echo '<footer class="site-footer"><span>' . self::h($appTitle) . '</span><span class="site-footer-links">';
-        if (current_user()) {
-            echo '<a href="/manage/">Manage</a><a href="/logout.php">Log out</a>';
-        } else {
-            echo '<a href="/login.php">Log in</a>';
-        }
-        echo '</span></footer></body></html>';
+             . '</ul></section></div>';
     }
 
     /** A complete, styled "not found" page (also used for private sites). */
@@ -858,7 +757,7 @@ final class SiteUI {
         echo self::headHtml('Not found · ' . $title, $site ? '<style>' . self::accentStyle($site) . '</style>' : '');
         echo '<main class="site-main not-found">';
         echo '<p class="not-found-code">404</p><h1>' . self::h($message) . '</h1>';
-        echo '<p><a href="' . self::h($site ? SiteResolver::homeUrl($basePath) : SiteResolver::directoryUrl()) . '">' . ($site ? 'Back to ' . self::h($title) : 'See all the puzzle sites') . '</a></p>';
+        echo '<p><a href="/">Back to the front page</a></p>';
         echo '</main></body></html>';
     }
 }

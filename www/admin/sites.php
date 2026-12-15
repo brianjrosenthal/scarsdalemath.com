@@ -36,7 +36,6 @@ header_html('Sites');
             <td><?= !empty($s['is_public']) ? '<span class="status-verified">Yes</span>' : '<span class="status-pending">No</span>' ?></td>
             <td class="small">
               <a class="button small" href="/manage/site_settings.php?site_id=<?= (int)$s['id'] ?>">Settings</a>
-              <a class="button small" href="/manage/?user_id=<?= (int)$s['user_id'] ?>">Puzzles</a>
             </td>
           </tr>
         <?php endforeach; ?>

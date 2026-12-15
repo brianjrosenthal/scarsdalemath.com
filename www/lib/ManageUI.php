@@ -6,14 +6,12 @@ require_once __DIR__ . '/../partials.php';
 require_once __DIR__ . '/UserManagement.php';
 require_once __DIR__ . '/SiteManagement.php';
 require_once __DIR__ . '/SiteResolver.php';
-require_once __DIR__ . '/PuzzleManagement.php';
-require_once __DIR__ . '/PuzzleGenerationManagement.php';
 require_once __DIR__ . '/Avatars.php';
 
 /**
- * Helpers shared by the /manage/ authoring pages: whose content is being
- * edited, form round-tripping, and the reusable fragments (Markdown editor,
- * the puzzle form fields, the dashboard's puzzle list).
+ * Helpers shared by the pages about a person's home page and look: whose it
+ * is, form round-tripping, and the reusable fragments (Markdown editor, the
+ * colour and picture pickers).
  */
 final class ManageUI {
 
@@ -30,7 +28,7 @@ final class ManageUI {
         }
         if (empty($me['is_admin'])) {
             http_response_code(403);
-            die('You can only manage your own puzzles.');
+            die('You can only change your own pages.');
         }
         $user = UserManagement::findById($requested);
         if (!$user) {
@@ -46,26 +44,10 @@ final class ManageUI {
         return ((int)$me['id'] === $userId) ? '' : '?user_id=' . $userId;
     }
 
+    /** Where the pages about one person's home page go back to: the account's admin page, or for the person themself the front page. */
     public static function dashboardUrl(int $userId): string {
-        $p = self::userParam($userId);
-        return '/manage/' . $p;
-    }
-
-    /** Admin-only dropdown to jump between users' sites. */
-    public static function siteSwitcherHtml(int $currentUserId): string {
         $me = current_user();
-        if (empty($me['is_admin'])) {
-            return '';
-        }
-        // A box to type a name into, not a list of every account: choosing someone goes straight to their puzzles.
-        $current = UserManagement::findById($currentUserId);
-        return '<form method="get" action="/manage/" class="site-switcher">'
-             . '<label class="inline"><span class="small">Managing:</span> '
-             . ApplicationUI::userPickerHtml('user_id', [
-                   'placeholder' => 'Type a name', 'label' => 'Whose puzzles to manage', 'required' => true, 'submit' => true,
-                   'selected' => $current ? ['id' => $currentUserId, 'name' => trim($current['first_name'] . ' ' . $current['last_name'])] : null,
-               ])
-             . '</label></form>';
+        return !empty($me['is_admin']) ? '/admin/user_edit.php?id=' . $userId : '/';
     }
 
     // ---- form round-tripping ---------------------------------------------
@@ -128,83 +110,6 @@ final class ManageUI {
     }
 
     /**
-     * The fields of a puzzle in the admin's editor. (There is no hint field:
-     * puzzles no longer have hints.)
-     * $form holds the puzzle's columns (or what the writer typed, after a
-     * failed save).
-     */
-    public static function puzzleFieldsHtml(array $form): string {
-        $difficulty = (int)($form['difficulty'] ?? PuzzleManagement::DEFAULT_DIFFICULTY);
-        $html = '<label>Title'
-              . '<input type="text" name="title" value="' . h((string)($form['title'] ?? '')) . '" required maxlength="150" placeholder="e.g. The Ribbon Loop">'
-              . '</label>';
-        $html .= self::markdownFieldHtml('question_markdown', 'The puzzle', (string)($form['question_markdown'] ?? ''),
-            'tell the story, then end with the question to figure out');
-        $html .= '<label>The answer <span class="hint">so readers can type theirs and have it checked. Just the answer: 8, or 3/4, or 9, 7, 3. Any way of writing the same number counts (8 penguins, eight, 6/8 for 3/4). Left blank, the puzzle has no answer box.</span>'
-               . '<input type="text" name="answer" value="' . h((string)($form['answer'] ?? '')) . '" maxlength="255" autocomplete="off" placeholder="e.g. 8">'
-               . '</label>';
-        $html .= self::markdownFieldHtml('solution_markdown', 'Solution', (string)($form['solution_markdown'] ?? ''),
-            'the answer and why it is right; hidden until they open it', null, 8);
-        $html .= self::markdownFieldHtml('further_markdown', 'Go further', (string)($form['further_markdown'] ?? ''),
-            'optional: a harder follow-up question for someone who wants more', null, 4);
-
-        $html .= '<div class="grid form-grid">';
-        $html .= '<label>Topics <span class="hint">up to ' . PuzzleManagement::MAX_TOPICS . ', separated by commas</span>'
-               . '<input type="text" name="topics" value="' . h(str_replace(',', ', ', (string)($form['topics'] ?? ''))) . '" maxlength="255" placeholder="e.g. patterns, strategy">'
-               . '</label>';
-        $html .= '<label>How hard is it?<select name="difficulty">';
-        foreach (PuzzleManagement::DIFFICULTY_LABELS as $stars => $label) {
-            $html .= '<option value="' . $stars . '"' . ($stars === $difficulty ? ' selected' : '') . '>'
-                   . str_repeat('★', $stars) . ' ' . h($label) . '</option>';
-        }
-        $html .= '</select></label>';
-        $html .= '</div>';
-        $html .= '<label>Teaser <span class="hint">optional: one or two sentences shown in lists; left blank, the start of the puzzle is used</span>'
-               . '<input type="text" name="teaser" value="' . h((string)($form['teaser'] ?? '')) . '" maxlength="255">'
-               . '</label>';
-        return $html;
-    }
-
-    /**
-     * The "Write me a puzzle" card: asks Claude for a puzzle and publishes it
-     * (see PuzzleGenerationManagement). '' when the server is not set up for it.
-     */
-    public static function generateFormHtml(int $userId): string {
-        if (!PuzzleGenerationManagement::isEnabled()) {
-            return '';
-        }
-        $html = '<div class="card generate-card" id="write-me-a-puzzle"><h3>Write me a puzzle</h3>'
-              . '<p class="small">A new puzzle is written, checked and published on your site, with an answer box. You can take it down afterwards.</p>'
-              . '<form method="post" action="/manage/puzzle_generate_eval.php" class="generate-form stack">'
-              . '<input type="hidden" name="csrf" value="' . h(csrf_token()) . '">'
-              . '<input type="hidden" name="user_id" value="' . $userId . '">';
-
-        $hints = ['easy' => 'one step', 'medium' => 'two or more steps', 'hard' => 'a real puzzle'];
-        $html .= '<fieldset class="level-picker"><legend>How hard?</legend>';
-        foreach (PuzzleGenerationManagement::LEVELS as $level => $stars) {
-            $html .= '<label class="level-option"><input type="radio" name="level" value="' . h($level) . '"'
-                   . ($level === PuzzleGenerationManagement::DEFAULT_LEVEL ? ' checked' : '') . '>'
-                   . '<span><b>' . h(ucfirst($level)) . '</b> ' . str_repeat('★', $stars) . '<br><small>' . h($hints[$level]) . '</small></span></label>';
-        }
-        $html .= '</fieldset>';
-
-        // Puzzles are written for the grade of whoever's site this is. Fourth
-        // and fifth graders choose a topic; for other grades one is chosen.
-        $grade = PuzzleGenerationManagement::gradeForUser($userId);
-        if (PuzzleGenerationManagement::gradeChoosesTopic($grade)) {
-            $html .= '<label>About what?<select name="topic"><option value="">Surprise me</option>';
-            foreach (PuzzleGenerationManagement::topicsForGrade($grade) as $key => $topic) {
-                $from = $topic['from'] ?? 'easy';
-                $html .= '<option value="' . h($key) . '">' . h($topic['label']) . ($from !== 'easy' ? ' (' . h($from) . ' or harder)' : '') . '</option>';
-            }
-            $html .= '</select></label>';
-        }
-        $html .= '<p class="small">Written for ' . h(UserManagement::gradeLabel($grade)) . '.</p>';
-
-        return $html . '<div class="actions"><button type="submit" class="button primary">&#10022; Write me a puzzle</button></div></form></div>';
-    }
-
-    /**
      * Radio buttons for the site's colour scheme (SiteManagement::ACCENTS),
      * each a small sample of the page: its paper, its ink and its accent.
      */
@@ -228,46 +133,5 @@ final class ManageUI {
                    . Avatars::svg($key, 84, '', Avatars::label($key)) . '</label>';
         }
         return $html . '</div>';
-    }
-
-    /** The puzzle fields of a submitted form, as PuzzleManagement expects them. */
-    public static function puzzleDataFromPost(): array {
-        $data = [];
-        foreach (['title', 'teaser', 'topics', 'question_markdown', 'solution_markdown', 'further_markdown', 'answer'] as $field) {
-            $data[$field] = (string)($_POST[$field] ?? '');
-        }
-        $data['difficulty'] = (int)($_POST['difficulty'] ?? PuzzleManagement::DEFAULT_DIFFICULTY);
-        return $data;
-    }
-
-    /**
-     * The dashboard's list of a user's puzzles (drafts first), each with a link
-     * to its page (where it can be taken down or deleted) and, for an admin,
-     * to the editor.
-     */
-    public static function puzzleListHtml(array $puzzles, array $site, int $userId): string {
-        if ($puzzles === []) {
-            return '<p class="muted">No puzzles yet. Use "Write me a puzzle" below to get the first one.</p>';
-        }
-        $canRewrite = PuzzleManagement::canRewrite(UserContext::getLoggedInUserContext());
-        $base = SiteResolver::basePathFor($site);
-        $html = '<ul class="tree">';
-        foreach ($puzzles as $p) {
-            $published = !empty($p['is_published']);
-            $topics = implode(' · ', PuzzleManagement::topicsOf($p));
-            $pageUrl = SiteResolver::puzzleUrl($base, (string)$p['slug']);
-            $html .= '<li><div class="tree-node">'
-                   . '<a class="title" href="' . h($pageUrl) . '">' . h($p['title']) . '</a>'
-                   . ($published ? '<span class="badge published">Published</span>' : '<span class="badge draft">Draft</span>')
-                   . '<span class="small">' . str_repeat('★', (int)$p['difficulty'])
-                   . ($topics !== '' ? ' · ' . h($topics) : '')
-                   . ($published && $p['published_at'] !== null ? ' · ' . h(date('M j, Y', strtotime((string)$p['published_at']))) : '')
-                   . '</span>'
-                   . '<span class="tools">'
-                   . ($canRewrite ? '<a href="/manage/puzzle_edit.php?id=' . (int)$p['id'] . '">Edit</a>' : '')
-                   . '<a href="' . h($pageUrl) . '">' . ($published ? 'View' : 'Preview') . '</a>'
-                   . '</span></div></li>';
-        }
-        return $html . '</ul>';
     }
 }

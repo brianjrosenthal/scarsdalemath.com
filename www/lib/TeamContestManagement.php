@@ -116,7 +116,7 @@ final class TeamContestManagement {
     private static function gradesOf(int $classId): array {
         $grades = [];
         foreach (ClassManagement::membersOf($classId) as $m) {
-            if ($m['home'] && !$m['is_teacher'] && !$m['teaches_elsewhere'] && $m['grade'] !== UserManagement::TEACHER_GRADE) {
+            if ($m['home'] && !$m['is_teacher'] && !$m['teaches_elsewhere'] && !in_array($m['grade'], UserManagement::GROWN_UP_GRADES, true)) {
                 $grades[$m['grade']] = ($grades[$m['grade']] ?? 0) + 1;
             }
         }
@@ -345,7 +345,7 @@ final class TeamContestManagement {
     public static function eligibleOf(int $classId): array {
         $people = [];
         foreach (ClassManagement::membersOf($classId) as $m) {
-            $teacher = $m['is_teacher'] || $m['teaches_elsewhere'] || $m['grade'] === UserManagement::TEACHER_GRADE;
+            $teacher = $m['is_teacher'] || $m['teaches_elsewhere'] || in_array($m['grade'], UserManagement::GROWN_UP_GRADES, true);
             if ($m['home'] || $m['is_teacher']) {
                 $people[] = ['id' => $m['id'], 'first_name' => $m['first_name'], 'last_name' => $m['last_name'], 'is_teacher' => $teacher];
             }

@@ -7,9 +7,8 @@ require_once __DIR__ . '/SiteManagement.php';
 require_once __DIR__ . '/SiteResolver.php';
 
 /**
- * Page chrome for the authoring/admin side of the app (everything except the
- * public sites, which SiteUI renders): the top bar with brand, nav, the Admin
- * dropdown and the profile menu, and the <main> wrapper.
+ * Page chrome for the class, parent, profile and admin pages: the same header
+ * as the rest of the site (SiteUI's), and the form pieces they share.
  */
 class ApplicationUI {
 
@@ -72,95 +71,52 @@ class ApplicationUI {
         return '<script src="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"></script>';
     }
 
+    /** The pages of the Admin menu, in the row under the header of every admin page. */
+    private const ADMIN_PAGES = [
+        ['path' => '/admin/users.php', 'label' => 'Users', 'also' => ['user_add.php', 'user_edit.php']],
+        ['path' => '/admin/classes.php', 'label' => 'Classes', 'also' => ['class_edit.php']],
+        ['path' => '/admin/sites.php', 'label' => 'Home pages', 'also' => []],
+        ['path' => '/admin/party_preview.php', 'label' => 'End-of-level party', 'also' => []],
+        ['path' => '/admin/settings.php', 'label' => 'Settings', 'also' => []],
+        ['path' => '/admin/migrations.php', 'label' => 'Migrations', 'also' => []],
+        ['path' => '/admin/activity_log.php', 'label' => 'Activity Log', 'also' => []],
+        ['path' => '/admin/email_log.php', 'label' => 'Email Log', 'also' => []],
+    ];
+
     /**
-     * Page shell: top bar with the brand, main nav, admin menu and profile
-     * menu; content renders inside <main>.
+     * Page shell of the class, parent, profile and admin pages: the same header as every other page of the site
+     * (SiteUI: the name, which goes to the front page of the address we are on; the account links; the games),
+     * and on an admin page a row of the admin pages under it. Content renders inside <main>.
      */
     public static function headerHtml(string $title): void {
+        require_once __DIR__ . '/SiteUI.php';
         $u = current_user();
-        $script = $_SERVER['SCRIPT_NAME'] ?? '';
+        $script = (string)($_SERVER['SCRIPT_NAME'] ?? '');
         $siteTitle = Settings::siteTitle();
 
-        $mySite = $u ? SiteManagement::findByUserId((int)$u['id']) : null;
-
-        echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
-        echo '<title>' . h($title) . ' - ' . h($siteTitle) . '</title>';
-        echo self::cssLink('/styles.css');
-        echo '</head><body>';
-
+        echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
+        echo '<title>' . h($title) . ' · ' . h($siteTitle) . '</title>';
+        echo self::cssLink('/site.css') . self::cssLink('/manage.css');
+        echo '</head><body class="site manage">';
+        echo '<header class="site-header"><a class="brand" href="/"><b aria-hidden="true">✦</b> ' . h($siteTitle) . '</a>';
         if ($u) {
-            $navItems = [
-                ['path' => '/manage/', 'label' => 'My Puzzles', 'prefixes' => ['/manage/']],
-            ];
-            // A teacher's way to their class: its students and their passwords.
-            require_once __DIR__ . '/ClassManagement.php';
-            $teaching = count(ClassManagement::classesTaughtBy((int)$u['id']));
-            if ($teaching > 0) {
-                $navItems[] = ['path' => '/manage/class.php', 'label' => $teaching > 1 ? 'My Classes' : 'My Class', 'prefixes' => ['/manage/class', '/manage/student_edit', '/manage/contest']];
-            }
-            if ($mySite) {
-                $navItems[] = ['path' => SiteResolver::publicHomeUrl($mySite), 'label' => 'View My Site', 'prefixes' => []];
-            }
-
-            echo '<header class="topbar">';
-            echo '<a class="brand" href="/manage/"><span class="brand-mark" aria-hidden="true">&#10022;</span> ' . h($siteTitle) . '</a>';
-
-            echo '<nav class="topnav">';
-            foreach ($navItems as $item) {
-                $active = false;
-                foreach ($item['prefixes'] as $prefix) {
-                    if (strpos($script, $prefix) === 0) { $active = true; break; }
+            echo SiteUI::accountLinksHtml();
+            echo SiteUI::navHtml();
+            if (!empty($u['is_admin']) && strpos($script, '/admin/') === 0) {
+                echo '<nav class="admin-nav" aria-label="Admin">';
+                foreach (self::ADMIN_PAGES as $item) {
+                    $active = in_array(basename($script), [basename($item['path']), ...$item['also']], true);
+                    echo '<a href="' . h($item['path']) . '"' . ($active ? ' aria-current="page"' : '') . '>' . h($item['label']) . '</a>';
                 }
-                echo '<a href="' . h($item['path']) . '"' . ($active ? ' class="active"' : '') . '>' . h($item['label']) . '</a>';
+                echo '</nav>';
             }
-
-            if (!empty($u['is_admin'])) {
-                $inAdmin = strpos($script, '/admin/') === 0;
-                $adminItems = [
-                    ['path' => '/admin/users.php', 'label' => 'Users'],
-                    ['path' => '/admin/sites.php', 'label' => 'Sites'],
-                    ['path' => '/admin/classes.php', 'label' => 'Classes'],
-                    ['path' => '/admin/puzzle_requests.php', 'label' => 'Puzzle requests'],
-                    ['path' => '/admin/party_preview.php', 'label' => 'End-of-level party'],
-                    ['path' => '/admin/settings.php', 'label' => 'Settings'],
-                    ['path' => '/admin/migrations.php', 'label' => 'Migrations'],
-                    ['path' => '/admin/activity_log.php', 'label' => 'Activity Log'],
-                    ['path' => '/admin/email_log.php', 'label' => 'Email Log'],
-                ];
-                $adminLinks = '';
-                foreach ($adminItems as $item) {
-                    $active = $inAdmin && basename(parse_url($item['path'], PHP_URL_PATH)) === basename($script);
-                    $adminLinks .= '<a href="' . h($item['path']) . '" role="menuitem"' . ($active ? ' class="active"' : '') . '>' . h($item['label']) . '</a>';
-                }
-                echo '<span class="menu-wrap">'
-                   . '<button type="button" id="adminToggle" class="topnav-toggle' . ($inAdmin ? ' active' : '') . '" aria-expanded="false" aria-controls="adminMenu">Admin &#9662;</button>'
-                   . '<span id="adminMenu" class="popup-menu hidden" role="menu" aria-hidden="true">' . $adminLinks . '</span>'
-                   . '</span>';
-            }
-            echo '</nav>';
-
-            echo '<div class="topbar-right">';
-            $initials = strtoupper((string)substr((string)($u['first_name'] ?? ''), 0, 1) . (string)substr((string)($u['last_name'] ?? ''), 0, 1));
-            $name = trim((string)($u['first_name'] ?? '') . ' ' . (string)($u['last_name'] ?? ''));
-            echo '<span class="menu-wrap">'
-               . '<button type="button" id="profileToggle" class="avatar" aria-expanded="false" aria-controls="profileMenu" title="' . h($name) . '" aria-label="Account menu for ' . h($name) . '">' . h($initials) . '</button>'
-               . '<span id="profileMenu" class="popup-menu popup-menu-right hidden" role="menu" aria-hidden="true">'
-               .   '<a href="/profile/look.php" role="menuitem">My look</a>'
-               .   '<a href="/profile/change_password.php" role="menuitem">Change Password</a>'
-               .   '<a href="/logout.php" role="menuitem">Logout</a>'
-               . '</span>'
-               . '</span>';
-            echo '</div>';
-            echo '</header>';
-
-            echo '<div class="content"><main>';
-        } else {
-            echo '<header class="topbar"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">&#10022;</span> ' . h($siteTitle) . '</a></header>';
-            echo '<div class="content"><main>';
         }
+        echo '</header><main class="site-main">';
     }
 
     public static function footerHtml(): void {
-        echo '</main></div>' . self::jsScript('/main.js') . '</body></html>';
+        echo '</main><footer class="site-footer"><span>' . h(Settings::siteTitle()) . '</span><span class="site-footer-links">'
+           . (current_user() ? '<a href="/profile/look.php">My look</a><a href="/profile/change_password.php">Change password</a><a href="/logout.php">Log out</a>' : '<a href="/login.php">Log in</a>')
+           . '</span></footer>' . self::jsScript('/main.js') . '</body></html>';
     }
 }

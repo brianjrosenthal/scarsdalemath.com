@@ -167,8 +167,8 @@ class UserManagement {
     // ---- accounts in a class, made and looked after by its teachers -----------
 
     /**
-     * Make an account in a class: a student, or with 'is_teacher' another
-     * teacher of it. For the class's teachers and for admins
+     * Make an account in a class: a student, with 'is_teacher' another
+     * teacher of it, or with 'is_parent' a parent (grade "Parent": no student, no power over the class). For the class's teachers and for admins
      * (ClassManagement::canManage). The account has no email: its password is
      * the one given here, and it can sign in straight away. It gets a puzzle
      * site like every account.
@@ -185,8 +185,9 @@ class UserManagement {
         $last = self::str($data['last_name'] ?? '');
         $password = (string)($data['password'] ?? '');
         $asTeacher = !empty($data['is_teacher']);
-        // Another teacher of the class needs no school grade: theirs is "Teacher".
-        $grade = $asTeacher ? self::TEACHER_GRADE : (int)($data['grade'] ?? self::DEFAULT_GRADE);
+        $asParent = !$asTeacher && !empty($data['is_parent']);
+        // A grown-up needs no school grade: theirs is "Teacher" or "Parent".
+        $grade = $asTeacher ? self::TEACHER_GRADE : ($asParent ? self::PARENT_GRADE : (int)($data['grade'] ?? self::DEFAULT_GRADE));
         if ($first === '' || $last === '') {
             throw new InvalidArgumentException('First and last name are required.');
         }
@@ -197,7 +198,7 @@ class UserManagement {
         if (!isset(self::GRADES[$grade])) {
             throw new InvalidArgumentException('Pick a grade.');
         }
-        if (!$asTeacher && ClassManagement::studentCount($classId) >= ClassManagement::MAX_STUDENTS) {
+        if (!$asTeacher && !$asParent && ClassManagement::studentCount($classId) >= ClassManagement::MAX_STUDENTS) {
             throw new InvalidArgumentException('This class already has ' . ClassManagement::MAX_STUDENTS . ' students, which is as many as a class can hold.');
         }
 
@@ -208,13 +209,13 @@ class UserManagement {
         $st->execute([$first, $last, password_hash($password, PASSWORD_DEFAULT), $grade]);
         $id = (int)self::pdo()->lastInsertId();
         ClassManagement::place($ctx, $id, $classId, $asTeacher);
-        self::logAs($ctx, 'user.create_in_class', $id, ['class_id' => $classId, 'is_teacher' => $asTeacher, 'grade' => $grade]);
+        self::logAs($ctx, 'user.create_in_class', $id, ['class_id' => $classId, 'is_teacher' => $asTeacher, 'is_parent' => $asParent, 'grade' => $grade]);
 
         // Their site, made in their own name (a site is its owner's or an admin's to make).
         try {
             SiteManagement::createForUser(new UserContext($id, false), $id, $first, SiteManagement::defaultTitleFor($first));
         } catch (\Throwable $e) {
-            // They can make it themselves from My Puzzles.
+            // An admin can make it from the account's page.
         }
         return $id;
     }
@@ -538,7 +539,7 @@ class UserManagement {
     public const GRADES = [
         0 => 'Kindergarten', 1 => '1st grade', 2 => '2nd grade', 3 => '3rd grade', 4 => '4th grade',
         5 => '5th grade', 6 => '6th grade', 7 => '7th grade', 8 => '8th grade', 9 => '9th grade', 10 => '10th grade',
-        11 => '11th grade', 12 => '12th grade', self::TEACHER_GRADE => 'Teacher',
+        11 => '11th grade', 12 => '12th grade', self::TEACHER_GRADE => 'Teacher', self::PARENT_GRADE => 'Parent',
     ];
     /**
      * Not a school grade: the choice for a grown-up. An account with it may open every section (each grade's
@@ -546,10 +547,63 @@ class UserManagement {
      * not counted as a student. It gives no power over a class: that is ClassManagement's class_teachers.
      */
     public const TEACHER_GRADE = 13;
+    /**
+     * The grade of a parent's account: everything TEACHER_GRADE is (every section open, on no leaderboard, not a
+     * student), under its own name. A parent's children are ClassManagement's parent_children.
+     */
+    public const PARENT_GRADE = 14;
+    /** The grades that are not school grades. */
+    public const GROWN_UP_GRADES = [self::TEACHER_GRADE, self::PARENT_GRADE];
 
-    /** Whether a users row has "Teacher" for its grade. */
+    /** Whether a users row has a grown-up's grade, "Teacher" or "Parent". */
     public static function isTeacherGrade(?array $user): bool {
-        return $user !== null && (int)($user['grade'] ?? -1) === self::TEACHER_GRADE;
+        return $user !== null && in_array((int)($user['grade'] ?? -1), self::GROWN_UP_GRADES, true);
+    }
+
+    /** Whether a users row is a parent's account. */
+    public static function isParent(?array $user): bool {
+        return $user !== null && (int)($user['grade'] ?? -1) === self::PARENT_GRADE;
+    }
+
+    /** What a student's "Lightning Skills" can be set to lead to ('lightning' = the 4th to 6th grade game). */
+    public const LIGHTNING_CHOICES = ['lightning1', 'lightning2', 'lightning3', 'lightning'];
+    /** What a student's algebra link can be set to ('none' = no link). */
+    public const ALGEBRA_CHOICES = ['algebra', 'algebra2', 'none'];
+
+    /**
+     * What a person has been given in place of their grade's games: ['lightning' => ..., 'puzzles' => ..., 'algebra' => ...],
+     * each '' when it goes by grade (always, before migration 012).
+     */
+    public static function defaultsOf(?array $user): array {
+        return [
+            'lightning' => in_array($user['lightning_course'] ?? '', self::LIGHTNING_CHOICES, true) ? (string)$user['lightning_course'] : '',
+            'puzzles' => (string)($user['puzzle_curriculum'] ?? ''),
+            'algebra' => in_array($user['algebra_course'] ?? '', self::ALGEBRA_CHOICES, true) ? (string)$user['algebra_course'] : '',
+        ];
+    }
+
+    /**
+     * Say which lightning game, Puzzle Game set and algebra course a student's pages lead to ('' = by grade):
+     * an admin, or a teacher of the student's class.
+     */
+    public static function setDefaults(UserContext $ctx, int $id, string $lightning, string $puzzles, string $algebra): void {
+        require_once __DIR__ . '/ClassManagement.php';
+        require_once __DIR__ . '/PuzzleGameSkills.php';
+        if (!ClassManagement::canManageStudent($ctx, $id)) {
+            throw new RuntimeException('You can only change the students of your own class.');
+        }
+        if (($lightning !== '' && !in_array($lightning, self::LIGHTNING_CHOICES, true))
+            || ($puzzles !== '' && !PuzzleGameSkills::isCurriculum($puzzles))
+            || ($algebra !== '' && !in_array($algebra, self::ALGEBRA_CHOICES, true))) {
+            throw new InvalidArgumentException('Pick from the lists.');
+        }
+        try {
+            $st = self::pdo()->prepare('UPDATE users SET lightning_course = ?, puzzle_curriculum = ?, algebra_course = ? WHERE id = ?');
+            $st->execute([$lightning, $puzzles, $algebra, $id]);
+        } catch (\PDOException $e) {
+            throw new InvalidArgumentException('Choosing a student\'s games needs a database update: apply 012_parents_and_defaults.sql under Admin → Migrations.');
+        }
+        self::logAs($ctx, 'user.set_defaults', $id, ['lightning' => $lightning, 'puzzles' => $puzzles, 'algebra' => $algebra]);
     }
     /** What everyone is until an admin says otherwise, and what puzzles were written for before grades existed. */
     public const DEFAULT_GRADE = 4;

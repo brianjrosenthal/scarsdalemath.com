@@ -29,7 +29,7 @@ header_html('Change Password');
         </label>
         <div class="actions">
             <button type="submit" class="button primary">Update Password</button>
-            <a class="button" href="/manage/">Cancel</a>
+            <a class="button" href="/">Cancel</a>
         </div>
     </form>
 </div>

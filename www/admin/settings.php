@@ -84,7 +84,7 @@ header_html('Manage Settings');
     <?php endforeach; ?>
     <div class="actions">
       <button class="button primary" type="submit">Save</button>
-      <a class="button" href="/manage/">Cancel</a>
+      <a class="button" href="/">Cancel</a>
     </div>
   </form>
 </div>

@@ -590,7 +590,8 @@ final class LightningUI {
     /** A round's set of skills in words; an algebra or Puzzle Game level (their rounds are in the same history) by its name. */
     private static function setLabel(string $setKey): string {
         if (PuzzleGameSkills::isSkill($setKey)) {
-            return (PuzzleGameSkills::curriculumOf($setKey) === 'amc' ? 'AMC 8–10 level ' : 'Puzzle Game level ') . PuzzleGameSkills::levelOf($setKey) . ': ' . PuzzleGameSkills::info($setKey)['title'];
+            $set = (string)PuzzleGameSkills::curriculumOf($setKey);
+            return ($set === 'g4' ? 'Puzzle Game' : PuzzleGameSkills::CURRICULA[$set]['title']) . ' level ' . PuzzleGameSkills::levelOf($setKey) . ': ' . PuzzleGameSkills::info($setKey)['title'];
         }
         return AlgebraCourses::isSkill($setKey) ? AlgebraCourses::label($setKey) : LightningSkills::label($setKey);
     }
@@ -625,6 +626,38 @@ final class LightningUI {
         $rounds = LightningManagement::history($userId, 100);
         $html .= '<h2>' . (count($rounds) < $summary['rounds'] ? 'The last ' . count($rounds) . ' rounds' : 'Every round') . '</h2>'
                . '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>When</th><th>Skills</th><th>Time</th><th>Wrong</th></tr></thead><tbody>';
+        foreach ($rounds as $round) {
+            $html .= '<tr><td>' . self::h(date('M j, g:i a', (int)strtotime($round['created_at']))) . '</td>'
+                   . '<td>' . self::h(self::setLabel($round['skills'])) . '</td>'
+                   . '<td><b>' . self::timeLabel($round['time_ms']) . '</b></td><td>' . $round['wrong_count'] . '</td></tr>';
+        }
+        return $html . '</tbody></table></div>';
+    }
+
+    /**
+     * Everything one person has done, for a teacher of their class or their parent (manage/student_history.php,
+     * manage/children.php): every level and set they have played, in every game, with how often, their best time
+     * and their latest; then their rounds one by one, newest first. No headings of its own above the tables' and
+     * no links to play.
+     */
+    public static function workHtml(array $person): string {
+        $userId = (int)$person['id'];
+        $summary = LightningManagement::summaryOf($userId);
+        if ($summary['rounds'] === 0) {
+            return '<p class="empty">' . self::h($person['first_name']) . ' has not finished a round yet.</p>';
+        }
+        $last = LightningManagement::lastRoundAt($userId);
+        $html = '<p>' . ($summary['rounds'] === 1 ? '1 round' : $summary['rounds'] . ' rounds') . ' finished, ' . $summary['clean'] . ' with no wrong answers'
+              . ($last !== null ? '. Last played ' . self::h(date('M j, Y', (int)strtotime($last))) : '') . '.</p>';
+        $html .= '<h3>What they have played</h3><div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>Level</th><th>Rounds</th><th>Best</th><th>Latest</th></tr></thead><tbody>';
+        foreach ($summary['sets'] as $set) {
+            $html .= '<tr><td>' . self::h(self::setLabel($set['skills'])) . '</td><td>' . $set['rounds'] . '</td>'
+                   . '<td><b>' . self::timeLabel($set['best_ms']) . '</b></td><td>' . self::timeLabel($set['latest_ms']) . '</td></tr>';
+        }
+        $html .= '</tbody></table></div>';
+        $rounds = LightningManagement::history($userId, 200);
+        $html .= '<h3>' . (count($rounds) < $summary['rounds'] ? 'The last ' . count($rounds) . ' rounds' : 'Every round') . '</h3>'
+               . '<div class="lt-table-wrap"><table class="lt-table"><thead><tr><th>When</th><th>Level</th><th>Time</th><th>Wrong</th></tr></thead><tbody>';
         foreach ($rounds as $round) {
             $html .= '<tr><td>' . self::h(date('M j, g:i a', (int)strtotime($round['created_at']))) . '</td>'
                    . '<td>' . self::h(self::setLabel($round['skills'])) . '</td>'
