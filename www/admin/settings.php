@@ -22,7 +22,7 @@ $SETTINGS_DEF = [
   ],
   'site_base_url' => [
     'label' => 'Site URL',
-    'hint'  => 'Used for links in emails, e.g. https://scarsdalemath.com',
+    'hint'  => 'Used for links in emails, e.g. https://icecreammath.com',
     'type'  => 'text',
   ],
 ];

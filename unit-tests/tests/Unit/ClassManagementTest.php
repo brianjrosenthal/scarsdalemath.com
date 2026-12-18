@@ -252,7 +252,7 @@ final class ClassManagementTest extends TestCase
         $this->assertSame('', ClassManagement::hostFor($harbor, ''));
 
         $this->assertSame($this->harbor, (int)ClassManagement::findByHost('HarborSchool.icecreammath.com:443', 'icecreammath.com')['id']);
-        $this->assertSame($this->scarsdale, (int)ClassManagement::findByHost('scarsdale.scarsdalemath.com', 'scarsdalemath.com')['id']);
+        $this->assertSame($this->scarsdale, (int)ClassManagement::findByHost('scarsdale.icecreammath.com', 'icecreammath.com')['id']);
         foreach (['icecreammath.com', 'www.icecreammath.com', 'eve.icecreammath.com', 'harborschool.example.org', 'a.harborschool.icecreammath.com'] as $host) {
             $this->assertNull(ClassManagement::findByHost($host, 'icecreammath.com'), $host);
         }

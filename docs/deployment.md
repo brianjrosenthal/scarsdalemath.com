@@ -1,4 +1,13 @@
-# Deploying Math Puzzles (scarsdalemath.com)
+# Deploying Ice Cream Math (icecreammath.com)
+
+> **Two names.** People use **icecreammath.com**. Underneath, the site is still
+> set up under its first name, scarsdalemath.com: that is the domain DreamHost
+> hosts, `MAIN_HOST` in the config, the Worker's `ORIGIN_HOST`, the GitHub
+> repository, and the name of the server's folders and deploy script.
+> icecreammath.com reaches it through the Cloudflare Worker as one of
+> `MAIN_HOST_ALIASES` ("A second domain" below). So wherever this page says
+> scarsdalemath.com it means that real thing on the server; it is not a
+> leftover to be renamed.
 
 One directory and one MySQL database on DreamHost's panel-managed hosting
 serve the main site and every child's site, with Cloudflare in front for the

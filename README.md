@@ -6,9 +6,9 @@ the main site links to all of them.
 
 | Address | What it shows |
 |---|---|
-| `scarsdalemath.com/` | A link to every child's site |
-| `eve.scarsdalemath.com/` | Eve's site: newest puzzle, earlier ones, all puzzles by topic, About, RSS |
-| `scarsdalemath.com/eve/` | The same site (and the only form on localhost) |
+| `icecreammath.com/` | A link to every child's site |
+| `eve.icecreammath.com/` | Eve's site: newest puzzle, earlier ones, all puzzles by topic, About, RSS |
+| `icecreammath.com/eve/` | The same site (and the only form on localhost) |
 | a custom domain (optional, per site) | The same site at `/` |
 | `/login.php`, `/manage/`, `/admin/` | Sign in, write puzzles, manage accounts |
 
@@ -83,9 +83,9 @@ No framework and no build step. The app is modelled on kidsthatteach.org
   is set in `config.local.php` (or, on a laptop, `CLAUDE_BIN`, which uses the
   logged-in `claude` command instead).
 - **Class addresses.** Each class has its own address, its code in front of
-  the site's name (`hackley1.scarsdalemath.com`), through a Cloudflare Worker
+  the site's name (`hackley1.icecreammath.com`), through a Cloudflare Worker
   (`deploy/cloudflare-worker/`). Its students sign in there, and a child's
-  site is at `hackley1.scarsdalemath.com/{name}/`. See `docs/classes.md`.
+  site is at `hackley1.icecreammath.com/{name}/`. See `docs/classes.md`.
 - **Custom domains.** An admin sets a site's domain under its Site settings →
   Routing, after pointing that domain at the app's directory at the web host.
   See `docs/deployment.md`.

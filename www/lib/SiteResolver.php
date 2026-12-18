@@ -9,7 +9,7 @@ require_once __DIR__ . '/Slugger.php';
  * Decides which child's public site a request is for, and builds that site's
  * public URLs. Two ways in:
  *
- *   - path form    : scarsdalemath.com/eve/...        (the main host)
+ *   - path form    : icecreammath.com/eve/...        (the main host)
  *   - custom domain: puzzles.example.org/...          (sites.domain)
  *
  * A hostname that is a site's custom domain serves that site at /. Every

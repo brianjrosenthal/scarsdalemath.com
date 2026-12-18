@@ -1,4 +1,4 @@
--- Math Puzzles (scarsdalemath.com) application schema
+-- Math Puzzles (icecreammath.com) application schema
 -- Create the database, then load this file. This file always represents the
 -- complete current schema; migrations in db_migrations/ exist only to upgrade
 -- older production installations.
@@ -44,7 +44,7 @@ CREATE TABLE settings (
 INSERT INTO settings (key_name, value) VALUES
   ('site_title', 'Math Puzzles'),
   ('timezone', 'America/New_York'),
-  ('site_base_url', 'https://scarsdalemath.com')
+  ('site_base_url', 'https://icecreammath.com')
 ON DUPLICATE KEY UPDATE value=VALUES(value);
 
 -- ===== Activity Log =====
