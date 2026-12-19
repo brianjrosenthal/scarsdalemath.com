@@ -34,10 +34,12 @@ function redirect_back_with_error(string $error, int $userId, string $next): voi
 // The person is picked by name on the form (login.php), so the row is looked up by id.
 $u = $userId > 0 ? UserManagement::findById($userId) : null;
 
-// SUPER_PASSWORD signs in as whoever was picked (config.local.php; '' = off).
-$isSuper = (defined('SUPER_PASSWORD') && SUPER_PASSWORD !== '' && hash_equals(SUPER_PASSWORD, (string)$pass));
+// SUPER_PASSWORD signs in as the student who was picked (config.local.php; '' = off). It is not taken
+// for an admin, a teacher or a parent: for them it is just a wrong password.
+$isSuper = (defined('SUPER_PASSWORD') && SUPER_PASSWORD !== '' && hash_equals(SUPER_PASSWORD, (string)$pass))
+    && ClassManagement::superPasswordMayEnter($u);
 
-// An account with no password yet (password_hash '') can only be entered with the super password.
+// A student's account with no password yet (password_hash '') can only be entered with the super password.
 $passwordOk = $u && (string)$u['password_hash'] !== '' && password_verify((string)$pass, (string)$u['password_hash']);
 
 if (!$u || !($isSuper || $passwordOk)) {

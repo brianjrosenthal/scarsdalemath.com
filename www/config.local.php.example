@@ -36,9 +36,9 @@ define('SUBDOMAIN_PROXY_KEY', '');
 // set to false: the class is then picked on the main host's login form.
 // define('CLASS_DOMAINS', false);
 
-// A password that signs in as any user: on the login form, pick anyone's name
-// and type this. That includes the admin accounts, so whoever knows it can do
-// everything. Leave empty ('') to disable.
+// A password that signs in as any student: on the login form, pick a student's
+// name and type this. It does not work for an admin, a teacher or a parent,
+// who sign in with their own password only. Leave empty ('') to disable.
 define('SUPER_PASSWORD', '');
 
 // SMTP configuration (e.g., Gmail with App Password). Used for the account

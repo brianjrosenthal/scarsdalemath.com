@@ -310,6 +310,26 @@ final class ClassManagementTest extends TestCase
         $this->assertNull(SiteManagement::findBySlug('eve', $this->harbor));
     }
 
+    public function testTheSuperPasswordEntersOnlyAStudentsAccount(): void
+    {
+        ClassManagement::move($this->admin, $this->eve->id, $this->scarsdale);                 // Eve: a student
+        ClassManagement::move($this->admin, $this->dean->id, $this->harbor, true);             // Dean: teaches Harbor
+        $pat = UserManagement::createInClass($this->dean, $this->harbor, ['first_name' => 'Pat', 'last_name' => 'Test', 'password' => 'abcd', 'is_parent' => true]);
+        $nia = test_seed_user('nia@example.com', 'Nia');                                       // in no class at all
+        $row = fn(int $id) => UserManagement::findById($id);
+
+        $this->assertTrue(ClassManagement::superPasswordMayEnter($row($this->eve->id)));
+        $this->assertTrue(ClassManagement::superPasswordMayEnter($row($nia->id)));
+        $this->assertFalse(ClassManagement::superPasswordMayEnter($row($this->dean->id)), 'a teacher');
+        $this->assertFalse(ClassManagement::superPasswordMayEnter($row($pat)), 'a parent');
+        $this->assertFalse(ClassManagement::superPasswordMayEnter($row($this->admin->id)), 'an admin');
+        $this->assertFalse(ClassManagement::superPasswordMayEnter(null), 'nobody picked');
+
+        // Teaching any class is enough, wherever the account's own class is.
+        ClassManagement::addTeacher($this->admin, $this->harbor, $this->eve->id);
+        $this->assertFalse(ClassManagement::superPasswordMayEnter($row($this->eve->id)));
+    }
+
     public function testATeacherOfSeveralClassesRunsEachAndIsOnNoLeaderboard(): void
     {
         $nia = test_seed_user('nia@example.com', 'Nia');

@@ -24,7 +24,7 @@ No framework and no build step. The app is modelled on kidsthatteach.org
   everyone lands on their own site's homepage first (an account with no site
   lands on My Puzzles). The directory on the main site stays open. While
   `SUPER_PASSWORD` is set in `config.local.php`, that one password signs in as
-  whoever is picked.
+  whichever student is picked (not as an admin, a teacher or a parent).
 - **Accounts.** Only an admin creates accounts (Admin → Users). The child gets
   an activation email, sets a password, and already has a site at `/{name}/`.
 - **Puzzles.** Every puzzle is written by Claude ("Write me a puzzle",

@@ -99,8 +99,9 @@ does not apply database migrations; it lists the pending ones at the end.
    - `REMEMBER_TOKEN_KEY` — another long random string.
    - `WEBHOOK_SECRET` — a third long random string, for deploying on push
      (step 9). Empty leaves that off.
-   - `SUPER_PASSWORD` — a password that signs in as anyone picked on the login
-     form, admins included. Set it only while you want that; `''` turns it off.
+   - `SUPER_PASSWORD` — a password that signs in as any student picked on the
+     login form (never as an admin, a teacher or a parent). Set it only while
+     you want that; `''` turns it off.
    - `ANTHROPIC_API_KEY` — see step 6; leave empty until then.
 2. **Schema and Eve's puzzles**, from the checkout:
 

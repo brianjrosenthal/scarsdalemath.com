@@ -197,6 +197,19 @@ final class ClassManagement {
         return self::classesTaughtBy($userId) !== [];
     }
 
+    /**
+     * May SUPER_PASSWORD sign in as this users row? Only as a student: not as an admin, a teacher of any
+     * class, or an account whose grade is "Teacher" or "Parent". Those accounts can see and change other
+     * people's, so they are entered with their own password only.
+     */
+    public static function superPasswordMayEnter(?array $user): bool {
+        require_once __DIR__ . '/UserManagement.php';
+        return $user !== null
+            && empty($user['is_admin'])
+            && !UserManagement::isTeacherGrade($user)
+            && !self::isTeacher((int)$user['id']);
+    }
+
     /** May $ctx run this class (add people, see its roster)? Its teachers and admins may. */
     public static function canManage(?UserContext $ctx, int $classId): bool {
         return $ctx !== null && $classId > 0 && ($ctx->admin || self::teaches($ctx->id, $classId));
