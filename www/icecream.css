@@ -309,9 +309,16 @@
   62%, 100% { clip-path: inset(-40px -40px -40px -40px); }
 }
 .ic-pen { position: absolute; top: 50%; left: 0; width: 0; height: 0; animation: ic-pen 4.2s linear both; }
-.ic-pen b { position: absolute; left: -30px; top: -78px; font-size: clamp(80px, 16vw, 130px); font-weight: 400; line-height: 1; transform: scaleX(-1); animation: ic-gallop .3s ease-in-out infinite alternate; }
+.ic-unicorn { position: absolute; left: 0; top: 0; width: clamp(170px, 32vw, 270px); translate: -6% -66%; line-height: 0; animation: ic-gallop .3s ease-in-out infinite alternate; }
+.ic-unicorn svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 4px 5px rgb(0 0 0 / .2)); }
 @keyframes ic-pen { 0% { left: -75vw; } 22% { left: 0; } 62% { left: 100%; } 100% { left: calc(100% + 80vw); } }
-@keyframes ic-gallop { from { transform: scaleX(-1) translateY(0) rotate(7deg); } to { transform: scaleX(-1) translateY(-16px) rotate(-7deg); } }
+@keyframes ic-gallop { from { transform: translateY(0) rotate(5deg); } to { transform: translateY(-16px) rotate(-5deg); } }
+/* Its legs: stretched out (back legs behind, front legs ahead) as it lands, gathered under it at the top of the stride. */
+.ic-leg { animation: ic-leg-back .3s ease-in-out infinite alternate; }
+.ic-leg-front { animation-name: ic-leg-front; }
+.ic-leg-far { animation-delay: -.08s; }
+@keyframes ic-leg-back { from { transform: rotate(34deg); } to { transform: rotate(-24deg); } }
+@keyframes ic-leg-front { from { transform: rotate(-38deg); } to { transform: rotate(22deg); } }
 .ic-glint { position: absolute; font-size: 34px; line-height: 1; animation: ic-twinkle .9s ease-in-out 2 both; }
 
 /* ---- rainbows: each is drawn from its left foot to its right, the bands one after another. ---- */

@@ -283,6 +283,48 @@
   }
 
   // The flame the words are written in: its point is on the left, at the dragon's mouth. Stretched to its box.
+  // A whole unicorn, facing right: rainbow tail and mane, golden horn, and four legs that each turn at the hip
+  // (.ic-leg-back / .ic-leg-front in icecream.css), so it can gallop.
+  function unicornSvg() {
+    var dark = '#17372b', rainbow = ['#ff5e7e', '#ff9a3c', '#ffd166', '#7bdc6b', '#4db6ff', '#c86bff'];
+    var leg = function (x, back, far) {
+      return '<g transform="translate(' + x + ' 138)"><g class="ic-leg ' + (back ? 'ic-leg-back' : 'ic-leg-front') + (far ? ' ic-leg-far' : '') + '">'
+        + '<path d="M-9 -6 L-8 66 Q-8 74 0 74 Q8 74 8 66 L9 -6 Z" fill="' + (far ? '#ddd6ee' : '#fff') + '" stroke="' + dark + '" stroke-width="3" stroke-linejoin="round"/>'
+        + '<path d="M-9.5 60 L9.5 60 L9.5 68 Q9.5 76 0 76 Q-9.5 76 -9.5 68 Z" fill="' + (far ? '#a45bd6' : '#c86bff') + '" stroke="' + dark + '" stroke-width="3" stroke-linejoin="round"/>'
+        + '</g></g>';
+    };
+    var tail = '<path d="M80 112 Q34 100 22 150" fill="none" stroke="' + dark + '" stroke-width="30" stroke-linecap="round"/>';
+    [['#ff7eb6', 24], ['#c86bff', 15.5], ['#4db6ff', 7]].forEach(function (t) {
+      tail += '<path d="M80 112 Q34 100 22 150" fill="none" stroke="' + t[0] + '" stroke-width="' + t[1] + '" stroke-linecap="round"/>';
+    });
+    var mane = '';
+    [[176, 100, 12], [181, 84, 13], [188, 67, 13], [196, 50, 13], [206, 35, 13]].forEach(function (m, i) {
+      mane += '<circle cx="' + m[0] + '" cy="' + m[1] + '" r="' + m[2] + '" fill="' + rainbow[(i + 1) % 6] + '" stroke="' + dark + '" stroke-width="3"/>';
+    });
+    return '<svg viewBox="0 -30 300 250" width="300" height="250" aria-hidden="true">'
+      + tail
+      + leg(112, true, true) + leg(170, false, true)
+      + leg(96, true, false) + leg(186, false, false)
+      + '<path d="M186 108 Q208 86 218 60" fill="none" stroke="' + dark + '" stroke-width="42" stroke-linecap="round"/>'
+      + '<ellipse cx="140" cy="122" rx="66" ry="38" fill="#fff" stroke="' + dark + '" stroke-width="3"/>'
+      + '<path d="M186 108 Q208 86 218 60" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round"/>'
+      + '<path d="M96 146 Q140 164 186 144" fill="none" stroke="#ece6f7" stroke-width="7" stroke-linecap="round"/>'
+      + mane
+      + '<path d="M236 36 L258 -22 L252 38 Z" fill="#ffd166" stroke="' + dark + '" stroke-width="3" stroke-linejoin="round"/>'
+      + '<path d="M243.5 17 L254 20 M249 2 L255.5 4" fill="none" stroke="#e59a1f" stroke-width="3" stroke-linecap="round"/>'
+      + '<path d="M210 36 L206 8 L228 28 Z" fill="#fff" stroke="' + dark + '" stroke-width="3" stroke-linejoin="round"/>'
+      + '<path d="M213 30 L211 17 L221 27 Z" fill="#ffc2e0"/>'
+      + '<ellipse cx="232" cy="52" rx="32" ry="24" fill="#fff" stroke="' + dark + '" stroke-width="3"/>'
+      + '<ellipse cx="258" cy="62" rx="22" ry="15" fill="#fff" stroke="' + dark + '" stroke-width="3"/>'
+      + '<path d="M240 46 Q250 52 245 70" fill="none" stroke="#fff" stroke-width="9"/>'
+      + '<circle cx="222" cy="30" r="11" fill="' + rainbow[0] + '" stroke="' + dark + '" stroke-width="3"/>'
+      + '<circle cx="242" cy="64" r="6.5" fill="#ff9fc6" opacity=".7"/>'
+      + '<circle cx="271" cy="58" r="2.4" fill="' + dark + '"/>'
+      + '<circle cx="236" cy="47" r="6.5" fill="' + dark + '"/><circle cx="238" cy="45" r="2.2" fill="#fff"/>'
+      + '<path d="M229 41 L225 37 M233 39 L231 34" fill="none" stroke="' + dark + '" stroke-width="2.2" stroke-linecap="round"/>'
+      + '<path d="M252 71 Q263 78 275 68" fill="none" stroke="' + dark + '" stroke-width="3" stroke-linecap="round"/></svg>';
+  }
+
   function fireSvg() {
     var shape = 'M0 60 Q40 20 110 14 Q130 -4 160 10 Q200 -8 240 8 Q290 -6 320 12 Q370 6 380 30 Q404 44 388 60 Q404 78 380 92 Q370 114 320 108 Q290 126 240 112 Q200 128 160 110 Q130 124 110 106 Q40 100 0 60 Z';
     return '<svg viewBox="-4 -10 412 140" preserveAspectRatio="none" aria-hidden="true">'
@@ -633,7 +675,7 @@
       return true;                                                // the words are in the flame
     },
     unicorn: function (layer, words) {
-      var box = el('ic-message ic-drawn', '<div class="ic-draw-box"><span></span><div class="ic-trail"></div><div class="ic-pen"><b>🦄</b></div></div>');
+      var box = el('ic-message ic-drawn', '<div class="ic-draw-box"><span></span><div class="ic-trail"></div><div class="ic-pen"><div class="ic-unicorn">' + unicornSvg() + '</div></div></div>');
       box.querySelector('span').textContent = words;
       [12, 30, 50, 70, 88].forEach(function (left, n) {
         box.firstChild.appendChild(el('ic-glint', '✨', 'left:' + left + '%;top:' + (n % 2 ? -34 : 62) + 'px;animation-delay:' + (1000 + left * 20) + 'ms'));

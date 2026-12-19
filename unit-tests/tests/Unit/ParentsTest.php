@@ -91,7 +91,7 @@ final class ParentsTest extends TestCase
 
     public function testNobodyChangesThingsUntilTheyHaveSetAStrongPasswordFromAnEmailedLink(): void
     {
-        foreach (['short1' => false, 'longenoughbutnodigit' => false, '1234567890' => false, 'icecream2026' => true] as $password => $strong) {
+        foreach (['short1' => false, 'longenoughbutnodigit' => false, '1234567890' => false, 'icecrm7' => false, 'icecrm26' => true, 'icecream2026' => true] as $password => $strong) {
             $this->assertSame($strong, UserManagement::strongPasswordProblem((string)$password) === null, (string)$password);
         }
         $pat = $this->add('Pat', ['is_parent' => true]);

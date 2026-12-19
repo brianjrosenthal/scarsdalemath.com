@@ -363,7 +363,7 @@ class UserManagement {
     // ---- strong passwords ---------------------------------------------------------
 
     /** The fewest characters of a strong password. */
-    public const STRONG_MIN_CHARS = 10;
+    public const STRONG_MIN_CHARS = 8;
 
     /** What is wrong with a password that is not strong enough, in words for the person, or null when it is strong: at least STRONG_MIN_CHARS characters, with a letter and a digit. */
     public static function strongPasswordProblem(string $password): ?string {

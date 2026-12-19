@@ -65,7 +65,7 @@ first and the grade's own sets stay open.
 
 Teachers, parents and admins can see and change children's accounts, and most
 passwords are short ones a teacher typed. So an account cannot send a form on the
-class, parent or admin pages until it has set a strong password (at least 10
+class, parent or admin pages until it has set a strong password (at least 8
 characters, with a letter and a number) through a link sent to its email address:
 
 - `Application::init()` stops every POST under `/manage/` and `/admin/` from an
