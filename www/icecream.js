@@ -31,7 +31,7 @@
 // with a few words of congratulation on top, often balloons going up, and
 // fireworks (celebrate(), in main.js) to finish most of them. Nothing here can be clicked: a click,
 // a tap or a key anywhere ends it at once and does what it would have done
-// anyway, so someone in a hurry is not held up. Everything is drawn here as
+// anyway, so someone in a hurry is not held up. Control-Shift-2 is a secret that starts one, as often as it is pressed. Everything is drawn here as
 // SVG and moved by the "ic-" animations in site.css. Someone who has asked
 // their device for less motion gets the cone and the words, standing still.
 (function () {
@@ -759,7 +759,9 @@
         celebrate();
       }
     }
-    function gone() {
+    function gone(e) {
+      // The secret keys start another party themselves (below), and a key held down is not a second press.
+      if (e && e.type === 'keydown' && (e.repeat || isSecretKey(e))) { return; }
       timers.forEach(clearTimeout);
       document.removeEventListener('pointerdown', gone, true);
       document.removeEventListener('keydown', gone, true);
@@ -784,4 +786,15 @@
     return scene;
   };
   window.levelParty.scenes = SCENES;
+
+  // A secret: Control-Shift-2, on any page with this script (every game's), throws a party picked at random,
+  // and again each time it is pressed, the one before making way.
+  function isSecretKey(e) {
+    return e.ctrlKey && e.shiftKey && !e.altKey && !e.metaKey && (e.code === 'Digit2' || e.key === '2' || e.key === '@');   // with Shift down the 2 key says "@" on many keyboards
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!isSecretKey(e)) { return; }
+    e.preventDefault();
+    if (!e.repeat) { window.levelParty(); }
+  }, true);
 })();
